@@ -72,6 +72,12 @@ export async function criarConta(_: EstadoLogin, form: FormData): Promise<Estado
   });
   if (error) return { ...base, erro: mensagemErroAuth(error.code, error.status) };
 
+  // E-mail já cadastrado: o Supabase responde "sucesso" sem enviar nada (para não
+  // revelar contas), com a lista de identidades vazia. Avisamos em vez de esperar um e-mail.
+  if (data.user && data.user.identities?.length === 0) {
+    return { ...base, erro: mensagemErroAuth("user_already_exists") };
+  }
+
   // Com confirmação de e-mail desligada, a sessão já vem pronta.
   if (data.session) redirect("/");
   return {
