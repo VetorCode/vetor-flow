@@ -1,0 +1,141 @@
+import {
+  CalendarDays,
+  Building2,
+  CheckSquare,
+  FileText,
+  LayoutGrid,
+  ListChecks,
+  LogOut,
+  Plus,
+  Settings,
+  Users,
+} from "lucide-react";
+import { Marca } from "@/components/marca";
+import { NavLink } from "@/components/nav-link";
+import { sair } from "@/app/login/actions";
+import { trocarAgencia } from "@/app/(app)/actions";
+import type { Sessao } from "@/lib/sessao";
+import { iniciais } from "@/lib/texto";
+import { temPermissao } from "@/lib/permissoes";
+
+type Item = { rotulo: string; href?: string; icone: React.ReactNode };
+
+/** Itens marcados sem href entram nas próximas fases e aparecem desativados. */
+function ItemMenu({ item }: { item: Item }) {
+  const base = "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm";
+  if (!item.href) {
+    return (
+      <span aria-disabled="true" title="Chega na fase 1" className={`${base} cursor-default text-muted-foreground/70`}>
+        {item.icone}
+        {item.rotulo}
+      </span>
+    );
+  }
+  return (
+    <NavLink href={item.href} className={base}>
+      {item.icone}
+      {item.rotulo}
+    </NavLink>
+  );
+}
+
+export function AppSidebar({ sessao }: { sessao: Sessao }) {
+  const { pessoa, ativo, vinculos } = sessao;
+  const equipe = ativo?.cargo.tipo === "equipe";
+  const gerencia = temPermissao(ativo?.cargo.permissoes, "membros.gerenciar") ||
+    temPermissao(ativo?.cargo.permissoes, "configuracoes.editar");
+
+  const trabalho: Item[] = [
+    { rotulo: "Minha semana", href: "/", icone: <CheckSquare className="size-4" /> },
+    { rotulo: "Painel", icone: <LayoutGrid className="size-4" /> },
+    { rotulo: "Pedidos", icone: <ListChecks className="size-4" /> },
+    { rotulo: "Calendário", icone: <CalendarDays className="size-4" /> },
+  ];
+  const gestao: Item[] = [
+    { rotulo: "Clientes", icone: <Building2 className="size-4" /> },
+    { rotulo: "Contratos", icone: <FileText className="size-4" /> },
+    ...(gerencia ? [{ rotulo: "Membros", href: "/configuracoes/membros", icone: <Users className="size-4" /> }] : []),
+    { rotulo: "Configurações", icone: <Settings className="size-4" /> },
+  ];
+
+  return (
+    <aside className="flex w-full shrink-0 flex-col gap-5 border-b bg-sidebar px-3.5 py-5 md:sticky md:top-0 md:h-dvh md:w-60 md:border-r md:border-b-0">
+      <div className="px-1.5">
+        <Marca />
+      </div>
+
+      {equipe && (
+        <span
+          aria-disabled="true"
+          title="Chega na fase 1"
+          className="flex h-10 items-center justify-center gap-2 rounded-md bg-primary/60 font-semibold text-primary-foreground"
+        >
+          <Plus className="size-4" />
+          Novo pedido
+        </span>
+      )}
+
+      {equipe && (
+        <nav aria-label="Principal" className="flex flex-col gap-0.5">
+          <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Trabalho</div>
+          {trabalho.map((i) => (
+            <ItemMenu key={i.rotulo} item={i} />
+          ))}
+          <div className="px-2.5 pt-3.5 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Gestão</div>
+          {gestao.map((i) => (
+            <ItemMenu key={i.rotulo} item={i} />
+          ))}
+        </nav>
+      )}
+
+      <div className="mt-auto flex flex-col gap-3 border-t pt-3">
+        {vinculos.length > 1 && (
+          <form action={trocarAgencia} className="flex flex-col gap-1.5 px-1.5">
+            <label htmlFor="agencia" className="text-xs font-medium text-muted-foreground">
+              Agência
+            </label>
+            <div className="flex gap-1.5">
+              <select
+                id="agencia"
+                name="agencia"
+                defaultValue={ativo?.agencia.id}
+                className="h-9 min-w-0 flex-1 rounded-md border bg-card px-2 text-sm"
+              >
+                {vinculos.map((v) => (
+                  <option key={v.agencia.id} value={v.agencia.id}>
+                    {v.agencia.nome}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className="h-9 rounded-md border bg-card px-2.5 text-sm font-medium hover:bg-muted">
+                Trocar
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="flex items-center gap-2.5 px-1.5">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[13px] font-semibold text-blue-700">
+            {iniciais(pessoa.nome)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[13px] font-semibold">{pessoa.nome}</div>
+            <div className="truncate text-xs text-muted-foreground">
+              {ativo ? `${ativo.cargo.nome} · ${ativo.agencia.nome}` : pessoa.email}
+            </div>
+          </div>
+          <form action={sair}>
+            <button
+              type="submit"
+              aria-label="Sair"
+              title="Sair"
+              className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <LogOut className="size-4" />
+            </button>
+          </form>
+        </div>
+      </div>
+    </aside>
+  );
+}

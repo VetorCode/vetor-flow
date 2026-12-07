@@ -1,0 +1,3 @@
+-- Dados de desenvolvimento local (rodado por `supabase db reset`).
+-- Fase 0: vazio. Crie seu usuário em http://127.0.0.1:54323 (Studio) > Authentication
+-- e depois a agência pela tela /comecar.
