@@ -9,7 +9,7 @@ Em 2027 roda a operação da Vetor; depois vira SaaS para outras agências.
 
 - Projeto Next.js com o visual do layout aprovado (Inter, destaque `#0E7C74`, barra lateral).
 - Conexão com o Supabase via `@supabase/ssr` (sessão em cookie, renovada no `src/proxy.ts`).
-- Login por e-mail e senha ou por link mágico. Acesso só por convite (cadastro aberto desligado).
+- Login por e-mail e senha, criar conta, esqueci minha senha, definir senha (ícone de chave na barra lateral) e link mágico.
 - Estrutura multiempresa: `agencias`, `pessoas`, `membros`, `cargos`, `unidades`, `clientes`, `contatos`,
   `acessos_cliente`, `convites` e `atividades` (registro imutável).
 - Regras de acesso no banco (RLS) e 40 testes automáticos que provam essas regras.
@@ -72,11 +72,11 @@ Nenhuma chave vai para o repositório: tudo fica nas variáveis de ambiente.
    Antes do piloto, crie um segundo projeto para teste/homologação.
 2. Migrações novas: `npx supabase login`, `npx supabase link --project-ref <ref>` e `npx supabase db push`.
 3. Authentication › Hooks › **Customize Access Token**: escolha `public.custom_access_token_hook`.
-4. Authentication › Sign In / Providers: desligue **Allow new users to sign up** (acesso por convite);
-   senha mínima de 10 caracteres com letras e números.
+4. Authentication › Sign In / Providers: deixe **Allow new users to sign up** ligado (tela Criar conta) e
+   **Confirm email** ligado; senha mínima de 8 caracteres com letras e números.
 5. Authentication › URL Configuration: Site URL = endereço do app; Redirect URLs = `https://<app>/auth/callback`
    (e a URL de preview da Vercel, se usar).
-6. Crie o primeiro usuário em Authentication › Users › Invite user. Ele entra pelo link e cria a agência em `/comecar`.
+6. O primeiro usuário cria a conta em `/cadastro`, confirma o e-mail e cria a agência em `/comecar`.
 
 **Vercel**
 

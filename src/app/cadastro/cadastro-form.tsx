@@ -1,0 +1,51 @@
+"use client";
+
+import { useActionState } from "react";
+import { Mensagem } from "@/components/auth-card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SENHA_MINIMA } from "@/lib/senha";
+import { criarConta, type EstadoLogin } from "../login/actions";
+
+export function CadastroForm() {
+  const [estado, acao, enviando] = useActionState<EstadoLogin, FormData>(criarConta, {});
+
+  if (estado.aviso) return <Mensagem tipo="aviso">{estado.aviso}</Mensagem>;
+
+  return (
+    <form action={acao} className="flex flex-col gap-4" noValidate>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="nome">Seu nome</Label>
+        <Input id="nome" name="nome" autoComplete="name" required defaultValue={estado.nome} />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="email">E-mail</Label>
+        <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={estado.email} />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="senha">Senha</Label>
+        <Input
+          id="senha"
+          name="senha"
+          type="password"
+          autoComplete="new-password"
+          required
+          minLength={SENHA_MINIMA}
+          aria-describedby="regra-senha"
+        />
+        <p id="regra-senha" className="text-xs text-muted-foreground">
+          Pelo menos {SENHA_MINIMA} caracteres, com letras e números.
+        </p>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="confirmacao">Repita a senha</Label>
+        <Input id="confirmacao" name="confirmacao" type="password" autoComplete="new-password" required />
+      </div>
+      {estado.erro && <Mensagem tipo="erro">{estado.erro}</Mensagem>}
+      <Button type="submit" disabled={enviando} className="w-full">
+        {enviando ? "Criando…" : "Criar conta"}
+      </Button>
+    </form>
+  );
+}

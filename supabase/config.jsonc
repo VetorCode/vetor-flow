@@ -202,14 +202,15 @@
     // Allows refresh tokens to be reused after expiry, up to the specified interval in seconds.
     // Requires enable_refresh_token_rotation = true.
     "refresh_token_reuse_interval": 10,
-    // Vetor Flow: acesso só por convite. Contas novas entram por convite da agência.
-    "enable_signup": false,
+    // Vetor Flow: cadastro aberto (tela /cadastro). Quem cria conta sem convite
+    // só pode criar a própria agência; não enxerga nada de outras.
+    "enable_signup": true,
     // Allow/disallow anonymous sign-ins to your project.
     "enable_anonymous_sign_ins": false,
     // Allow/disallow testing manual linking of accounts
     "enable_manual_linking": false,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-    "minimum_password_length": 10,
+    "minimum_password_length": 8,
     // Passwords that do not meet the following requirements will be rejected as weak. Supported values
     // are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
     "password_requirements": "letters_digits",

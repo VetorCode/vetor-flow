@@ -4,12 +4,14 @@ import {
   CheckSquare,
   FileText,
   LayoutGrid,
+  KeyRound,
   ListChecks,
   LogOut,
   Plus,
   Settings,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import { Marca } from "@/components/marca";
 import { NavLink } from "@/components/nav-link";
 import { sair } from "@/app/login/actions";
@@ -124,6 +126,14 @@ export function AppSidebar({ sessao }: { sessao: Sessao }) {
               {ativo ? `${ativo.cargo.nome} · ${ativo.agencia.nome}` : pessoa.email}
             </div>
           </div>
+          <Link
+            href="/conta/senha"
+            aria-label="Definir senha"
+            title="Definir senha"
+            className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <KeyRound className="size-4" />
+          </Link>
           <form action={sair}>
             <button
               type="submit"

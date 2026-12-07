@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
 /** Rotas abertas sem login. */
-const ROTAS_PUBLICAS = ["/login", "/auth"];
+const ROTAS_PUBLICAS = ["/login", "/auth", "/cadastro", "/recuperar-senha"];
 
 /**
  * Renova a sessão a cada requisição e manda para /login quem não está logado.

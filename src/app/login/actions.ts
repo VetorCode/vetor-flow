@@ -1,12 +1,13 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { origemDoSite } from "@/lib/site";
+import { mensagemErroAuth, validarNovaSenha } from "@/lib/senha";
 import { caminhoSeguro } from "@/lib/texto";
 
-export type EstadoLogin = { erro?: string; aviso?: string; email?: string };
+export type EstadoLogin = { erro?: string; aviso?: string; email?: string; nome?: string };
 
 const emailSchema = z.string().trim().toLowerCase().email("Digite um e-mail válido.");
 
@@ -22,8 +23,8 @@ export async function entrarComSenha(_: EstadoLogin, form: FormData): Promise<Es
     return {
       erro:
         error.code === "email_not_confirmed"
-          ? "Confirme seu e-mail antes de entrar."
-          : "E-mail ou senha incorretos.",
+          ? "Confirme seu e-mail antes de entrar. O link foi enviado quando você criou a conta."
+          : "E-mail ou senha incorretos. Se você sempre entrou por link, use “Esqueci minha senha” para criar uma.",
       email: email.data,
     };
   }
@@ -40,26 +41,63 @@ export async function enviarLinkMagico(_: EstadoLogin, form: FormData): Promise<
   const { error } = await supabase.auth.signInWithOtp({
     email: email.data,
     options: {
-      // Acesso só por convite: o link mágico não cria conta nova.
+      // o link só serve para quem já tem conta; conta nova é pela tela de cadastro
       shouldCreateUser: false,
       emailRedirectTo: `${origem}/auth/callback?proximo=${encodeURIComponent(proximo)}`,
     },
   });
   // Mesma resposta com ou sem conta, para não revelar quem está cadastrado.
-  if (error?.status === 429) return { erro: "Muitas tentativas. Espere um minuto.", email: email.data };
+  if (error?.status === 429) return { erro: mensagemErroAuth(undefined, 429), email: email.data };
   return { aviso: "Se houver uma conta com esse e-mail, o link de acesso chega em instantes.", email: email.data };
+}
+
+export async function criarConta(_: EstadoLogin, form: FormData): Promise<EstadoLogin> {
+  const nome = String(form.get("nome") ?? "").trim();
+  const email = emailSchema.safeParse(form.get("email"));
+  const base = { nome, email: email.success ? email.data : String(form.get("email") ?? "") };
+  if (nome.length < 2) return { ...base, erro: "Digite seu nome." };
+  if (!email.success) return { ...base, erro: email.error.issues[0].message };
+  const erroSenha = validarNovaSenha(form.get("senha"), form.get("confirmacao"));
+  if (erroSenha) return { ...base, erro: erroSenha };
+
+  const origem = await origemDoSite();
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.auth.signUp({
+    email: email.data,
+    password: String(form.get("senha")),
+    options: {
+      data: { nome },
+      emailRedirectTo: `${origem}/auth/callback?proximo=/`,
+    },
+  });
+  if (error) return { ...base, erro: mensagemErroAuth(error.code, error.status) };
+
+  // Com confirmação de e-mail desligada, a sessão já vem pronta.
+  if (data.session) redirect("/");
+  return {
+    ...base,
+    aviso: `Conta criada. Enviamos um link para ${email.data} para confirmar o e-mail. Depois disso, é só entrar com e-mail e senha.`,
+  };
+}
+
+export async function recuperarSenha(_: EstadoLogin, form: FormData): Promise<EstadoLogin> {
+  const email = emailSchema.safeParse(form.get("email"));
+  if (!email.success) return { erro: email.error.issues[0].message };
+
+  const origem = await origemDoSite();
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
+    redirectTo: `${origem}/auth/callback?proximo=/conta/senha`,
+  });
+  if (error?.status === 429) return { erro: mensagemErroAuth(undefined, 429), email: email.data };
+  return {
+    aviso: "Se houver uma conta com esse e-mail, chega em instantes um link para você criar a senha nova.",
+    email: email.data,
+  };
 }
 
 export async function sair() {
   const supabase = await criarClienteServidor();
   await supabase.auth.signOut();
   redirect("/login");
-}
-
-async function origemDoSite() {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "https";
-  return `${proto}://${host}`;
 }
