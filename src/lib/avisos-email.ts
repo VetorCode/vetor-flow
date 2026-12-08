@@ -43,11 +43,16 @@ function clienteDeServico() {
 export async function enviarAvisosPendentes(): Promise<{ enviados: number }> {
   const resend = process.env.RESEND_API_KEY;
   const banco = clienteDeServico();
-  if (!resend || !banco) return { enviados: 0 };
+  if (!resend || !banco) {
+    console.warn(
+      "[avisos-email] sem RESEND_API_KEY ou SUPABASE_SERVICE_ROLE_KEY neste ambiente: nada enviado.",
+    );
+    return { enviados: 0 };
+  }
   const site = process.env.NEXT_PUBLIC_SITE_URL || SITE_PADRAO;
   const remetente = process.env.AVISOS_REMETENTE || REMETENTE_PADRAO;
 
-  const { data: candidatos } = await banco
+  const { data: candidatos, error: erroLeitura } = await banco
     .from("notificacoes")
     .select("id")
     .is("email_enviado_em", null)
@@ -56,10 +61,18 @@ export async function enviarAvisosPendentes(): Promise<{ enviados: number }> {
     .gt("criado_em", new Date(Date.now() - JANELA_MS).toISOString())
     .order("criado_em")
     .limit(LOTE);
+  if (erroLeitura) {
+    // só o motivo, nunca as chaves
+    console.error(
+      "[avisos-email] não consegui ler os avisos:",
+      erroLeitura.message,
+    );
+    return { enviados: 0 };
+  }
   if (!candidatos?.length) return { enviados: 0 };
 
   // reserva os avisos antes de enviar: duas execuções ao mesmo tempo não mandam o mesmo e-mail duas vezes
-  const { data: avisos } = await banco
+  const { data: avisos, error: erroReserva } = await banco
     .from("notificacoes")
     .update({ email_enviado_em: new Date().toISOString() })
     .in(
@@ -70,6 +83,13 @@ export async function enviarAvisosPendentes(): Promise<{ enviados: number }> {
     .select(
       "id, pessoa_id, tipo, titulo, texto, pedido_id, peca_id, tarefa_id",
     );
+  if (erroReserva) {
+    console.error(
+      "[avisos-email] não consegui reservar os avisos:",
+      erroReserva.message,
+    );
+    return { enviados: 0 };
+  }
   if (!avisos?.length) return { enviados: 0 };
 
   const pessoaIds = [...new Set(avisos.map((a) => a.pessoa_id as string))];
@@ -110,8 +130,18 @@ export async function enviarAvisosPendentes(): Promise<{ enviados: number }> {
         }),
       });
       if (r.ok) enviados++;
-      else devolver.push(a.id);
-    } catch {
+      else {
+        const corpo = (await r.text().catch(() => "")).slice(0, 300);
+        console.error(
+          `[avisos-email] o Resend recusou (${r.status}): ${corpo}`,
+        );
+        devolver.push(a.id);
+      }
+    } catch (e) {
+      console.error(
+        "[avisos-email] falha ao chamar o Resend:",
+        e instanceof Error ? e.message : "erro",
+      );
       devolver.push(a.id);
     }
   }
@@ -129,8 +159,12 @@ export function dispararAvisos() {
   after(async () => {
     try {
       await enviarAvisosPendentes();
-    } catch {
+    } catch (e) {
       // aviso por e-mail nunca derruba a ação do usuário
+      console.error(
+        "[avisos-email] erro inesperado:",
+        e instanceof Error ? e.message : "erro",
+      );
     }
   });
 }
