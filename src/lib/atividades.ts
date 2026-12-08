@@ -35,6 +35,20 @@ const NOMES_CAMPO: Record<string, string> = {
   pode_aprovar: "aprovar",
   pode_ver_contrato: "ver contrato",
   pode_ver_resultados: "ver resultados",
+  titulo: "título",
+  vigencia_inicio: "início da vigência",
+  vigencia_fim: "fim da vigência",
+  modelo_cobranca: "cobrança",
+  valor_mensal: "valor mensal",
+  valor_por_km: "valor por km",
+  sla: "SLA",
+  reajuste: "reajuste",
+  franquia_acumulativa: "franquia acumulativa",
+  quantidade: "quantidade",
+  periodicidade: "periodicidade",
+  alerta_percentual: "alerta",
+  regra_excedente: "regra de excedente",
+  valor_unitario: "valor unitário",
 };
 
 const IGNORAR = new Set(["atualizado_em", "criado_em", "criado_por", "id", "agencia_id", "cliente_id"]);
@@ -53,6 +67,9 @@ const OBJETO: Record<string, (d: Record<string, unknown>) => string> = {
   cliente_marca: () => "a marca",
   arquivos_cliente: (d) => `o arquivo ${d.nome ?? ""}`.trim(),
   acessos_cliente: () => "um acesso ao portal",
+  contratos: (d) => `o contrato ${d.titulo ?? ""}`.trim(),
+  contrato_itens: () => "um item da franquia",
+  consumos: (d) => `uma autorização de excedente (${d.quantidade ?? 1})`,
   convites: (d) => `o convite para ${d.email ?? ""}`.trim(),
 };
 

@@ -12,10 +12,24 @@ export default async function HistoricoPage({ params }: PageProps<"/clientes/[id
   if (!podeVerHistorico) notFound();
 
   const supabase = await criarClienteServidor();
+  // contratos, itens e autorizações do cliente também entram no histórico
+  const { data: contratos } = await supabase.from("contratos").select("id").eq("cliente_id", cliente.id);
+  const idsContrato = (contratos ?? []).map((c) => c.id as string);
+  const { data: itens } = idsContrato.length
+    ? await supabase.from("contrato_itens").select("id").in("contrato_id", idsContrato)
+    : { data: [] };
+  const idsItem = (itens ?? []).map((i) => i.id as string);
+  const filtros = [
+    `registro_id.eq.${cliente.id}`,
+    `depois->>cliente_id.eq.${cliente.id}`,
+    `antes->>cliente_id.eq.${cliente.id}`,
+    ...(idsContrato.length ? [`depois->>contrato_id.in.(${idsContrato.join(",")})`, `antes->>contrato_id.in.(${idsContrato.join(",")})`] : []),
+    ...(idsItem.length ? [`depois->>contrato_item_id.in.(${idsItem.join(",")})`] : []),
+  ];
   const { data } = await supabase
     .from("atividades")
     .select("id, ator_id, acao, tabela, antes, depois, criado_em")
-    .or(`registro_id.eq.${cliente.id},depois->>cliente_id.eq.${cliente.id},antes->>cliente_id.eq.${cliente.id}`)
+    .or(filtros.join(","))
     .order("criado_em", { ascending: false })
     .limit(100);
   const atividades = (data ?? []) as Atividade[];

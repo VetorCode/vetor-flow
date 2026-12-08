@@ -6,7 +6,7 @@ import { AbasCliente } from "./abas";
 
 export default async function FichaClienteLayout({ children, params }: LayoutProps<"/clientes/[id]">) {
   const { id } = await params;
-  const { cliente, podeVerHistorico } = await carregarCliente(id);
+  const { cliente, podeVerHistorico, podeVerContratos } = await carregarCliente(id);
 
   return (
     <>
@@ -22,7 +22,7 @@ export default async function FichaClienteLayout({ children, params }: LayoutPro
           {[STATUS_CLIENTE[cliente.status], cliente.segmento].filter(Boolean).join(" · ")}
         </p>
       </header>
-      <AbasCliente id={cliente.id} historico={podeVerHistorico} />
+      <AbasCliente id={cliente.id} historico={podeVerHistorico} contratos={podeVerContratos} />
       <div className="flex flex-col gap-6">{children}</div>
     </>
   );

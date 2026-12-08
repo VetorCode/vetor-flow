@@ -55,6 +55,9 @@ export const carregarCliente = cache(async (id: string) => {
     cliente: data as Cliente,
     agencia: ativo.agencia.id,
     podeEditar: temPermissao(ativo.cargo.permissoes, "clientes.editar"),
+    podeVerContratos: temPermissao(ativo.cargo.permissoes, "contratos.ver"),
+    podeEditarContratos: temPermissao(ativo.cargo.permissoes, "contratos.editar"),
+    podeAutorizarExcedente: temPermissao(ativo.cargo.permissoes, "excedente.autorizar"),
     podeVerHistorico:
       temPermissao(ativo.cargo.permissoes, "membros.gerenciar") || temPermissao(ativo.cargo.permissoes, "relatorios.ver"),
   };

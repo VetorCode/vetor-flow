@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-export function AbasCliente({ id, historico }: { id: string; historico: boolean }) {
+export function AbasCliente({ id, historico, contratos }: { id: string; historico: boolean; contratos: boolean }) {
   const caminho = usePathname();
   const base = `/clientes/${id}`;
   const abas = [
@@ -12,6 +12,7 @@ export function AbasCliente({ id, historico }: { id: string; historico: boolean 
     { href: `${base}/marca`, rotulo: "Marca" },
     { href: `${base}/contatos`, rotulo: "Contatos" },
     { href: `${base}/acessos`, rotulo: "Acesso ao portal" },
+    ...(contratos ? [{ href: `${base}/contratos`, rotulo: "Contratos" }] : []),
     { href: `${base}/arquivos`, rotulo: "Arquivos" },
     ...(historico ? [{ href: `${base}/historico`, rotulo: "Histórico" }] : []),
   ];

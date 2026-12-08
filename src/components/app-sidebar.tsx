@@ -46,6 +46,8 @@ export function AppSidebar({ sessao }: { sessao: Sessao }) {
   const gerencia = temPermissao(ativo?.cargo.permissoes, "membros.gerenciar") ||
     temPermissao(ativo?.cargo.permissoes, "configuracoes.editar");
 
+  const verContratos = temPermissao(ativo?.cargo.permissoes, "contratos.ver");
+
   const trabalho: Item[] = [
     { rotulo: "Minha semana", href: "/", icone: <CheckSquare className="size-4" /> },
     { rotulo: "Painel", icone: <LayoutGrid className="size-4" /> },
@@ -54,7 +56,9 @@ export function AppSidebar({ sessao }: { sessao: Sessao }) {
   ];
   const gestao: Item[] = [
     { rotulo: "Clientes", href: "/clientes", icone: <Building2 className="size-4" /> },
-    { rotulo: "Contratos", icone: <FileText className="size-4" /> },
+    ...(verContratos
+      ? [{ rotulo: "Contratos", href: "/contratos", icone: <FileText className="size-4" /> }]
+      : [{ rotulo: "Contratos", icone: <FileText className="size-4" /> }]),
     ...(gerencia ? [{ rotulo: "Configurações", href: "/configuracoes", icone: <Settings className="size-4" /> }] : []),
   ];
 

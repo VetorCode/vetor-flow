@@ -23,4 +23,21 @@ describe("histórico em português", () => {
     expect(camposAlterados({ cores: [], atualizado_em: "1" }, { cores: ["#000000"], atualizado_em: "2" })).toEqual(["cores"]);
     expect(camposAlterados(null, { nome: "x" })).toEqual([]);
   });
+
+  it("descreve contratos e autorizações", () => {
+    expect(descreverAtividade({ acao: "criar", tabela: "contratos", antes: null, depois: { titulo: "Social 2027" } })).toBe(
+      "criou o contrato Social 2027",
+    );
+    expect(
+      descreverAtividade({ acao: "criar", tabela: "consumos", antes: null, depois: { tipo: "excedente_autorizado", quantidade: 2 } }),
+    ).toBe("criou uma autorização de excedente (2)");
+    expect(
+      descreverAtividade({
+        acao: "alterar",
+        tabela: "contrato_itens",
+        antes: { quantidade: 4, regra_excedente: "bloquear" },
+        depois: { quantidade: 6, regra_excedente: "bloquear" },
+      }),
+    ).toBe("alterou um item da franquia (quantidade)");
+  });
 });
