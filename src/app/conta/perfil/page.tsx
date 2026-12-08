@@ -46,7 +46,7 @@ async function Conteudo({
       .single(),
     supabase
       .from("pessoas_dados")
-      .select("cpf")
+      .select("cpf, avisos_por_email")
       .eq("pessoa_id", pessoa.id)
       .maybeSingle(),
   ]);
@@ -65,6 +65,7 @@ async function Conteudo({
         nome={(dados?.nome as string) ?? ""}
         cpf={(extra?.cpf as string | null) ?? ""}
         telefone={(dados?.telefone as string | null) ?? ""}
+        avisosPorEmail={extra?.avisos_por_email !== false}
         fotoUrl={pessoa.avatarUrl}
         primeiro={primeiro}
         proximo={proximo}

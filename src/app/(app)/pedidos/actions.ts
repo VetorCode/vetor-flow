@@ -6,6 +6,7 @@ import { z } from "zod";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
+import { dispararAvisos } from "@/lib/avisos-email";
 import { nomeDeArquivoSeguro } from "@/lib/texto";
 import {
   LIMITE_REFERENCIA,
@@ -30,6 +31,7 @@ const opcional = (v: FormDataEntryValue | null) => {
 const SEM_PERMISSAO = "Você não tem permissão para fazer isso.";
 
 function pronto(pedido: string, ok: string): EstadoAcao {
+  dispararAvisos();
   revalidatePath(`/pedidos/${pedido}`);
   revalidatePath("/pedidos");
   revalidatePath("/");
@@ -120,6 +122,7 @@ export async function criarPedido(
   }
   revalidatePath("/pedidos");
   revalidatePath("/");
+  dispararAvisos();
   return { ok: "Pedido criado.", link: `/pedidos/${data.id}`, id: data.id };
 }
 

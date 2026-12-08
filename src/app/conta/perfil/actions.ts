@@ -21,7 +21,11 @@ const nomeSchema = z
 async function gravarDados(
   supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
   eu: string,
-  campos: { cpf?: string | null; perfil_completo_em: string },
+  campos: {
+    cpf?: string | null;
+    avisos_por_email?: boolean;
+    perfil_completo_em: string;
+  },
 ) {
   const { data, error } = await supabase
     .from("pessoas_dados")

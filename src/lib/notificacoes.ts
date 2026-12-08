@@ -5,6 +5,7 @@ export const ROTULO_NOTIFICACAO = {
   devolvida: "Devolvida",
   comentario: "Comentário",
   triagem: "Triagem",
+  versao_enviada: "Para aprovar",
 } as const;
 export type TipoNotificacao = keyof typeof ROTULO_NOTIFICACAO;
 
@@ -14,14 +15,18 @@ export const COR_NOTIFICACAO: Record<TipoNotificacao, string> = {
   devolvida: "bg-orange-100 text-orange-800",
   comentario: "bg-slate-100 text-slate-700",
   triagem: "bg-violet-100 text-violet-800",
+  versao_enviada: "bg-amber-100 text-amber-800",
 };
 
 /** Abre o popup da tarefa na etapa certa; sem peça (triagem), a página do pedido. */
 export function linkDaNotificacao(n: {
+  tipo?: string;
   pedido_id: string | null;
   peca_id: string | null;
   tarefa_id: string | null;
 }): string {
+  // quem aprova pelo cliente abre a peça no portal
+  if (n.tipo === "versao_enviada" && n.peca_id) return `/portal/pecas/${n.peca_id}`;
   if (!n.pedido_id) return "/";
   if (!n.peca_id) return `/pedidos/${n.pedido_id}`;
   return `/pedidos/${n.pedido_id}?peca=${n.peca_id}${n.tarefa_id ? `&etapa=${n.tarefa_id}` : ""}`;

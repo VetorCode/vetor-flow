@@ -22,6 +22,7 @@ export function PerfilForm({
   nome,
   cpf,
   telefone,
+  avisosPorEmail,
   fotoUrl,
   primeiro,
   proximo,
@@ -30,6 +31,7 @@ export function PerfilForm({
   nome: string;
   cpf: string;
   telefone: string;
+  avisosPorEmail: boolean;
   fotoUrl: string | null;
   primeiro: boolean;
   proximo: string;
@@ -162,6 +164,22 @@ export function PerfilForm({
           onChange={(e) => setTelAtual(formatarTelefone(e.target.value))}
         />
       </div>
+
+      <label className="flex items-start gap-2.5 text-sm">
+        <input
+          type="checkbox"
+          name="avisos_por_email"
+          defaultChecked={avisosPorEmail}
+          className="mt-0.5 size-4 rounded border-input accent-primary"
+        />
+        <span>
+          Receber avisos por e-mail
+          <span className="block text-xs text-muted-foreground">
+            Quando chegar a sua vez numa etapa, uma peça voltar ou houver algo
+            para aprovar.
+          </span>
+        </span>
+      </label>
 
       {(erroLocal || estado.erro) && (
         <Mensagem tipo="erro">{erroLocal ?? estado.erro}</Mensagem>
