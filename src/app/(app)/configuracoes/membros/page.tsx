@@ -5,7 +5,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { origemDoSite } from "@/lib/site";
 import { temPermissao } from "@/lib/permissoes";
 import { iniciais } from "@/lib/texto";
-import { alternarMembro, cancelarConvite, mudarCargoMembro } from "../actions";
+import { alternarMembro, cancelarConvite, mudarCargoMembro, reenviarConvite } from "../actions";
 import { seletor } from "@/lib/estilos";
 import { cn } from "@/lib/utils";
 import { ConviteForm } from "./convite-form";
@@ -61,8 +61,7 @@ export default async function MembrosPage() {
         <section aria-labelledby="t-convidar" className="rounded-xl border bg-card p-5">
           <h2 id="t-convidar" className="mb-1 text-base font-semibold">Convidar pessoa</h2>
           <p className="mb-4 text-sm text-muted-foreground">
-            O convite gera um link para você enviar (WhatsApp, e-mail). Quando o envio automático por e-mail estiver
-            configurado, ele também chega na caixa de entrada.
+            A pessoa recebe um e-mail com o link do convite. Você também pode copiar o link e mandar pelo WhatsApp.
           </p>
           <ConviteForm cargos={listaCargos} clientes={clientes ?? []} souDono={souDono} />
         </section>
@@ -90,6 +89,12 @@ export default async function MembrosPage() {
                     </div>
                   </div>
                   {!expirado && <CopiarLink link={`${origem}/convite/${cv.id}`} compacto />}
+                  {!expirado && (
+                    <FormAcao acao={reenviarConvite} mostrarOk className="flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="id" value={cv.id} />
+                      <BotaoEnviar variante="outline">Reenviar e-mail</BotaoEnviar>
+                    </FormAcao>
+                  )}
                   <FormAcao acao={cancelarConvite} className="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="id" value={cv.id} />
                     <BotaoEnviar variante="ghost">Cancelar</BotaoEnviar>

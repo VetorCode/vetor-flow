@@ -5,6 +5,7 @@ import { z } from "zod";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { origemDoSite } from "@/lib/site";
+import { enviarLinkDeAcesso } from "@/lib/supabase/envio-link";
 import { ehPermissao } from "@/lib/permissoes";
 import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
 
@@ -65,10 +66,43 @@ export async function convidar(_: EstadoAcao, form: FormData): Promise<EstadoAca
   if (error) return { erro: traduzirErroBanco(error) };
 
   revalidatePath("/configuracoes", "layout");
+  const origem = await origemDoSite();
+  const link = `${origem}/convite/${data.id}`;
+  // E-mail automático com link de acesso que volta para o convite.
+  const envio = await enviarLinkDeAcesso(
+    r.data.email,
+    `${origem}/auth/callback?proximo=${encodeURIComponent(`/convite/${data.id}`)}`,
+  );
   return {
-    ok: `Convite criado para ${r.data.email}. Copie o link e envie para a pessoa.`,
-    link: `${await origemDoSite()}/convite/${data.id}`,
+    ok: envio.ok
+      ? `Convite criado e enviado por e-mail para ${r.data.email}. Se preferir, copie o link e mande também pelo WhatsApp.`
+      : `Convite criado para ${r.data.email}, mas o e-mail não saiu${envio.limite ? " (limite de envios por hora)" : ""}. Copie o link e envie para a pessoa.`,
+    link,
   };
+}
+
+export async function reenviarConvite(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { erro: "Convite inválido." };
+  const { supabase } = await contexto();
+  const { data: cv } = await supabase
+    .from("convites")
+    .select("id, email, expira_em")
+    .eq("id", id.data)
+    .is("aceito_em", null)
+    .is("excluido_em", null)
+    .maybeSingle();
+  if (!cv) return { erro: "Convite não encontrado." };
+  if (new Date(cv.expira_em).getTime() < Date.now()) return { erro: "Convite vencido. Cancele e crie outro." };
+  const origem = await origemDoSite();
+  const envio = await enviarLinkDeAcesso(
+    cv.email,
+    `${origem}/auth/callback?proximo=${encodeURIComponent(`/convite/${cv.id}`)}`,
+  );
+  if (!envio.ok) {
+    return { erro: envio.limite ? "Muitos envios seguidos. Espere um minuto." : "O e-mail não saiu. Copie o link e envie." };
+  }
+  return { ok: `E-mail reenviado para ${cv.email}.` };
 }
 
 export async function cancelarConvite(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {

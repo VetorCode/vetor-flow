@@ -286,3 +286,17 @@ describe("meus_convites (quem entra sem agência)", () => {
     await expect(como(null, null, (q) => q("select * from meus_convites()"))).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("preciso_definir_senha", () => {
+  it("diz se a conta logada ainda não tem senha", async () => {
+    await isolado(async () => {
+      await db.query("update auth.users set encrypted_password = 'hash-qualquer' where id = $1", [c.pessoas.donoA.id]);
+      expect((await como(c.pessoas.donoA, c.agA, (q) => q<{ r: boolean }>("select preciso_definir_senha() r")))[0].r).toBe(false);
+      expect((await como(c.pessoas.designerA, c.agA, (q) => q<{ r: boolean }>("select preciso_definir_senha() r")))[0].r).toBe(true);
+    });
+  });
+
+  it("visitante sem login não chama", async () => {
+    await expect(como(null, null, (q) => q("select preciso_definir_senha()"))).rejects.toThrow(/permission denied/);
+  });
+});

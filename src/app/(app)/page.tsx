@@ -1,6 +1,27 @@
 import type { Metadata } from "next";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
+import { KeyRound } from "lucide-react";
 import { obterSessao } from "@/lib/sessao";
+import { criarClienteServidor } from "@/lib/supabase/server";
+
+async function AvisoSenha() {
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase.rpc("preciso_definir_senha");
+  if (!data) return null;
+  return (
+    <Link
+      href="/conta/senha"
+      className="flex items-center gap-3 rounded-xl border border-primary/30 bg-accent px-4 py-3 text-sm text-accent-foreground hover:bg-accent/70"
+    >
+      <KeyRound className="size-4 shrink-0" aria-hidden="true" />
+      <span className="flex-1">
+        <strong>Crie sua senha.</strong> Você entrou pelo link do e-mail. Com uma senha, você entra direto da próxima vez.
+      </span>
+      <span className="font-semibold">Criar senha</span>
+    </Link>
+  );
+}
 
 export const metadata: Metadata = { title: "Minha semana" };
 
@@ -33,7 +54,8 @@ export default async function MinhaSemana() {
 
   if (ativo?.cargo.tipo === "cliente") {
     return (
-      <header>
+      <header className="flex flex-col gap-4">
+        <AvisoSenha />
         <p className="mb-1 text-[13px] text-muted-foreground first-letter:uppercase">{data}</p>
         <h1 className="text-2xl font-bold tracking-tight">Olá, {primeiroNome}</h1>
         <p className="mt-2 text-muted-foreground">
@@ -45,6 +67,7 @@ export default async function MinhaSemana() {
 
   return (
     <>
+      <AvisoSenha />
       <header>
         <p className="mb-1 text-[13px] text-muted-foreground first-letter:uppercase">{data}</p>
         <h1 className="text-[26px] font-bold tracking-tight">
