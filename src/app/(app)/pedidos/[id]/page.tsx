@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, Download, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Trash2 } from "lucide-react";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
+import { GradeMiniaturas } from "@/components/visualizador";
+import { ModalRota } from "@/components/modal-rota";
+import { tipoDeArquivo, type ItemArquivo } from "@/lib/arquivos";
+import { assinarCaminhos } from "@/lib/supabase/urls-arquivos";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { temPermissao } from "@/lib/permissoes";
@@ -48,6 +52,7 @@ import { Devolver } from "../devolver";
 import { CamposPedido, type PedidoForm } from "../campos";
 import { Triagem } from "./triagem";
 import { PainelReferencias } from "../referencias";
+import { Comentarios } from "../comentarios";
 import type { Referencia } from "@/lib/referencias";
 import { BriefingDaPeca } from "./briefing-peca";
 import { carregarMembrosEquipe } from "../../clientes/dados";
@@ -86,6 +91,9 @@ type Versao = {
   decidida_pela_equipe: boolean;
   criado_em: string;
   tarefa_id: string | null;
+  caminho: string;
+  tipo_mime: string | null;
+  criado_por: string | null;
 };
 type Tarefa = {
   id: string;
@@ -104,8 +112,10 @@ type Tarefa = {
 
 export default async function PedidoPage({
   params,
+  searchParams,
 }: PageProps<"/pedidos/[id]">) {
   const { id } = await params;
+  const sp = await searchParams;
   const { pessoa, ativo } = await obterSessao();
   if (!ativo || ativo.cargo.tipo !== "equipe" || !/^[0-9a-f-]{36}$/i.test(id))
     notFound();
@@ -174,7 +184,7 @@ export default async function PedidoPage({
     ? await supabase
         .from("versoes")
         .select(
-          "id, peca_id, tarefa_id, numero, nome, tamanho, observacao, estado, comentario_decisao, decidida_pela_equipe, criado_em",
+          "id, peca_id, tarefa_id, numero, nome, tamanho, observacao, estado, comentario_decisao, decidida_pela_equipe, criado_em, caminho, tipo_mime, criado_por",
         )
         .in(
           "peca_id",
@@ -198,11 +208,41 @@ export default async function PedidoPage({
     : { data: [] };
   const { data: refsBd } = await supabase
     .from("referencias")
-    .select("id, pedido_id, peca_id, tipo, titulo, url, tamanho, criado_em")
+    .select(
+      "id, pedido_id, peca_id, tipo, titulo, url, tamanho, caminho, tipo_mime, criado_em",
+    )
     .eq("pedido_id", id)
     .is("excluido_em", null)
     .order("criado_em");
   const referencias = (refsBd ?? []) as Referencia[];
+  const { data: comentariosBd } = pecas.length
+    ? await supabase
+        .from("comentarios")
+        .select("id, peca_id, tarefa_id, texto, criado_em, criado_por")
+        .in(
+          "peca_id",
+          pecas.map((p) => p.id),
+        )
+        .is("excluido_em", null)
+        .order("criado_em", { ascending: false })
+    : { data: [] };
+  // links assinados para as miniaturas (imagem, vídeo e PDF)
+  const urls = await assinarCaminhos([
+    ...versoes
+      .filter((v) => tipoDeArquivo(v.tipo_mime, v.nome) !== "outro")
+      .map((v) => v.caminho),
+    ...referencias
+      .filter(
+        (r) =>
+          r.tipo === "arquivo" &&
+          tipoDeArquivo(r.tipo_mime, r.titulo) !== "outro",
+      )
+      .map((r) => r.caminho),
+  ]);
+  const tarefaAberta =
+    typeof sp.tarefa === "string"
+      ? tarefas.find((t) => t.id === sp.tarefa)
+      : undefined;
   const briefingDe = new Map(
     (briefingsBd ?? []).map((b) => [b.peca_id as string, b as BriefingPeca]),
   );
@@ -346,6 +386,463 @@ export default async function PedidoPage({
           t.cargo_id === ativo.cargo.id,
       ));
 
+  const itemDaVersao = (v: Versao, descartavel: boolean): ItemArquivo => ({
+    id: v.id,
+    nome: v.nome,
+    url: urls.get(v.caminho) ?? null,
+    baixar: `/pedidos/${pedido.id}/versoes/${v.id}`,
+    tipo: tipoDeArquivo(v.tipo_mime, v.nome),
+    detalhe: [
+      `V${v.numero}`,
+      tamanhoLegivel(v.tamanho),
+      dataBr(v.criado_em.slice(0, 10)),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    autor: (v.criado_por && nomeDe(v.criado_por)) || undefined,
+    selo: {
+      texto: ESTADO_VERSAO[v.estado],
+      classe: COR_ESTADO_VERSAO[v.estado],
+    },
+    extra:
+      descartavel && v.estado === "interna" ? (
+        <FormAcao acao={descartarVersao}>
+          <input type="hidden" name="pedido_id" value={pedido.id} />
+          <input type="hidden" name="id" value={v.id} />
+          <button
+            type="submit"
+            aria-label={`Descartar V${v.numero}`}
+            className="text-[11px] text-muted-foreground hover:text-destructive hover:underline"
+          >
+            Descartar
+          </button>
+        </FormAcao>
+      ) : undefined,
+  });
+
+  // O popup da etapa (?tarefa=…): conteúdo à esquerda, comentários ao lado.
+  const popupDaEtapa = () => {
+    if (!tarefaAberta) return null;
+    const t = tarefaAberta;
+    const peca = pecas.find((p) => p.id === t.peca_id);
+    if (!peca) return null;
+    const doItem = tarefas.filter((x) => x.peca_id === peca.id);
+    const dasVersoes = versoes.filter((v) => v.peca_id === peca.id);
+    const refsDaPeca = referencias.filter((r) => r.peca_id === peca.id);
+    const formato = formatos?.find((f) => f.id === peca.formato_id)?.nome;
+    const pode = podeConcluir(t);
+    const falta = faltaDaTarefa(t);
+    const sit =
+      t.status === "concluida" || t.status === "cancelada"
+        ? "proxima"
+        : situacaoDoPrazo(t.prazo, hoje);
+    const candidatos = equipe.filter(
+      (m) => m.cargo_id === t.cargo_id || m.gestao,
+    );
+    const aprovInterna = t.tipo === "aprovacao_interna";
+    const aprovCliente = t.tipo === "aprovacao_cliente";
+    const vigentes = dasVersoes.filter((v) => v.estado !== "substituida");
+    const paraAprovar = aprovCliente
+      ? (dasVersoes.find((v) => v.estado === "enviada") ?? vigentes[0])
+      : aprovInterna
+        ? (dasVersoes.find((v) => v.estado === "interna") ?? vigentes[0])
+        : undefined;
+    const temEtapaArquivo = doItem.some(
+      (x) => x.entrega === "arquivo" && x.status !== "cancelada",
+    );
+    const semArquivo = temEtapaArquivo && vigentes.length === 0;
+    const recebeVersao =
+      peca.status !== "cancelada" &&
+      peca.status !== "concluida" &&
+      pedido.estado === "em_producao";
+    const rodadas = textoRodadas(
+      peca.rodadas_ajuste_usadas,
+      clienteFicha?.rodadas_ajuste ?? 2,
+    );
+    const outras = dasVersoes.filter((v) => v.id !== paraAprovar?.id);
+    const comentarios = (comentariosBd ?? [])
+      .filter((c) => c.peca_id === peca.id)
+      .map((c) => ({
+        id: c.id as string,
+        texto: c.texto as string,
+        criado_em: c.criado_em as string,
+        autor: (c.criado_por && nomeDe(c.criado_por as string)) || "Equipe",
+        etapa: c.tarefa_id
+          ? (tarefas.find((x) => x.id === c.tarefa_id)?.titulo ?? null)
+          : null,
+        podeRemover: c.criado_por === pessoa.id || gestao,
+      }));
+    const cargoNome = cargos?.find((c) => c.id === t.cargo_id)?.nome;
+    const concluir = (rotulo: string) => (
+      <FormAcao acao={concluirTarefa}>
+        <input type="hidden" name="pedido_id" value={pedido.id} />
+        <input type="hidden" name="id" value={t.id} />
+        <BotaoEnviar
+          disabled={Boolean(falta) || (aprovInterna && semArquivo)}
+          title={
+            falta ??
+            (aprovInterna && semArquivo
+              ? "Ainda não há arquivo para aprovar."
+              : undefined)
+          }
+        >
+          <Check className="size-4" /> {rotulo}
+        </BotaoEnviar>
+      </FormAcao>
+    );
+
+    return (
+      <ModalRota
+        voltar={`/pedidos/${pedido.id}`}
+        titulo={`${peca.titulo}: ${t.titulo}`}
+      >
+        <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_21rem] md:overflow-hidden">
+          <div className="flex min-h-0 flex-col gap-5 p-6 md:overflow-y-auto">
+            <header className="flex flex-col gap-1.5 pr-10">
+              <p className="text-xs text-muted-foreground">
+                #{pedido.numero} · {cliente?.nome} · {peca.titulo}
+                {formato && ` · ${formato}`}
+                {peca.data_publicacao &&
+                  ` · publica em ${dataBr(peca.data_publicacao)}`}
+              </p>
+              <h2 className="text-xl font-bold tracking-tight">
+                <span className="mr-2 text-muted-foreground">{t.ordem}.</span>
+                {t.titulo}
+              </h2>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-1 font-medium",
+                    t.status === "concluida"
+                      ? "bg-green-50 text-green-700"
+                      : t.status === "em_andamento"
+                        ? "bg-amber-50 text-amber-800"
+                        : "bg-slate-100 text-slate-700",
+                  )}
+                >
+                  {STATUS_TAREFA[t.status]}
+                </span>
+                <span className="text-muted-foreground">
+                  {TIPO_TAREFA[t.tipo]}
+                  {cargoNome && ` · ${cargoNome}`}
+                </span>
+              </div>
+            </header>
+
+            <dl className="grid gap-3 rounded-lg border bg-muted/30 p-3 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-muted-foreground">Responsável</dt>
+                <dd>
+                  {!aprovCliente &&
+                  t.status !== "concluida" &&
+                  t.status !== "cancelada" &&
+                  podeTriar ? (
+                    <FormAcao
+                      acao={atribuirTarefa}
+                      className="flex items-center gap-1.5"
+                    >
+                      <input type="hidden" name="pedido_id" value={pedido.id} />
+                      <input type="hidden" name="id" value={t.id} />
+                      <label htmlFor={`resp-${t.id}`} className="sr-only">
+                        Responsável por {t.titulo}
+                      </label>
+                      <select
+                        id={`resp-${t.id}`}
+                        name="pessoa_id"
+                        defaultValue={t.pessoa_id ?? ""}
+                        className={cn(seletor, "h-8 min-w-0 flex-1 text-xs")}
+                      >
+                        <option value="">Sem responsável</option>
+                        {candidatos.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.nome}
+                          </option>
+                        ))}
+                      </select>
+                      <BotaoEnviar variante="ghost" className="h-8">
+                        OK
+                      </BotaoEnviar>
+                    </FormAcao>
+                  ) : t.pessoa_id ? (
+                    (nomeDe(t.pessoa_id) ?? "—")
+                  ) : aprovCliente ? (
+                    "Cliente"
+                  ) : (
+                    "Sem responsável"
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Prazo</dt>
+                <dd
+                  className={cn(
+                    sit === "atrasada" && "font-semibold text-destructive",
+                    sit === "hoje" && "font-semibold text-amber-800",
+                  )}
+                >
+                  {t.prazo ? dataBr(t.prazo) : "sem prazo"}
+                  {sit === "atrasada" && " · atrasada"}
+                  {sit === "hoje" && " · hoje"}
+                </dd>
+              </div>
+            </dl>
+
+            {t.motivo_devolucao && t.status === "em_andamento" && (
+              <p className="rounded-lg bg-orange-50 px-3 py-2 text-sm text-orange-800">
+                <strong>Devolvida:</strong> {t.motivo_devolucao}
+              </p>
+            )}
+
+            {(aprovInterna || aprovCliente) && (
+              <section
+                aria-label="Peça para aprovar"
+                className="rounded-xl border-2 border-primary/30 bg-card p-4"
+              >
+                <h3 className="mb-3 text-sm font-semibold">
+                  {aprovCliente
+                    ? "Peça enviada ao cliente"
+                    : "Peça para aprovar"}
+                </h3>
+                {paraAprovar ? (
+                  <>
+                    <GradeMiniaturas
+                      grande
+                      itens={[itemDaVersao(paraAprovar, false)]}
+                    />
+                    {paraAprovar.observacao && (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {paraAprovar.observacao}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    Nenhum arquivo foi enviado para esta peça ainda.
+                  </p>
+                )}
+                {aprovInterna && pode && (
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
+                    {concluir("Aprovar")}
+                    {doItem.some(
+                      (x) => x.tipo === "trabalho" && x.ordem < t.ordem,
+                    ) && (
+                      <Devolver
+                        pedidoId={pedido.id}
+                        tarefaId={t.id}
+                        peca={peca.titulo}
+                        rotulo
+                      />
+                    )}
+                  </div>
+                )}
+                {aprovCliente && paraAprovar?.estado === "enviada" && (
+                  <div className="mt-4 border-t pt-3">
+                    <p className="text-sm text-muted-foreground">
+                      Aguardando o cliente aprovar ou pedir ajuste.
+                    </p>
+                    {gestao && (
+                      <DecidirVersao
+                        pedidoId={pedido.id}
+                        versaoId={paraAprovar.id}
+                        rotulo={`V${paraAprovar.numero} de ${peca.titulo}`}
+                      />
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {t.entrega === "arquivo" && t.status === "em_andamento" && pode && (
+              <section
+                aria-label="Enviar arquivo"
+                className="rounded-xl border border-dashed bg-muted/30 p-4"
+              >
+                <h3 className="mb-1 text-sm font-semibold">
+                  Envie o arquivo da peça
+                </h3>
+                <p className="mb-3 text-xs text-muted-foreground">
+                  Ele fica como versão interna e só vai para o cliente depois da
+                  aprovação interna.
+                </p>
+                <EnviarVersao
+                  pedidoId={pedido.id}
+                  pecaId={peca.id}
+                  peca={peca.titulo}
+                />
+              </section>
+            )}
+
+            {(doItem.some(
+              (x) => x.entrega === "briefing" || x.entrega === "conteudo",
+            ) ||
+              briefingDe.has(peca.id) ||
+              refsDaPeca.length > 0) && (
+              <div className="overflow-hidden rounded-xl border [&>div]:border-b-0">
+                <BriefingDaPeca
+                  pedidoId={pedido.id}
+                  pecaId={peca.id}
+                  peca={peca.titulo}
+                  briefing={briefingDe.get(peca.id) ?? null}
+                  doPedido={{
+                    objetivo: pedido.objetivo,
+                    briefing: pedido.briefing,
+                  }}
+                  podeEditarBriefing={editaBriefing(peca)}
+                  podeEditarConteudo={editaConteudo(peca)}
+                  briefingEmAndamento={
+                    doItem.some(
+                      (x) =>
+                        x.entrega === "briefing" && x.status === "em_andamento",
+                    ) && editaBriefing(peca)
+                  }
+                  conteudoEmAndamento={
+                    doItem.some(
+                      (x) =>
+                        x.entrega === "conteudo" && x.status === "em_andamento",
+                    ) && editaConteudo(peca)
+                  }
+                  mostrarConteudo={
+                    doItem.some((x) => x.entrega === "conteudo") ||
+                    Boolean(briefingDe.get(peca.id)?.conteudo)
+                  }
+                  referencias={
+                    <PainelReferencias
+                      pedidoId={pedido.id}
+                      pecaId={peca.id}
+                      itens={refsDaPeca}
+                      podeAdicionar={aberta(peca)}
+                      titulo="Referências da peça"
+                      vazio="Nenhum link ou arquivo de referência nesta peça."
+                      urls={urls}
+                    />
+                  }
+                />
+              </div>
+            )}
+
+            {(outras.length > 0 ||
+              (recebeVersao && !temEtapaArquivo) ||
+              (!paraAprovar && dasVersoes.length === 0)) && (
+              <section aria-label="Arquivos da peça">
+                <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <h3 className="text-sm font-semibold">
+                    {paraAprovar ? "Outras versões" : "Arquivos da peça"}
+                  </h3>
+                  {rodadas && (
+                    <span className="text-xs text-muted-foreground">
+                      {rodadas}
+                    </span>
+                  )}
+                </div>
+                {outras.length > 0 ? (
+                  <GradeMiniaturas
+                    itens={outras.map((v) => itemDaVersao(v, true))}
+                  />
+                ) : (
+                  !paraAprovar && (
+                    <p className="text-sm text-muted-foreground">
+                      Nenhum arquivo enviado ainda.
+                    </p>
+                  )
+                )}
+                {outras.some((v) => v.observacao || v.comentario_decisao) && (
+                  <ul className="mt-3 flex flex-col gap-1.5 text-xs">
+                    {outras
+                      .filter((v) => v.observacao || v.comentario_decisao)
+                      .map((v) => (
+                        <li
+                          key={v.id}
+                          className="rounded-md bg-muted px-2.5 py-1.5"
+                        >
+                          <strong>V{v.numero}</strong>
+                          {v.observacao && ` · ${v.observacao}`}
+                          {v.comentario_decisao &&
+                            ` · ${
+                              v.decidida_pela_equipe
+                                ? "Decidido pela equipe, em nome do cliente:"
+                                : "Cliente:"
+                            } ${v.comentario_decisao}`}
+                        </li>
+                      ))}
+                  </ul>
+                )}
+                {gestao &&
+                  !aprovCliente &&
+                  outras
+                    .filter((v) => v.estado === "enviada")
+                    .map((v) => (
+                      <DecidirVersao
+                        key={v.id}
+                        pedidoId={pedido.id}
+                        versaoId={v.id}
+                        rotulo={`V${v.numero} de ${peca.titulo}`}
+                      />
+                    ))}
+                {recebeVersao && !temEtapaArquivo && (
+                  <div className="mt-3">
+                    <EnviarVersao
+                      pedidoId={pedido.id}
+                      pecaId={peca.id}
+                      peca={peca.titulo}
+                    />
+                  </div>
+                )}
+              </section>
+            )}
+
+            {paraAprovar?.comentario_decisao && (
+              <p className="rounded-md bg-muted px-3 py-2 text-xs">
+                <strong>
+                  {paraAprovar.decidida_pela_equipe
+                    ? "Decidido pela equipe, em nome do cliente:"
+                    : "Cliente:"}
+                </strong>{" "}
+                {paraAprovar.comentario_decisao}
+              </p>
+            )}
+
+            {t.tipo === "trabalho" && pode ? (
+              <div className="sticky bottom-0 -mx-6 -mb-6 mt-auto flex flex-wrap items-center gap-3 border-t bg-card px-6 py-3">
+                {concluir("Concluir etapa")}
+                {falta && (
+                  <span className="text-xs text-amber-800">
+                    Para concluir: {falta.replace(/\.$/, "").toLowerCase()}.
+                  </span>
+                )}
+              </div>
+            ) : (
+              !(aprovInterna && pode) &&
+              !(aprovCliente && paraAprovar?.estado === "enviada") && (
+                <p className="text-xs text-muted-foreground">
+                  {t.status === "concluida"
+                    ? "Etapa concluída."
+                    : t.status === "cancelada"
+                      ? "Etapa cancelada."
+                      : t.status === "pendente"
+                        ? "Esta etapa começa quando as anteriores terminarem."
+                        : "Esta etapa está com outra pessoa."}
+                </p>
+              )
+            )}
+            {aprovCliente && pode && !paraAprovar?.estado && (
+              <div className="flex">{concluir("Concluir etapa")}</div>
+            )}
+          </div>
+
+          <aside className="min-h-0 border-t bg-muted/30 p-4 md:overflow-hidden md:border-t-0 md:border-l">
+            <Comentarios
+              pedidoId={pedido.id}
+              pecaId={peca.id}
+              tarefaId={t.id}
+              itens={comentarios}
+              podeComentar={pedido.estado !== "cancelado"}
+            />
+          </aside>
+        </div>
+      </ModalRota>
+    );
+  };
+
   return (
     <>
       <Link
@@ -427,6 +924,7 @@ export default async function PedidoPage({
             podeAdicionar
             titulo="Referências do pedido"
             vazio="Nenhum link ou arquivo de referência neste pedido."
+            urls={urls}
           />
         </section>
       )}
@@ -470,168 +968,13 @@ export default async function PedidoPage({
       {pecas.map((peca) => {
         const doItem = tarefas.filter((t) => t.peca_id === peca.id);
         const formato = formatos?.find((f) => f.id === peca.formato_id)?.nome;
-        const dasVersoes = versoes.filter((v) => v.peca_id === peca.id);
-        const rodadas = textoRodadas(
-          peca.rodadas_ajuste_usadas,
-          clienteFicha?.rodadas_ajuste ?? 2,
-        );
-        const recebeVersao =
-          peca.status !== "cancelada" &&
-          peca.status !== "concluida" &&
-          pedido.estado === "em_producao";
         const emAndamento = doItem.filter((t) => t.status === "em_andamento");
         const ativas = doItem.filter((t) => t.status !== "cancelada");
         const feitas = ativas.filter((t) => t.status === "concluida").length;
         const atual = emAndamento[0];
-        const refsDaPeca = referencias.filter((r) => r.peca_id === peca.id);
-        const linha = (t: Tarefa) => {
-          const sit =
-            t.status === "concluida" || t.status === "cancelada"
-              ? "proxima"
-              : situacaoDoPrazo(t.prazo, hoje);
-          const candidatos = equipe.filter(
-            (m) => m.cargo_id === t.cargo_id || m.gestao,
-          );
-          return (
-            <li
-              key={t.id}
-              className={cn(
-                "flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-5 py-2.5 text-sm last:border-0",
-                t.status === "cancelada" && "opacity-50",
-              )}
-            >
-              <span className="w-6 text-xs text-muted-foreground">
-                {t.ordem}
-              </span>
-              <div className="min-w-0 flex-1 basis-48">
-                <div
-                  className={cn(
-                    "font-medium",
-                    t.status === "concluida" &&
-                      "text-muted-foreground line-through",
-                  )}
-                >
-                  {t.titulo}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {TIPO_TAREFA[t.tipo]}
-                  {t.cargo_id &&
-                    ` · ${cargos?.find((c) => c.id === t.cargo_id)?.nome ?? ""}`}
-                </div>
-                {t.motivo_devolucao && t.status === "em_andamento" && (
-                  <p className="mt-1 rounded-md bg-orange-50 px-2 py-1 text-xs text-orange-800">
-                    <strong>Devolvida:</strong> {t.motivo_devolucao}
-                  </p>
-                )}
-                {podeConcluir(t) && faltaDaTarefa(t) && (
-                  <p className="mt-1 text-xs text-amber-800">
-                    Para concluir:{" "}
-                    {faltaDaTarefa(t)?.replace(/\.$/, "").toLowerCase()}.
-                  </p>
-                )}
-              </div>
-              {t.tipo !== "aprovacao_cliente" &&
-              t.status !== "concluida" &&
-              t.status !== "cancelada" &&
-              podeTriar ? (
-                <FormAcao
-                  acao={atribuirTarefa}
-                  className="flex items-center gap-1.5"
-                >
-                  <input type="hidden" name="pedido_id" value={pedido.id} />
-                  <input type="hidden" name="id" value={t.id} />
-                  <label htmlFor={`resp-${t.id}`} className="sr-only">
-                    Responsável por {t.titulo}
-                  </label>
-                  <select
-                    id={`resp-${t.id}`}
-                    name="pessoa_id"
-                    defaultValue={t.pessoa_id ?? ""}
-                    className={cn(seletor, "h-8 w-40 text-xs")}
-                  >
-                    <option value="">Sem responsável</option>
-                    {candidatos.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.nome}
-                      </option>
-                    ))}
-                  </select>
-                  <BotaoEnviar variante="ghost" className="h-8">
-                    OK
-                  </BotaoEnviar>
-                </FormAcao>
-              ) : (
-                <span className="w-40 truncate text-xs text-muted-foreground">
-                  {t.pessoa_id
-                    ? (nomeDe(t.pessoa_id) ?? "—")
-                    : t.tipo === "aprovacao_cliente"
-                      ? "Cliente"
-                      : "—"}
-                </span>
-              )}
-              <span
-                className={cn(
-                  "w-24 text-xs",
-                  sit === "atrasada" && "font-semibold text-destructive",
-                  sit === "hoje" && "font-semibold text-amber-800",
-                  sit !== "atrasada" &&
-                    sit !== "hoje" &&
-                    "text-muted-foreground",
-                )}
-              >
-                {t.prazo ? dataBr(t.prazo) : "sem prazo"}
-                {sit === "atrasada" && " · atrasada"}
-                {sit === "hoje" && " · hoje"}
-              </span>
-              <span className="w-24 text-xs text-muted-foreground">
-                {STATUS_TAREFA[t.status]}
-              </span>
-              <div className="flex w-36 items-center gap-1.5">
-                {podeConcluir(t) && (
-                  <FormAcao acao={concluirTarefa}>
-                    <input type="hidden" name="pedido_id" value={pedido.id} />
-                    <input type="hidden" name="id" value={t.id} />
-                    <BotaoEnviar
-                      variante="outline"
-                      className="h-8"
-                      disabled={Boolean(faltaDaTarefa(t))}
-                      title={faltaDaTarefa(t) ?? undefined}
-                    >
-                      <Check className="size-3.5" />{" "}
-                      {t.tipo === "aprovacao_interna" ? "Aprovar" : "Concluir"}
-                    </BotaoEnviar>
-                  </FormAcao>
-                )}
-                {podeConcluir(t) &&
-                  t.tipo === "aprovacao_interna" &&
-                  doItem.some(
-                    (x) => x.tipo === "trabalho" && x.ordem < t.ordem,
-                  ) && (
-                    <Devolver
-                      pedidoId={pedido.id}
-                      tarefaId={t.id}
-                      peca={peca.titulo}
-                    />
-                  )}
-              </div>
-              {t.entrega === "arquivo" &&
-                t.status === "em_andamento" &&
-                podeConcluir(t) && (
-                  <div className="basis-full rounded-lg border border-dashed bg-muted/30 px-3 py-2.5 pl-10">
-                    <p className="mb-2 text-xs text-muted-foreground">
-                      Envie aqui o arquivo da peça. Ele fica como versão interna
-                      e só vai para o cliente depois da aprovação interna.
-                    </p>
-                    <EnviarVersao
-                      pedidoId={pedido.id}
-                      pecaId={peca.id}
-                      peca={peca.titulo}
-                    />
-                  </div>
-                )}
-            </li>
-          );
-        };
+        const recentes = versoes
+          .filter((v) => v.peca_id === peca.id && v.estado !== "substituida")
+          .slice(0, 4);
         return (
           <section
             key={peca.id}
@@ -683,27 +1026,44 @@ export default async function PedidoPage({
                   </FormAcao>
                 )}
             </header>
-            {ativas.length > 0 && (
-              <div className="border-b px-5 py-3">
-                <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-                  <span className="font-medium">
-                    {atual
-                      ? `Etapa atual: ${atual.titulo}`
-                      : feitas === ativas.length
-                        ? "Todas as etapas concluídas"
-                        : "Aguardando"}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {feitas} de {ativas.length} etapas
-                    {atual &&
-                      (atual.pessoa_id
-                        ? ` · com ${nomeDe(atual.pessoa_id) ?? "—"}`
-                        : atual.tipo === "aprovacao_cliente"
-                          ? " · com o cliente"
-                          : atual.cargo_id
-                            ? ` · ${cargos?.find((c) => c.id === atual.cargo_id)?.nome ?? ""}`
-                            : "")}
-                  </span>
+            {ativas.length > 0 ? (
+              <div className="flex flex-col gap-3 px-5 py-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <div className="min-w-0 flex-1 basis-60">
+                    <div className="text-sm font-medium">
+                      {atual
+                        ? `Etapa atual: ${atual.titulo}`
+                        : feitas === ativas.length
+                          ? "Todas as etapas concluídas"
+                          : "Aguardando"}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {feitas} de {ativas.length} etapas
+                      {atual &&
+                        (atual.pessoa_id
+                          ? ` · com ${nomeDe(atual.pessoa_id) ?? "—"}`
+                          : atual.tipo === "aprovacao_cliente"
+                            ? " · com o cliente"
+                            : atual.cargo_id
+                              ? ` · ${cargos?.find((c) => c.id === atual.cargo_id)?.nome ?? ""}`
+                              : "")}
+                      {atual?.prazo && ` · prazo ${dataBr(atual.prazo)}`}
+                    </div>
+                    {atual?.motivo_devolucao && (
+                      <p className="mt-1 rounded-md bg-orange-50 px-2 py-1 text-xs text-orange-800">
+                        <strong>Devolvida:</strong> {atual.motivo_devolucao}
+                      </p>
+                    )}
+                  </div>
+                  {atual && (
+                    <Link
+                      href={`/pedidos/${pedido.id}?tarefa=${atual.id}`}
+                      scroll={false}
+                      className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                    >
+                      Abrir etapa
+                    </Link>
+                  )}
                 </div>
                 <ol
                   className="flex gap-1"
@@ -728,183 +1088,99 @@ export default async function PedidoPage({
                     </li>
                   ))}
                 </ol>
-              </div>
-            )}
-            {(doItem.some(
-              (t) => t.entrega === "briefing" || t.entrega === "conteudo",
-            ) ||
-              briefingDe.has(peca.id) ||
-              refsDaPeca.length > 0) && (
-              <BriefingDaPeca
-                pedidoId={pedido.id}
-                pecaId={peca.id}
-                peca={peca.titulo}
-                briefing={briefingDe.get(peca.id) ?? null}
-                doPedido={{
-                  objetivo: pedido.objetivo,
-                  briefing: pedido.briefing,
-                }}
-                podeEditarBriefing={editaBriefing(peca)}
-                podeEditarConteudo={editaConteudo(peca)}
-                briefingEmAndamento={
-                  doItem.some(
-                    (t) =>
-                      t.entrega === "briefing" && t.status === "em_andamento",
-                  ) && editaBriefing(peca)
-                }
-                conteudoEmAndamento={
-                  doItem.some(
-                    (t) =>
-                      t.entrega === "conteudo" && t.status === "em_andamento",
-                  ) && editaConteudo(peca)
-                }
-                mostrarConteudo={
-                  doItem.some((t) => t.entrega === "conteudo") ||
-                  Boolean(briefingDe.get(peca.id)?.conteudo)
-                }
-                referencias={
-                  <PainelReferencias
-                    pedidoId={pedido.id}
-                    pecaId={peca.id}
-                    itens={refsDaPeca}
-                    podeAdicionar={aberta(peca)}
-                    titulo="Referências da peça"
-                    vazio="Nenhum link ou arquivo de referência nesta peça."
+                {recentes.length > 0 && (
+                  <GradeMiniaturas
+                    className="sm:grid-cols-4"
+                    itens={recentes.map((v) => itemDaVersao(v, false))}
                   />
-                }
-              />
+                )}
+              </div>
+            ) : (
+              <p className="px-5 py-4 text-sm text-muted-foreground">
+                Este formato não tem tarefas cadastradas.
+              </p>
             )}
-            <ol>
-              {emAndamento.map(linha)}
-              {!doItem.length && (
-                <li className="px-5 py-4 text-sm text-muted-foreground">
-                  Este formato não tem tarefas cadastradas.
-                </li>
-              )}
-              {doItem.length > 0 && !emAndamento.length && (
-                <li className="px-5 py-3 text-sm text-muted-foreground">
-                  {doItem.every(
-                    (t) => t.status === "concluida" || t.status === "cancelada",
-                  )
-                    ? "Todas as etapas foram encerradas."
-                    : "Nenhuma etapa em andamento agora."}
-                </li>
-              )}
-            </ol>
-            {doItem.length > 1 && (
+            {doItem.length > 0 && (
               <details className="border-t">
                 <summary className="cursor-pointer px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground">
                   Ver todas as etapas ({doItem.length})
                 </summary>
-                <ol className="border-t">{doItem.map(linha)}</ol>
-              </details>
-            )}
-            {(dasVersoes.length > 0 ||
-              (recebeVersao &&
-                !doItem.some(
-                  (t) => t.entrega === "arquivo" && t.status !== "cancelada",
-                ))) && (
-              <div className="border-t bg-muted/30 px-5 py-3.5">
-                <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h3 className="text-sm font-semibold">Versões</h3>
-                  {rodadas && (
-                    <span className="text-xs text-muted-foreground">
-                      {rodadas}
-                    </span>
-                  )}
-                </div>
-                {dasVersoes.length > 0 && (
-                  <ul className="mb-3 flex flex-col gap-2">
-                    {dasVersoes.map((v) => (
+                <ol className="border-t">
+                  {doItem.map((t) => {
+                    const sit =
+                      t.status === "concluida" || t.status === "cancelada"
+                        ? "proxima"
+                        : situacaoDoPrazo(t.prazo, hoje);
+                    return (
                       <li
-                        key={v.id}
-                        className="rounded-lg border bg-card px-3 py-2 text-sm"
+                        key={t.id}
+                        className={cn(
+                          "flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-5 py-2.5 text-sm last:border-0",
+                          t.status === "cancelada" && "opacity-50",
+                        )}
                       >
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <span className="font-semibold">V{v.numero}</span>
-                          <a
-                            href={`/pedidos/${pedido.id}/versoes/${v.id}`}
-                            className="inline-flex min-w-0 items-center gap-1 truncate text-primary hover:underline"
-                          >
-                            <Download className="size-3.5 shrink-0" />
-                            <span className="truncate">{v.nome}</span>
-                          </a>
-                          <span className="text-xs text-muted-foreground">
-                            {[
-                              tamanhoLegivel(v.tamanho),
-                              dataBr(v.criado_em.slice(0, 10)),
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                          <span
+                        <span className="w-6 text-xs text-muted-foreground">
+                          {t.ordem}
+                        </span>
+                        <div className="min-w-0 flex-1 basis-48">
+                          <div
                             className={cn(
-                              "ml-auto rounded-full px-2 py-0.5 text-xs font-medium",
-                              COR_ESTADO_VERSAO[v.estado],
+                              "font-medium",
+                              t.status === "concluida" &&
+                                "text-muted-foreground line-through",
                             )}
                           >
-                            {ESTADO_VERSAO[v.estado]}
-                          </span>
-                          {v.estado === "interna" && (
-                            <FormAcao acao={descartarVersao}>
-                              <input
-                                type="hidden"
-                                name="pedido_id"
-                                value={pedido.id}
-                              />
-                              <input type="hidden" name="id" value={v.id} />
-                              <button
-                                type="submit"
-                                aria-label={`Descartar V${v.numero} de ${peca.titulo}`}
-                                title="Descartar versão"
-                                className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive"
-                              >
-                                <Trash2 className="size-3.5" />
-                              </button>
-                            </FormAcao>
-                          )}
+                            {t.titulo}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {TIPO_TAREFA[t.tipo]}
+                            {t.cargo_id &&
+                              ` · ${cargos?.find((c) => c.id === t.cargo_id)?.nome ?? ""}`}
+                          </div>
                         </div>
-                        {v.observacao && (
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {v.observacao}
-                          </p>
-                        )}
-                        {v.comentario_decisao && (
-                          <p className="mt-1 rounded-md bg-muted px-2 py-1 text-xs">
-                            <strong>
-                              {v.decidida_pela_equipe
-                                ? "Decidido pela equipe, em nome do cliente:"
-                                : "Cliente:"}
-                            </strong>{" "}
-                            {v.comentario_decisao}
-                          </p>
-                        )}
-                        {v.estado === "enviada" && gestao && (
-                          <DecidirVersao
-                            pedidoId={pedido.id}
-                            versaoId={v.id}
-                            rotulo={`V${v.numero} de ${peca.titulo}`}
-                          />
-                        )}
+                        <span className="w-36 truncate text-xs text-muted-foreground">
+                          {t.pessoa_id
+                            ? (nomeDe(t.pessoa_id) ?? "—")
+                            : t.tipo === "aprovacao_cliente"
+                              ? "Cliente"
+                              : "—"}
+                        </span>
+                        <span
+                          className={cn(
+                            "w-28 text-xs",
+                            sit === "atrasada" &&
+                              "font-semibold text-destructive",
+                            sit === "hoje" && "font-semibold text-amber-800",
+                            sit !== "atrasada" &&
+                              sit !== "hoje" &&
+                              "text-muted-foreground",
+                          )}
+                        >
+                          {t.prazo ? dataBr(t.prazo) : "sem prazo"}
+                          {sit === "atrasada" && " · atrasada"}
+                          {sit === "hoje" && " · hoje"}
+                        </span>
+                        <span className="w-24 text-xs text-muted-foreground">
+                          {STATUS_TAREFA[t.status]}
+                        </span>
+                        <Link
+                          href={`/pedidos/${pedido.id}?tarefa=${t.id}`}
+                          scroll={false}
+                          className="inline-flex h-8 items-center rounded-md border px-3 text-xs font-medium hover:bg-muted"
+                        >
+                          Abrir
+                        </Link>
                       </li>
-                    ))}
-                  </ul>
-                )}
-                {recebeVersao &&
-                  !doItem.some(
-                    (t) => t.entrega === "arquivo" && t.status !== "cancelada",
-                  ) && (
-                    <EnviarVersao
-                      pedidoId={pedido.id}
-                      pecaId={peca.id}
-                      peca={peca.titulo}
-                    />
-                  )}
-              </div>
+                    );
+                  })}
+                </ol>
+              </details>
             )}
           </section>
         );
       })}
+
+      {popupDaEtapa()}
 
       {podeTriar && aberto && (
         <details className="rounded-xl border bg-card">

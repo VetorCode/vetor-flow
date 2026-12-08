@@ -7,6 +7,8 @@ export type Referencia = {
   titulo: string;
   url: string | null;
   tamanho: number | null;
+  caminho: string | null;
+  tipo_mime: string | null;
   criado_em: string;
 };
 

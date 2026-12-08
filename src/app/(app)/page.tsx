@@ -277,7 +277,7 @@ async function MinhasTarefas() {
                         <Link
                           href={
                             t.peca_id
-                              ? `/pedidos/${t.pedidoId}#peca-${t.peca_id}`
+                              ? `/pedidos/${t.pedidoId}?tarefa=${t.id}`
                               : `/pedidos/${t.pedidoId}`
                           }
                           className="inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-muted"

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { GradeMiniaturas } from "@/components/visualizador";
+import { tipoDeArquivo } from "@/lib/arquivos";
+import { assinarCaminhos } from "@/lib/supabase/urls-arquivos";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { dataBr } from "@/lib/contratos";
@@ -22,6 +25,8 @@ type Versao = {
   comentario_decisao: string | null;
   decidida_pela_equipe: boolean;
   criado_em: string;
+  caminho: string;
+  tipo_mime: string | null;
 };
 
 /** Peça no portal: versões enviadas ao cliente, com aprovação ou pedido de ajuste. */
@@ -43,7 +48,7 @@ export default async function PecaDoPortal({ params }: PageProps<"/portal/pecas/
     supabase.from("pedidos").select("id, numero, titulo, objetivo").eq("id", peca.pedido_id).maybeSingle(),
     supabase
       .from("versoes")
-      .select("id, numero, nome, tamanho, observacao, estado, comentario_decisao, decidida_pela_equipe, criado_em")
+      .select("id, numero, nome, tamanho, observacao, estado, comentario_decisao, decidida_pela_equipe, criado_em, caminho, tipo_mime")
       .eq("peca_id", id)
       .is("excluido_em", null)
       .order("numero", { ascending: false }),
@@ -51,6 +56,7 @@ export default async function PecaDoPortal({ params }: PageProps<"/portal/pecas/
     supabase.from("clientes").select("rodadas_ajuste").eq("id", peca.cliente_id).maybeSingle(),
   ]);
   const versoes = (versoesBd ?? []) as Versao[];
+  const urls = await assinarCaminhos(versoes.filter((v) => tipoDeArquivo(v.tipo_mime, v.nome) !== "outro").map((v) => v.caminho));
   const podeAprovar = acesso?.pode_aprovar === true;
   const rodadas = textoRodadas(peca.rodadas_ajuste_usadas as number, (cliente?.rodadas_ajuste as number | undefined) ?? 2);
   const status = peca.status as StatusPeca;
@@ -82,13 +88,7 @@ export default async function PecaDoPortal({ params }: PageProps<"/portal/pecas/
             <li key={v.id} className="rounded-xl border bg-card px-5 py-4 text-sm">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="text-base font-semibold">V{v.numero}</span>
-                <a
-                  href={`/pedidos/${peca.pedido_id}/versoes/${v.id}`}
-                  className="inline-flex min-w-0 items-center gap-1.5 text-primary hover:underline"
-                >
-                  <Download className="size-4 shrink-0" />
-                  <span className="truncate">{v.nome}</span>
-                </a>
+                <span className="min-w-0 truncate font-medium">{v.nome}</span>
                 <span className="text-xs text-muted-foreground">
                   {[tamanhoLegivel(v.tamanho), dataBr(v.criado_em.slice(0, 10))].filter(Boolean).join(" · ")}
                 </span>
@@ -96,6 +96,20 @@ export default async function PecaDoPortal({ params }: PageProps<"/portal/pecas/
                   {v.estado === "enviada" ? "Aguardando você" : ESTADO_VERSAO[v.estado]}
                 </span>
               </div>
+              <GradeMiniaturas
+                className={v.estado === "enviada" ? "mt-3" : "mt-3 max-w-[14rem] sm:grid-cols-1"}
+                grande={v.estado === "enviada"}
+                itens={[
+                  {
+                    id: v.id,
+                    nome: v.nome,
+                    url: urls.get(v.caminho) ?? null,
+                    baixar: `/pedidos/${peca.pedido_id}/versoes/${v.id}`,
+                    tipo: tipoDeArquivo(v.tipo_mime, v.nome),
+                    detalhe: [tamanhoLegivel(v.tamanho), dataBr(v.criado_em.slice(0, 10))].filter(Boolean).join(" · "),
+                  },
+                ]}
+              />
               {v.observacao && <p className="mt-2 text-muted-foreground">{v.observacao}</p>}
               {v.comentario_decisao && (
                 <p className="mt-2 rounded-md bg-muted px-3 py-2 text-xs">

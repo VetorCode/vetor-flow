@@ -3,20 +3,25 @@ import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { devolverTarefa } from "./actions";
 
 /** Botão que abre a caixa de motivo e devolve a peça para a etapa de trabalho anterior. */
-export function Devolver({ pedidoId, tarefaId, peca }: { pedidoId: string; tarefaId: string; peca: string }) {
+export function Devolver({ pedidoId, tarefaId, peca, rotulo = false }: { pedidoId: string; tarefaId: string; peca: string; rotulo?: boolean }) {
   return (
     <details className="relative">
       <summary
         title="Devolver para a etapa anterior"
         aria-label={`Devolver ${peca} para a etapa anterior`}
-        className="flex size-8 cursor-pointer list-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+        className={
+          rotulo
+            ? "flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md border px-4 text-sm font-medium hover:bg-muted"
+            : "flex size-8 cursor-pointer list-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+        }
       >
         <CornerUpLeft className="size-4" />
+        {rotulo && "Devolver"}
       </summary>
       <FormAcao
         acao={devolverTarefa}
         limparAoSalvar
-        className="absolute right-0 z-10 mt-1 flex w-72 flex-col gap-2 rounded-lg border bg-card p-3 shadow-lg"
+        className={`absolute z-10 mt-1 ${rotulo ? "left-0" : "right-0"} flex w-72 flex-col gap-2 rounded-lg border bg-card p-3 shadow-lg`}
       >
         <input type="hidden" name="pedido_id" value={pedidoId} />
         <input type="hidden" name="id" value={tarefaId} />
