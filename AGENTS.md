@@ -29,3 +29,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Toda regra de acesso nova ganha teste em `tests/db/`. `npm run test:db` precisa passar.
 - Nenhuma chave, senha ou token no código, nos testes ou nos commits. Só variáveis de ambiente.
 - Com Cache Components ligado, leitura de sessão/cookies fica atrás de `<Suspense>`.
+- Git: a pedido do dono, as mudanças vão direto para o `main` (sem pull request). Só envie depois de
+  lint, tipos, testes e build passarem: cada push no `main` publica em produção na Vercel.
