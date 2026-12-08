@@ -54,7 +54,7 @@ import { Triagem } from "./triagem";
 import { PainelReferencias } from "../referencias";
 import { Comentarios } from "../comentarios";
 import { LinhaEtapas, type EtapaChip } from "../etapas";
-import { areaDaEtapa, etapaAtualDe } from "@/lib/etapas";
+import { areaDaEtapa, etapaAtualDe, etapaRevisadaPor } from "@/lib/etapas";
 import type { Referencia } from "@/lib/referencias";
 import { BriefingDaPeca } from "./briefing-peca";
 import { carregarMembrosEquipe } from "../../clientes/dados";
@@ -491,15 +491,23 @@ export default async function PedidoPage({
     const aprovInterna = t.tipo === "aprovacao_interna";
     const aprovCliente = t.tipo === "aprovacao_cliente";
     const vigentes = dasVersoes.filter((v) => v.estado !== "substituida");
+    // a aprovação interna revisa o que a etapa de trabalho anterior entregou: briefing, conteúdo ou arquivo
+    const revisada = aprovInterna ? etapaRevisadaPor(abertas, t) : undefined;
+    const revisaArquivo = revisada?.entrega === "arquivo";
+    const conteudoRevisado = (briefingDe.get(peca.id)?.conteudo ?? "").trim();
     const paraAprovar = aprovCliente
       ? (dasVersoes.find((v) => v.estado === "enviada") ?? vigentes[0])
-      : aprovInterna
-        ? (dasVersoes.find((v) => v.estado === "interna") ?? vigentes[0])
+      : revisaArquivo
+        ? (dasVersoes.find(
+            (v) => v.tarefa_id === revisada?.id && v.estado === "interna",
+          ) ??
+          dasVersoes.find((v) => v.estado === "interna") ??
+          vigentes[0])
         : undefined;
     const temEtapaArquivo = doItem.some(
       (x) => x.entrega === "arquivo" && x.status !== "cancelada",
     );
-    const semArquivo = temEtapaArquivo && vigentes.length === 0;
+    const semArquivo = aprovInterna && revisaArquivo && !paraAprovar;
     const recebeVersao =
       peca.status !== "cancelada" &&
       peca.status !== "concluida" &&
@@ -572,7 +580,9 @@ export default async function PedidoPage({
           >
             <strong>É a sua vez: {atual.titulo}.</strong>{" "}
             {atual.id === t.id
-              ? "Faça o que a etapa pede e conclua aqui embaixo."
+              ? t.tipo === "aprovacao_interna"
+                ? "Revise abaixo e aprove ou devolva."
+                : "Faça o que a etapa pede e conclua aqui embaixo."
               : "Abra a etapa na linha acima."}
             {atual.prazo && ` Prazo: ${dataBr(atual.prazo)}.`}
           </div>
@@ -794,23 +804,45 @@ export default async function PedidoPage({
                 <h3 className="mb-3 text-sm font-semibold">
                   {aprovCliente
                     ? "Peça enviada ao cliente"
-                    : "Peça para aprovar"}
+                    : revisaArquivo
+                      ? "Peça para aprovar"
+                      : revisada?.entrega === "conteudo"
+                        ? "Conteúdo para aprovar"
+                        : revisada?.entrega === "briefing"
+                          ? "Briefing para aprovar"
+                          : "Etapa para aprovar"}
                 </h3>
-                {paraAprovar ? (
-                  <>
-                    <GradeMiniaturas
-                      grande
-                      itens={[itemDaVersao(paraAprovar, false)]}
-                    />
-                    {paraAprovar.observacao && (
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        {paraAprovar.observacao}
-                      </p>
-                    )}
-                  </>
+                {aprovCliente || revisaArquivo ? (
+                  paraAprovar ? (
+                    <>
+                      <GradeMiniaturas
+                        grande
+                        itens={[itemDaVersao(paraAprovar, false)]}
+                      />
+                      {paraAprovar.observacao && (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          {paraAprovar.observacao}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                      Nenhum arquivo foi enviado para esta peça ainda.
+                    </p>
+                  )
+                ) : revisada?.entrega === "conteudo" ? (
+                  conteudoRevisado ? (
+                    <div className="rounded-lg bg-muted/50 p-3 text-sm whitespace-pre-wrap">
+                      {conteudoRevisado}
+                    </div>
+                  ) : (
+                    <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                      O conteúdo ainda não foi escrito.
+                    </p>
+                  )
                 ) : (
-                  <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                    Nenhum arquivo foi enviado para esta peça ainda.
+                  <p className="text-sm text-muted-foreground">
+                    Confira o briefing da peça logo abaixo e aprove ou devolva.
                   </p>
                 )}
                 {aprovInterna && pode && (
@@ -915,7 +947,9 @@ export default async function PedidoPage({
 
             {(outras.length > 0 ||
               (recebeVersao && !temEtapaArquivo) ||
-              (!paraAprovar && dasVersoes.length === 0)) && (
+              (!paraAprovar &&
+                dasVersoes.length === 0 &&
+                (t.entrega === "arquivo" || revisaArquivo))) && (
               <section aria-label="Arquivos da peça">
                 <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <h3 className="text-sm font-semibold">

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   areaDaEtapa,
   etapaAtualDe,
+  etapaRevisadaPor,
   etapasDoCliente,
   PASSOS_DO_CLIENTE,
 } from "./etapas";
@@ -50,5 +51,36 @@ describe("etapasDoCliente", () => {
     for (const s of ["aprovada", "publicada", "concluida"] as const)
       expect(etapasDoCliente(s).atual).toBe(4);
     expect(etapasDoCliente("cancelada")).toEqual({ atual: null, nota: null });
+  });
+});
+
+describe("etapaRevisadaPor", () => {
+  const etapas = [
+    { ordem: 1, tipo: "trabalho", status: "concluida", entrega: "briefing" },
+    { ordem: 2, tipo: "trabalho", status: "concluida", entrega: "conteudo" },
+    {
+      ordem: 3,
+      tipo: "aprovacao_interna",
+      status: "em_andamento",
+      entrega: "nenhuma",
+    },
+    { ordem: 4, tipo: "trabalho", status: "pendente", entrega: "arquivo" },
+    {
+      ordem: 5,
+      tipo: "aprovacao_interna",
+      status: "pendente",
+      entrega: "nenhuma",
+    },
+  ];
+  it("a primeira aprovação revisa o conteúdo; a segunda, o arquivo", () => {
+    expect(etapaRevisadaPor(etapas, etapas[2])?.entrega).toBe("conteudo");
+    expect(etapaRevisadaPor(etapas, etapas[4])?.entrega).toBe("arquivo");
+  });
+  it("ignora etapas canceladas e devolve nada quando não há trabalho antes", () => {
+    const comCancelada = etapas.map((e) =>
+      e.ordem === 2 ? { ...e, status: "cancelada" } : e,
+    );
+    expect(etapaRevisadaPor(comCancelada, etapas[2])?.entrega).toBe("briefing");
+    expect(etapaRevisadaPor(etapas, { ordem: 1 })).toBeUndefined();
   });
 });

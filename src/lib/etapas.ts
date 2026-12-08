@@ -62,3 +62,17 @@ export function etapasDoCliente(status: StatusPeca): {
       return { atual: null, nota: null };
   }
 }
+
+/** O que uma aprovação interna revisa: a etapa de trabalho imediatamente anterior (briefing, conteúdo ou arquivo). */
+export function etapaRevisadaPor<
+  T extends { ordem: number; tipo: string; status: string },
+>(etapas: T[], aprovacao: { ordem: number }): T | undefined {
+  return etapas
+    .filter(
+      (e) =>
+        e.tipo === "trabalho" &&
+        e.status !== "cancelada" &&
+        e.ordem < aprovacao.ordem,
+    )
+    .sort((a, b) => b.ordem - a.ordem)[0];
+}
