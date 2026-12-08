@@ -113,7 +113,7 @@ describe("Storage (bucket arquivos)", () => {
   it("atendimento envia para a pasta do cliente; designer não (mas envia em outra pasta)", async () => {
     await expect(enviar(c.pessoas.atendA, c.agA, `${pasta(c.agA, c.clientes.agroSul)}/a.png`)).resolves.toHaveLength(1);
     await expect(enviar(c.pessoas.designerA, c.agA, `${pasta(c.agA, c.clientes.agroSul)}/b.png`)).rejects.toThrow(/row-level security/);
-    await expect(enviar(c.pessoas.designerA, c.agA, `${c.agA}/pecas/${randomUUID()}/v1.png`)).resolves.toHaveLength(1);
+    await expect(enviar(c.pessoas.designerA, c.agA, `${c.agA}/pecas/${c.clientes.agroSul}/${randomUUID()}/v1.png`)).resolves.toHaveLength(1);
   });
 
   it("ninguém envia para a pasta de outra agência nem com token alheio", async () => {
@@ -127,7 +127,7 @@ describe("Storage (bucket arquivos)", () => {
       await db.query("insert into storage.objects (bucket_id, name) values ('arquivos', $1), ('arquivos', $2), ('arquivos', $3)", [
         `${pasta(c.agA, c.clientes.agroSul)}/logo.png`,
         `${pasta(c.agA, c.clientes.aurora)}/logo.png`,
-        `${c.agA}/pecas/${randomUUID()}/v1.png`,
+        `${c.agA}/pecas/${c.clientes.agroSul}/${randomUUID()}/v1.png`,
       ]);
       const doCliente = await como(c.pessoas.clienteA, c.agA, (q) => q<{ name: string }>("select name from storage.objects"));
       expect(doCliente.map((o) => o.name)).toEqual([`${pasta(c.agA, c.clientes.agroSul)}/logo.png`]);

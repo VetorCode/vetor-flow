@@ -1,0 +1,57 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Plus } from "lucide-react";
+import { obterSessao } from "@/lib/sessao";
+import { temPermissao } from "@/lib/permissoes";
+import { lerFiltros } from "@/lib/producao";
+import { carregarProducao } from "./dados";
+import { BarraProducao } from "./filtros";
+import { Calendario } from "./calendario";
+import { Kanban } from "./kanban";
+import { Tabela } from "./tabela";
+
+export const metadata: Metadata = { title: "Produção" };
+
+export default async function ProducaoPage({ searchParams }: PageProps<"/producao">) {
+  const { ativo } = await obterSessao();
+  if (!ativo || ativo.cargo.tipo !== "equipe") notFound();
+  const f = lerFiltros(await searchParams);
+  const hojeMes = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()).slice(0, 7);
+  const mes = f.mes ?? hojeMes;
+  const dados = await carregarProducao(f, mes);
+  const podeCriar = temPermissao(ativo.cargo.permissoes, "pedidos.criar");
+
+  return (
+    <>
+      <header className="flex flex-wrap items-center gap-3">
+        <div className="flex-1">
+          <h1 className="text-[26px] font-bold tracking-tight">Produção</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            As peças dos seus clientes, etapa por etapa. <Link href="/pedidos" className="underline-offset-4 hover:underline">Ver pedidos</Link>
+          </p>
+        </div>
+        {podeCriar && (
+          <Link
+            href="/pedidos/novo"
+            className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary-strong"
+          >
+            <Plus className="size-4" /> Novo pedido
+          </Link>
+        )}
+      </header>
+
+      <BarraProducao f={f} dados={dados} mes={mes} />
+
+      <p className="text-sm text-muted-foreground" role="status">
+        {dados.pecas.length} {dados.pecas.length === 1 ? "peça" : "peças"}
+        {dados.limiteAtingido && " (mostrando as primeiras 500: use os filtros para refinar)"}
+        {f.vista === "kanban" && " · a peça muda de coluna quando a etapa é concluída"}
+      </p>
+
+      {f.vista === "tabela" && <Tabela pecas={dados.pecas} />}
+      {f.vista === "kanban" && <Kanban pecas={dados.pecas} colunas={dados.colunas} />}
+      {f.vista === "calendario" && <Calendario pecas={dados.pecas} f={f} mes={mes} hoje={dados.hoje} />}
+    </>
+  );
+}

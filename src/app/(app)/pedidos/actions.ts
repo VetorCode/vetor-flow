@@ -1,11 +1,13 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
+import { nomeDeArquivoSeguro } from "@/lib/texto";
 
 // Quem pode o quê é decidido pelo banco (RLS e funções). Aqui: validação e mensagens.
 
@@ -28,6 +30,7 @@ function pronto(pedido: string, ok: string): EstadoAcao {
   revalidatePath("/");
   revalidatePath("/clientes", "layout");
   revalidatePath("/contratos");
+  revalidatePath("/portal", "layout");
   return { ok };
 }
 
@@ -159,4 +162,91 @@ export async function atribuirTarefa(_: EstadoAcao, form: FormData): Promise<Est
   const { error } = await supabase.rpc("atribuir_tarefa", { p_tarefa: id.data, p_pessoa: pessoa?.data ?? null });
   if (error) return { erro: traduzirErroBanco(error) };
   return pronto(pedido.data, pessoa ? "Responsável definido." : "Responsável removido.");
+}
+
+export async function devolverTarefa(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const id = uuid.safeParse(form.get("id"));
+  const motivo = z.string().trim().min(3, "Explique o motivo da devolução.").max(500, "Motivo longo demais (até 500 letras).").safeParse(form.get("motivo"));
+  if (!pedido.success || !id.success) return { erro: "Tarefa inválida." };
+  if (!motivo.success) return { erro: motivo.error.issues[0].message };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("devolver_tarefa", { p_tarefa: id.data, p_motivo: motivo.data });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(pedido.data, "Peça devolvida para a etapa anterior.");
+}
+
+// ---------------------------------------------------------------------------
+// Versões da peça
+// ---------------------------------------------------------------------------
+
+export type UploadVersao = { erro?: string; caminho?: string; token?: string };
+
+/** Passo 1: confere a peça, reserva o caminho e devolve um token de envio direto ao Storage. */
+export async function prepararUploadVersao(peca: string, nomeArquivo: string): Promise<UploadVersao> {
+  if (!uuid.safeParse(peca).success) return { erro: "Peça inválida." };
+  const { supabase, agencia } = await contexto();
+  const { data: p } = await supabase.from("pecas").select("id, pedido_id").eq("id", peca).maybeSingle();
+  if (!p) return { erro: "Peça não encontrada." };
+  const { data: pedido } = await supabase.from("pedidos").select("cliente_id").eq("id", p.pedido_id).maybeSingle();
+  if (!pedido) return { erro: "Pedido não encontrado." };
+  const caminho = `${agencia}/pecas/${pedido.cliente_id}/${peca}/${randomUUID()}-${nomeDeArquivoSeguro(nomeArquivo)}`;
+  const { data, error } = await supabase.storage.from("arquivos").createSignedUploadUrl(caminho);
+  if (error || !data) return { erro: "Você não tem permissão para enviar arquivos desta peça." };
+  return { caminho, token: data.token };
+}
+
+const versaoSchema = z.object({
+  pedido_id: uuid,
+  peca_id: uuid,
+  caminho: z.string().min(10),
+  nome: z.string().trim().min(1).max(200),
+  tamanho: z.coerce.number().int().min(0),
+  tipo_mime: z.string().max(120).nullable(),
+  observacao: z.string().trim().max(1000, "Observação longa demais (até 1000 letras).").nullable(),
+});
+
+/** Passo 2: depois do envio, registra a versão na peça. */
+export async function registrarVersao(dados: z.input<typeof versaoSchema>): Promise<EstadoAcao> {
+  const r = versaoSchema.safeParse(dados);
+  if (!r.success) return { erro: r.error.issues[0]?.message ?? "Dados do arquivo inválidos." };
+  const { pedido_id, ...versao } = r.data;
+  const { supabase, agencia } = await contexto();
+  const { error } = await supabase.from("versoes").insert({ agencia_id: agencia, ...versao, observacao: versao.observacao || null });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(pedido_id, "Versão enviada.");
+}
+
+export async function descartarVersao(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!pedido.success || !id.success) return { erro: "Versão inválida." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("versoes")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: "Só dá para descartar uma versão que ainda é interna." };
+  return pronto(pedido.data, "Versão descartada.");
+}
+
+/** A gestão decide em nome do cliente (o cliente decide pelo portal). */
+export async function decidirVersao(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const id = uuid.safeParse(form.get("id"));
+  const decisao = z.enum(["aprovar", "ajuste"]).safeParse(form.get("decisao"));
+  const comentario = z.string().trim().max(1000, "Comentário longo demais (até 1000 letras).").safeParse(form.get("comentario") ?? "");
+  if (!pedido.success || !id.success || !decisao.success) return { erro: "Dados inválidos." };
+  if (!comentario.success) return { erro: comentario.error.issues[0].message };
+  if (decisao.data === "ajuste" && comentario.data.length < 3) return { erro: "Explique o que precisa ser ajustado." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("decidir_versao", {
+    p_versao: id.data,
+    p_decisao: decisao.data,
+    p_comentario: comentario.data || undefined,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(pedido.data, decisao.data === "aprovar" ? "Versão aprovada." : "Ajuste pedido: a peça voltou para a produção.");
 }

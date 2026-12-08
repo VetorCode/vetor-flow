@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Download, Trash2 } from "lucide-react";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -25,10 +25,15 @@ import {
   type StatusPeca,
   type StatusTarefa,
 } from "@/lib/pedidos";
+import { COR_ESTADO_VERSAO, ESTADO_VERSAO, tamanhoLegivel, textoRodadas, type EstadoVersao } from "@/lib/versoes";
 import { cn } from "@/lib/utils";
-import { atribuirTarefa, cancelarPeca, cancelarPedido, concluirTarefa, salvarPedido } from "../actions";
+import { atribuirTarefa, cancelarPeca, cancelarPedido, concluirTarefa, descartarVersao, salvarPedido } from "../actions";
+import { DecidirVersao } from "../decidir-versao";
+import { EnviarVersao } from "../enviar-versao";
+import { Devolver } from "../devolver";
 import { CamposPedido, type PedidoForm } from "../campos";
 import { Triagem } from "./triagem";
+import { carregarMembrosEquipe } from "../../clientes/dados";
 
 export const metadata: Metadata = { title: "Pedido" };
 
@@ -48,6 +53,19 @@ type Peca = {
   data_publicacao: string | null;
   status: StatusPeca;
   excedente: boolean;
+  rodadas_ajuste_usadas: number;
+};
+type Versao = {
+  id: string;
+  peca_id: string;
+  numero: number;
+  nome: string;
+  tamanho: number | null;
+  observacao: string | null;
+  estado: EstadoVersao;
+  comentario_decisao: string | null;
+  decidida_pela_equipe: boolean;
+  criado_em: string;
 };
 type Tarefa = {
   id: string;
@@ -59,6 +77,8 @@ type Tarefa = {
   pessoa_id: string | null;
   prazo: string | null;
   status: StatusTarefa;
+  motivo_devolucao: string | null;
+  devolucoes: number;
 };
 
 export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">) {
@@ -83,23 +103,32 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
     supabase.from("clientes").select("id, nome").eq("id", pedido.cliente_id).single(),
     supabase
       .from("pecas")
-      .select("id, titulo, formato_id, plataforma, data_publicacao, status, excedente")
+      .select("id, titulo, formato_id, plataforma, data_publicacao, status, excedente, rodadas_ajuste_usadas")
       .eq("pedido_id", id)
       .is("excluido_em", null)
       .order("data_publicacao", { nullsFirst: false })
       .order("titulo"),
     supabase.from("formatos").select("id, nome, servico_id").is("excluido_em", null).order("ordem").order("nome"),
-    supabase.from("cargos").select("id, nome, tipo").eq("agencia_id", ativo.agencia.id),
+    supabase.from("cargos").select("id, nome, tipo, permissoes").eq("agencia_id", ativo.agencia.id),
   ]);
   const pecas = (pecasBd ?? []) as Peca[];
   const { data: tarefasBd } = pecas.length
     ? await supabase
         .from("tarefas")
-        .select("id, peca_id, ordem, titulo, tipo, cargo_id, pessoa_id, prazo, status")
+        .select("id, peca_id, ordem, titulo, tipo, cargo_id, pessoa_id, prazo, status, motivo_devolucao, devolucoes")
         .in("peca_id", pecas.map((p) => p.id))
         .order("ordem")
     : { data: [] };
   const tarefas = (tarefasBd ?? []) as Tarefa[];
+  const { data: versoesBd } = pecas.length
+    ? await supabase
+        .from("versoes")
+        .select("id, peca_id, numero, nome, tamanho, observacao, estado, comentario_decisao, decidida_pela_equipe, criado_em")
+        .in("peca_id", pecas.map((p) => p.id))
+        .is("excluido_em", null)
+        .order("numero", { ascending: false })
+    : { data: [] };
+  const versoes = (versoesBd ?? []) as Versao[];
 
   // contratos ativos e serviços/formatos, só para a triagem
   let contratos: { id: string; titulo: string }[] = [];
@@ -120,26 +149,27 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
     ? await supabase.from("contratos").select("id, titulo").eq("id", pedido.contrato_id).maybeSingle()
     : { data: null };
 
-  // equipe (para atribuir): membros ativos com cargo de equipe
-  const { data: membros } = await supabase
-    .from("membros")
-    .select("pessoa_id, cargo_id")
-    .eq("agencia_id", ativo.agencia.id)
-    .eq("ativo", true)
-    .is("excluido_em", null);
-  const idsEquipe = (membros ?? []).filter((m) => cargos?.find((c) => c.id === m.cargo_id)?.tipo === "equipe");
-  const { data: pessoas } = idsEquipe.length
-    ? await supabase.from("pessoas").select("id, nome").in("id", idsEquipe.map((m) => m.pessoa_id))
-    : { data: [] };
-  const equipe = idsEquipe.map((m) => ({
-    id: m.pessoa_id as string,
-    cargo_id: m.cargo_id as string,
-    nome: (pessoas?.find((p) => p.id === m.pessoa_id)?.nome as string) ?? "",
-    gestao: temPermissao(
-      (cargos as { id: string; permissoes?: string[] }[] | null)?.find((c) => c.id === m.cargo_id)?.permissoes as never,
-      "tarefas.concluir_qualquer",
-    ),
-  }));
+  // quem pode receber tarefa deste cliente: equipe do cliente, responsável e quem vê todos os clientes
+  const [membrosEquipe, { data: vinculos }, { data: clienteFicha }] = await Promise.all([
+    carregarMembrosEquipe(ativo.agencia.id),
+    supabase.from("cliente_equipe").select("pessoa_id").eq("cliente_id", pedido.cliente_id).is("excluido_em", null),
+    supabase.from("clientes").select("responsavel_id, rodadas_ajuste").eq("id", pedido.cliente_id).maybeSingle(),
+  ]);
+  const naEquipe = new Set((vinculos ?? []).map((v) => v.pessoa_id as string));
+  let pessoaResponsavel: string | null = null;
+  if (clienteFicha?.responsavel_id) {
+    const { data: m } = await supabase.from("membros").select("pessoa_id").eq("id", clienteFicha.responsavel_id).maybeSingle();
+    pessoaResponsavel = (m?.pessoa_id as string) ?? null;
+  }
+  const equipe = membrosEquipe
+    .filter((m) => m.ve_todos || naEquipe.has(m.pessoa_id) || m.pessoa_id === pessoaResponsavel)
+    .map((m) => ({
+      id: m.pessoa_id,
+      cargo_id: m.cargo_id,
+      nome: m.nome,
+      gestao: (cargos as { id: string; permissoes?: string[] }[] | null)?.find((c) => c.id === m.cargo_id)?.permissoes?.includes("tarefas.concluir_qualquer") ?? false,
+    }));
+  const nomeDe = (pessoaId: string) => membrosEquipe.find((m) => m.pessoa_id === pessoaId)?.nome;
 
   const hoje = hojeIso();
   const fase = faseDoCliente(pedido.estado, pecas.map((p) => p.status));
@@ -147,6 +177,8 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
 
   const podeConcluir = (t: Tarefa) => {
     if (t.status !== "em_andamento") return false;
+    // com versão aguardando, quem decide é o cliente (ou a gestão, na versão)
+    if (t.tipo === "aprovacao_cliente" && versoes.some((v) => v.peca_id === t.peca_id && v.estado === "enviada")) return false;
     if (gestao) return true;
     if (t.tipo === "aprovacao_cliente") return false;
     return t.pessoa_id ? t.pessoa_id === pessoa.id : t.cargo_id === ativo.cargo.id;
@@ -218,6 +250,9 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
       {pecas.map((peca) => {
         const doItem = tarefas.filter((t) => t.peca_id === peca.id);
         const formato = formatos?.find((f) => f.id === peca.formato_id)?.nome;
+        const dasVersoes = versoes.filter((v) => v.peca_id === peca.id);
+        const rodadas = textoRodadas(peca.rodadas_ajuste_usadas, clienteFicha?.rodadas_ajuste ?? 2);
+        const recebeVersao = peca.status !== "cancelada" && peca.status !== "concluida" && pedido.estado === "em_producao";
         return (
           <section key={peca.id} aria-label={peca.titulo} className="overflow-hidden rounded-xl border bg-card">
             <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-5 py-3.5">
@@ -257,6 +292,11 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
                         {TIPO_TAREFA[t.tipo]}
                         {t.cargo_id && ` · ${cargos?.find((c) => c.id === t.cargo_id)?.nome ?? ""}`}
                       </div>
+                      {t.motivo_devolucao && t.status === "em_andamento" && (
+                        <p className="mt-1 rounded-md bg-orange-50 px-2 py-1 text-xs text-orange-800">
+                          <strong>Devolvida:</strong> {t.motivo_devolucao}
+                        </p>
+                      )}
                     </div>
                     {t.tipo !== "aprovacao_cliente" && t.status !== "concluida" && t.status !== "cancelada" && podeTriar ? (
                       <FormAcao acao={atribuirTarefa} className="flex items-center gap-1.5">
@@ -279,7 +319,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
                       </FormAcao>
                     ) : (
                       <span className="w-40 truncate text-xs text-muted-foreground">
-                        {t.pessoa_id ? equipe.find((m) => m.id === t.pessoa_id)?.nome : t.tipo === "aprovacao_cliente" ? "Cliente" : "—"}
+                        {t.pessoa_id ? (nomeDe(t.pessoa_id) ?? "—") : t.tipo === "aprovacao_cliente" ? "Cliente" : "—"}
                       </span>
                     )}
                     <span
@@ -295,15 +335,18 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
                       {sit === "hoje" && " · hoje"}
                     </span>
                     <span className="w-24 text-xs text-muted-foreground">{STATUS_TAREFA[t.status]}</span>
-                    <div className="w-24">
+                    <div className="flex w-36 items-center gap-1.5">
                       {podeConcluir(t) && (
                         <FormAcao acao={concluirTarefa}>
                           <input type="hidden" name="pedido_id" value={pedido.id} />
                           <input type="hidden" name="id" value={t.id} />
                           <BotaoEnviar variante="outline" className="h-8">
-                            <Check className="size-3.5" /> Concluir
+                            <Check className="size-3.5" /> {t.tipo === "aprovacao_interna" ? "Aprovar" : "Concluir"}
                           </BotaoEnviar>
                         </FormAcao>
+                      )}
+                      {podeConcluir(t) && t.tipo === "aprovacao_interna" && doItem.some((x) => x.tipo === "trabalho" && x.ordem < t.ordem) && (
+                        <Devolver pedidoId={pedido.id} tarefaId={t.id} peca={peca.titulo} />
                       )}
                     </div>
                   </li>
@@ -311,6 +354,61 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
               })}
               {!doItem.length && <li className="px-5 py-4 text-sm text-muted-foreground">Este formato não tem tarefas cadastradas.</li>}
             </ol>
+            {(dasVersoes.length > 0 || recebeVersao) && (
+              <div className="border-t bg-muted/30 px-5 py-3.5">
+                <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <h3 className="text-sm font-semibold">Versões</h3>
+                  {rodadas && <span className="text-xs text-muted-foreground">{rodadas}</span>}
+                </div>
+                {dasVersoes.length > 0 && (
+                  <ul className="mb-3 flex flex-col gap-2">
+                    {dasVersoes.map((v) => (
+                      <li key={v.id} className="rounded-lg border bg-card px-3 py-2 text-sm">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="font-semibold">V{v.numero}</span>
+                          <a
+                            href={`/pedidos/${pedido.id}/versoes/${v.id}`}
+                            className="inline-flex min-w-0 items-center gap-1 truncate text-primary hover:underline"
+                          >
+                            <Download className="size-3.5 shrink-0" />
+                            <span className="truncate">{v.nome}</span>
+                          </a>
+                          <span className="text-xs text-muted-foreground">
+                            {[tamanhoLegivel(v.tamanho), dataBr(v.criado_em.slice(0, 10))].filter(Boolean).join(" · ")}
+                          </span>
+                          <span className={cn("ml-auto rounded-full px-2 py-0.5 text-xs font-medium", COR_ESTADO_VERSAO[v.estado])}>
+                            {ESTADO_VERSAO[v.estado]}
+                          </span>
+                          {v.estado === "interna" && (
+                            <FormAcao acao={descartarVersao}>
+                              <input type="hidden" name="pedido_id" value={pedido.id} />
+                              <input type="hidden" name="id" value={v.id} />
+                              <button
+                                type="submit"
+                                aria-label={`Descartar V${v.numero} de ${peca.titulo}`}
+                                title="Descartar versão"
+                                className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </button>
+                            </FormAcao>
+                          )}
+                        </div>
+                        {v.observacao && <p className="mt-1 text-xs text-muted-foreground">{v.observacao}</p>}
+                        {v.comentario_decisao && (
+                          <p className="mt-1 rounded-md bg-muted px-2 py-1 text-xs">
+                            <strong>{v.decidida_pela_equipe ? "Decidido pela equipe, em nome do cliente:" : "Cliente:"}</strong>{" "}
+                            {v.comentario_decisao}
+                          </p>
+                        )}
+                        {v.estado === "enviada" && gestao && <DecidirVersao pedidoId={pedido.id} versaoId={v.id} rotulo={`V${v.numero} de ${peca.titulo}`} />}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {recebeVersao && <EnviarVersao pedidoId={pedido.id} pecaId={peca.id} peca={peca.titulo} />}
+              </div>
+            )}
           </section>
         );
       })}

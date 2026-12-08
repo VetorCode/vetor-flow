@@ -9,6 +9,8 @@ import { dataBr } from "@/lib/contratos";
 import { hojeIso, situacaoDoPrazo } from "@/lib/pedidos";
 import { cn } from "@/lib/utils";
 import { concluirTarefa } from "@/app/(app)/pedidos/actions";
+import { Devolver } from "@/app/(app)/pedidos/devolver";
+import { InicioPortal } from "@/app/(app)/portal/inicio";
 
 async function AvisoSenha() {
   const supabase = await criarClienteServidor();
@@ -36,7 +38,7 @@ function saudacao(hora: number) {
   return "Boa noite";
 }
 
-type TarefaMinha = { id: string; peca_id: string; titulo: string; tipo: string; prazo: string | null };
+type TarefaMinha = { id: string; peca_id: string; titulo: string; tipo: string; prazo: string | null; motivo_devolucao: string | null };
 
 /** Resumo e lista de tarefas em andamento que são minhas (atribuídas a mim ou do meu cargo, sem dono). */
 async function MinhasTarefas() {
@@ -45,7 +47,7 @@ async function MinhasTarefas() {
   const supabase = await criarClienteServidor();
   const { data } = await supabase
     .from("tarefas")
-    .select("id, peca_id, titulo, tipo, prazo, pessoa_id, cargo_id")
+    .select("id, peca_id, titulo, tipo, prazo, pessoa_id, cargo_id, motivo_devolucao")
     .eq("agencia_id", ativo.agencia.id)
     .eq("status", "em_andamento")
     .neq("tipo", "aprovacao_cliente")
@@ -140,18 +142,26 @@ async function MinhasTarefas() {
                       )}
                       {t.cliente && ` · ${t.cliente}`}
                     </div>
+                    {t.motivo_devolucao && (
+                      <p className="mt-1 rounded-md bg-orange-50 px-2 py-1 text-xs text-orange-800">
+                        <strong>Devolvida:</strong> {t.motivo_devolucao}
+                      </p>
+                    )}
                   </div>
                   <span className={cn("text-xs", t.situacao === "atrasada" ? "font-semibold text-destructive" : t.situacao === "hoje" ? "font-semibold text-amber-800" : "text-muted-foreground")}>
                     {t.prazo ? dataBr(t.prazo) : "sem prazo"}
                   </span>
                   {t.pedidoId && (
-                    <FormAcao acao={concluirTarefa}>
-                      <input type="hidden" name="pedido_id" value={t.pedidoId} />
-                      <input type="hidden" name="id" value={t.id} />
-                      <BotaoEnviar variante="outline" className="h-8">
-                        Concluir
-                      </BotaoEnviar>
-                    </FormAcao>
+                    <div className="flex items-center gap-1.5">
+                      <FormAcao acao={concluirTarefa}>
+                        <input type="hidden" name="pedido_id" value={t.pedidoId} />
+                        <input type="hidden" name="id" value={t.id} />
+                        <BotaoEnviar variante="outline" className="h-8">
+                          {t.tipo === "aprovacao_interna" ? "Aprovar" : "Concluir"}
+                        </BotaoEnviar>
+                      </FormAcao>
+                      {t.tipo === "aprovacao_interna" && <Devolver pedidoId={t.pedidoId} tarefaId={t.id} peca={t.peca ?? "peça"} />}
+                    </div>
                   )}
                 </li>
               ))}
@@ -179,14 +189,15 @@ export default async function MinhaSemana() {
 
   if (ativo?.cargo.tipo === "cliente") {
     return (
-      <header className="flex flex-col gap-4">
+      <>
         <AvisoSenha />
-        <p className="mb-1 text-[13px] text-muted-foreground first-letter:uppercase">{data}</p>
-        <h1 className="text-2xl font-bold tracking-tight">Olá, {primeiroNome}</h1>
-        <p className="mt-2 text-muted-foreground">
-          O portal de {ativo.agencia.nome} está em preparação. Em breve você acompanha pedidos e aprova peças por aqui.
-        </p>
-      </header>
+        <header>
+          <p className="mb-1 text-[13px] text-muted-foreground first-letter:uppercase">{data}</p>
+          <h1 className="text-[26px] font-bold tracking-tight">Olá, {primeiroNome}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Acompanhe os pedidos de {ativo.agencia.nome} e aprove as peças por aqui.</p>
+        </header>
+        <InicioPortal />
+      </>
     );
   }
 

@@ -9,6 +9,7 @@ export function AbasCliente({ id, historico, contratos }: { id: string; historic
   const base = `/clientes/${id}`;
   const abas = [
     { href: base, rotulo: "Dados" },
+    { href: `${base}/equipe`, rotulo: "Equipe" },
     { href: `${base}/marca`, rotulo: "Marca" },
     { href: `${base}/contatos`, rotulo: "Contatos" },
     { href: `${base}/acessos`, rotulo: "Acesso ao portal" },

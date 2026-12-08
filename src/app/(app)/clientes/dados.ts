@@ -39,6 +39,40 @@ export const carregarEquipe = cache(async (agencia: string) => {
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 });
 
+export type MembroEquipe = {
+  pessoa_id: string;
+  nome: string;
+  cargo_id: string;
+  cargo: string;
+  /** Tem a permissão clientes.ver_todos: enxerga todos os clientes. */
+  ve_todos: boolean;
+};
+
+/** Pessoas da equipe da agência ativa, com cargo e se enxergam todos os clientes. */
+export const carregarMembrosEquipe = cache(async (agencia: string): Promise<MembroEquipe[]> => {
+  const supabase = await criarClienteServidor();
+  const [{ data: membros }, { data: cargos }] = await Promise.all([
+    supabase.from("membros").select("pessoa_id, cargo_id").eq("agencia_id", agencia).eq("ativo", true).is("excluido_em", null),
+    supabase.from("cargos").select("id, nome, tipo, permissoes").eq("agencia_id", agencia).eq("tipo", "equipe").is("excluido_em", null),
+  ]);
+  const doTime = (membros ?? []).filter((m) => cargos?.some((c) => c.id === m.cargo_id));
+  const { data: pessoas } = doTime.length
+    ? await supabase.from("pessoas").select("id, nome").in("id", doTime.map((m) => m.pessoa_id))
+    : { data: [] };
+  return doTime
+    .map((m) => {
+      const cargo = cargos!.find((c) => c.id === m.cargo_id)!;
+      return {
+        pessoa_id: m.pessoa_id as string,
+        nome: (pessoas?.find((p) => p.id === m.pessoa_id)?.nome as string) || "Sem nome",
+        cargo_id: cargo.id as string,
+        cargo: cargo.nome as string,
+        ve_todos: (cargo.permissoes as string[]).includes("clientes.ver_todos"),
+      };
+    })
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+});
+
 /** Cliente da ficha + o que a pessoa logada pode fazer nele. Só para a equipe. */
 export const carregarCliente = cache(async (id: string) => {
   const { ativo } = await obterSessao();

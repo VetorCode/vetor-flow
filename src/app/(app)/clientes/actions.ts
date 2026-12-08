@@ -180,6 +180,43 @@ export async function removerContato(_: EstadoAcao, form: FormData): Promise<Est
 }
 
 // ---------------------------------------------------------------------------
+// Equipe do cliente
+// ---------------------------------------------------------------------------
+
+export async function adicionarEquipe(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const pessoa = uuid.safeParse(form.get("pessoa_id"));
+  if (!cliente.success) return { erro: "Cliente inválido." };
+  if (!pessoa.success) return { erro: "Escolha a pessoa que vai atender este cliente." };
+  const { supabase, agencia } = await contexto();
+  const { data, error } = await supabase
+    .from("cliente_equipe")
+    .insert({ agencia_id: agencia, cliente_id: cliente.data, pessoa_id: pessoa.data })
+    .select("id");
+  if (error) {
+    if (error.code === "23505") return { erro: "Essa pessoa já está na equipe deste cliente." };
+    return { erro: traduzirErroBanco(error) };
+  }
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, "Pessoa adicionada à equipe.");
+}
+
+export async function removerEquipe(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("cliente_equipe")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, "Pessoa removida da equipe. As tarefas já atribuídas a ela continuam com ela até serem reatribuídas.");
+}
+
+// ---------------------------------------------------------------------------
 // Acesso ao portal (contatos com login)
 // ---------------------------------------------------------------------------
 

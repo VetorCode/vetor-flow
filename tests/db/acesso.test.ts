@@ -98,9 +98,18 @@ describe("isolamento entre agências", () => {
 
   it("freelancer em duas agências enxerga só a agência ativa do token", async () => {
     const { freela } = c.pessoas;
-    expect(await contar(freela, c.agA, "select 1 from clientes where agencia_id = $1", [c.agA])).toBe(2);
+    // sem equipe de cliente, a freelancer não vê cliente nenhum, em nenhuma das duas
+    expect(await contar(freela, c.agA, "select 1 from clientes")).toBe(0);
+    expect(await contar(freela, c.agB, "select 1 from clientes")).toBe(0);
+    // na equipe de um cliente em cada agência, vê só o da agência ativa
+    await db.query("savepoint freela_equipe");
+    await db.query("insert into cliente_equipe (agencia_id, cliente_id, pessoa_id) values ($1, $2, $3), ($4, $5, $3)", [
+      c.agA, c.clientes.agroSul, freela.id, c.agB, c.clientes.clienteB,
+    ]);
+    expect(await contar(freela, c.agA, "select 1 from clientes where agencia_id = $1", [c.agA])).toBe(1);
     expect(await contar(freela, c.agA, "select 1 from clientes where agencia_id = $1", [c.agB])).toBe(0);
     expect(await contar(freela, c.agB, "select 1 from clientes where agencia_id = $1", [c.agB])).toBe(1);
+    await db.query("rollback to freela_equipe");
     // mas lista as duas agências para poder trocar
     expect(await contar(freela, c.agA, "select 1 from agencias")).toBe(2);
   });

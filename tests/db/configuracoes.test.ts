@@ -42,9 +42,22 @@ describe("padrões de uma agência nova", () => {
        where ft.formato_id = $1 order by ft.ordem`,
       [await umFormato(c.agA)],
     );
-    expect(rows.map((r) => r.titulo)).toEqual(["Texto", "Arte", "Revisão interna", "Aprovação do cliente", "Agendamento"]);
-    expect(rows[3]).toMatchObject({ tipo: "aprovacao_cliente", cargo: null });
-    expect(rows[1].cargo).toBe("designer");
+    expect(rows.map((r) => r.titulo)).toEqual([
+      "Atendimento",
+      "Briefing",
+      "Conteúdo",
+      "Aprovação interna",
+      "Design",
+      "Aprovação interna",
+      "Aprovação do cliente",
+      "Agendamento",
+    ]);
+    expect(rows[6]).toMatchObject({ tipo: "aprovacao_cliente", cargo: null });
+    expect(rows.map((r) => r.cargo)).toEqual([
+      "atendimento", "atendimento", "redator", "atendimento", "designer", "atendimento", null, "social_media",
+    ]);
+    expect(rows[3].tipo).toBe("aprovacao_interna");
+    expect(rows[5].tipo).toBe("aprovacao_interna");
   });
 
   it("os cargos das tarefas padrão são da própria agência", async () => {

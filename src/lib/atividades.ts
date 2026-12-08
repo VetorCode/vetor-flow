@@ -60,6 +60,10 @@ const NOMES_CAMPO: Record<string, string> = {
   pessoa_id: "responsável",
   prazo: "prazo",
   excedente: "excedente",
+  motivo_devolucao: "motivo da devolução",
+  devolucoes: "devoluções",
+  comentario_decisao: "comentário da decisão",
+  observacao: "observação",
 };
 
 const IGNORAR = new Set(["atualizado_em", "criado_em", "criado_por", "id", "agencia_id", "cliente_id"]);
@@ -84,6 +88,8 @@ const OBJETO: Record<string, (d: Record<string, unknown>) => string> = {
   pedidos: (d) => `o pedido #${d.numero ?? ""} ${d.titulo ?? ""}`.trim(),
   pecas: (d) => `a peça ${d.titulo ?? ""}`.trim(),
   tarefas: (d) => `a tarefa ${d.titulo ?? ""}`.trim(),
+  cliente_equipe: () => "a equipe do cliente",
+  versoes: (d) => `a versão V${d.numero ?? ""} (${d.nome ?? "arquivo"})`,
   convites: (d) => `o convite para ${d.email ?? ""}`.trim(),
 };
 

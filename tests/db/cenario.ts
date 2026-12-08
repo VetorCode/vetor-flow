@@ -7,7 +7,9 @@
  *   - atendA      Atendimento
  *   - designerA   Designer
  *   - clienteA    Cliente (acesso só ao cliente "Agro Sul")
- *   - freela      Designer na A e na B (vínculo em duas agências)
+ *   - freela      Designer na A e na B (vínculo em duas agências), sem nenhum cliente da A
+ *                 na equipe: serve de "pessoa sem vínculo com o cliente"
+ *   O designerA e o atendA estão na equipe dos dois clientes da A (agroSul e aurora).
  *   - semVinculo  conta sem agência
  */
 import { randomUUID } from "node:crypto";
@@ -91,6 +93,16 @@ export async function criarCenario(db: Client): Promise<Cenario> {
     aurora: await cliente(agA, "Residencial Aurora"),
     clienteB: await cliente(agB, "Cliente da B"),
   };
+
+  // designerA e atendA atendem os dois clientes da agência A; freela não atende nenhum.
+  for (const pessoa of [pessoas.designerA, pessoas.atendA]) {
+    for (const cli of [clientes.agroSul, clientes.aurora]) {
+      await db.query(
+        "insert into public.cliente_equipe (agencia_id, cliente_id, pessoa_id) values ($1, $2, $3)",
+        [agA, cli, pessoa.id],
+      );
+    }
+  }
 
   await db.query(
     `insert into public.acessos_cliente (agencia_id, pessoa_id, cliente_id, pode_aprovar)

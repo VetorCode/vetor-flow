@@ -53,7 +53,7 @@ export function AppSidebar({ sessao }: { sessao: Sessao }) {
     { rotulo: "Minha semana", href: "/", icone: <CheckSquare className="size-4" /> },
     { rotulo: "Painel", icone: <LayoutGrid className="size-4" /> },
     { rotulo: "Pedidos", href: "/pedidos", icone: <ListChecks className="size-4" /> },
-    { rotulo: "Calendário", icone: <CalendarDays className="size-4" /> },
+    { rotulo: "Produção", href: "/producao", icone: <CalendarDays className="size-4" /> },
   ];
   const gestao: Item[] = [
     { rotulo: "Clientes", href: "/clientes", icone: <Building2 className="size-4" /> },
@@ -89,6 +89,15 @@ export function AppSidebar({ sessao }: { sessao: Sessao }) {
           {gestao.map((i) => (
             <ItemMenu key={i.rotulo} item={i} />
           ))}
+        </nav>
+      )}
+
+      {!equipe && ativo && (
+        <nav aria-label="Portal" className="flex flex-col gap-0.5">
+          <NavLink href="/" className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm">
+            <CheckSquare className="size-4" />
+            Aprovações
+          </NavLink>
         </nav>
       )}
 

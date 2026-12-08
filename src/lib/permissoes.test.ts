@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { PERMISSOES, ROTULOS_PERMISSAO, ehPermissao, temPermissao } from "./permissoes";
 
 describe("permissões", () => {
-  it("tem as 14 chaves da especificação, sem repetição", () => {
-    expect(PERMISSOES).toHaveLength(14);
+  it("tem as 15 chaves da especificação, sem repetição", () => {
+    expect(PERMISSOES).toHaveLength(15);
     expect(new Set(PERMISSOES).size).toBe(PERMISSOES.length);
   });
 
