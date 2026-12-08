@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { dataBr } from "@/lib/contratos";
 import { COR_ESTADO_PEDIDO, ROTULO_FASE, STATUS_PECA, faseDoCliente, type EstadoPedido, type StatusPeca } from "@/lib/pedidos";
@@ -25,7 +25,7 @@ const COR_GRUPO: Record<GrupoPortal, string> = {
 /** Início do portal: o que espera aprovação do cliente, o que está em ajuste e o andamento dos pedidos. */
 export async function InicioPortal() {
   const supabase = await criarClienteServidor();
-  const [{ data: pecasBd }, { data: pedidosBd }] = await Promise.all([
+  const [{ data: pecasBd }, { data: pedidosBd }, { data: acessosBd }] = await Promise.all([
     supabase
       .from("pecas")
       .select("id, pedido_id, titulo, plataforma, data_publicacao, status")
@@ -39,7 +39,9 @@ export async function InicioPortal() {
       .in("estado", ["triagem", "em_producao"])
       .order("numero", { ascending: false })
       .limit(100),
+    supabase.from("acessos_cliente").select("id").eq("pode_solicitar", true).is("excluido_em", null).limit(1),
   ]);
+  const podeSolicitar = (acessosBd?.length ?? 0) > 0;
   const pecas = (pecasBd ?? []) as PecaPortal[];
   const pedidos = (pedidosBd ?? []) as PedidoPortal[];
   const grupos = agruparPecas(pecas);
@@ -47,6 +49,15 @@ export async function InicioPortal() {
 
   return (
     <>
+      {podeSolicitar && (
+        <Link
+          href="/portal/pedidos/novo"
+          className="inline-flex h-10 w-fit items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+        >
+          <Plus className="size-4" />
+          Fazer um pedido
+        </Link>
+      )}
       {(["aprovar", "ajuste"] as const).map((g) => (
         <section key={g} aria-labelledby={`g-${g}`} className="flex flex-col gap-2">
           <h2 id={`g-${g}`} className="text-base font-semibold">

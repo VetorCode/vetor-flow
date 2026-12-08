@@ -139,9 +139,15 @@ describe("Storage (bucket arquivos)", () => {
   });
 
   it("ninguém apaga arquivo pela API", async () => {
-    expect(
-      await como(c.pessoas.donoA, c.agA, (q) => q("delete from storage.objects where bucket_id = 'arquivos' returning id")),
-    ).toHaveLength(0);
+    // Sem política de DELETE nada é apagado. O Supabase local de verdade ainda recusa com erro
+    // (trigger protect_delete); o Postgres simples do teste só devolve zero linhas. Os dois protegem.
+    const apagados = await como(c.pessoas.donoA, c.agA, (q) =>
+      q("delete from storage.objects where bucket_id = 'arquivos' returning id").catch((e: Error) => {
+        expect(e.message).toMatch(/Direct deletion from storage tables|row-level security|permission denied/i);
+        return [];
+      }),
+    );
+    expect(apagados).toHaveLength(0);
   });
 });
 
