@@ -72,15 +72,32 @@ const NOMES_CAMPO: Record<string, string> = {
   observacoes: "observações",
   conteudo: "conteúdo",
   entrega: "entrega",
+  url: "link",
+  prazo_triagem: "prazo da triagem",
+  triagem_responsavel_id: "responsável pela triagem",
 };
 
-const IGNORAR = new Set(["atualizado_em", "criado_em", "criado_por", "id", "agencia_id", "cliente_id"]);
+const IGNORAR = new Set([
+  "atualizado_em",
+  "criado_em",
+  "criado_por",
+  "id",
+  "agencia_id",
+  "cliente_id",
+]);
 
 /** Campos que mudaram entre antes e depois (nomes em português). */
-export function camposAlterados(antes: Record<string, unknown> | null, depois: Record<string, unknown> | null) {
+export function camposAlterados(
+  antes: Record<string, unknown> | null,
+  depois: Record<string, unknown> | null,
+) {
   if (!antes || !depois) return [];
   return Object.keys(depois)
-    .filter((k) => !IGNORAR.has(k) && JSON.stringify(antes[k]) !== JSON.stringify(depois[k]))
+    .filter(
+      (k) =>
+        !IGNORAR.has(k) &&
+        JSON.stringify(antes[k]) !== JSON.stringify(depois[k]),
+    )
     .map((k) => NOMES_CAMPO[k] ?? k);
 }
 
@@ -98,14 +115,19 @@ const OBJETO: Record<string, (d: Record<string, unknown>) => string> = {
   tarefas: (d) => `a tarefa ${d.titulo ?? ""}`.trim(),
   cliente_equipe: () => "a equipe do cliente",
   peca_briefings: () => "o briefing da peça",
+  referencias: (d) => `a referência ${d.titulo ?? ""}`.trim(),
   versoes: (d) => `a versão V${d.numero ?? ""} (${d.nome ?? "arquivo"})`,
   convites: (d) => `o convite para ${d.email ?? ""}`.trim(),
 };
 
 /** Frase curta para o histórico: "alterou o contato Paula (e-mail, telefone)". */
-export function descreverAtividade(a: Pick<Atividade, "acao" | "tabela" | "antes" | "depois">) {
+export function descreverAtividade(
+  a: Pick<Atividade, "acao" | "tabela" | "antes" | "depois">,
+) {
   const dados = (a.depois ?? a.antes ?? {}) as Record<string, unknown>;
-  const objeto = (OBJETO[a.tabela] ?? (() => `um registro de ${a.tabela}`))(dados);
+  const objeto = (OBJETO[a.tabela] ?? (() => `um registro de ${a.tabela}`))(
+    dados,
+  );
   switch (a.acao) {
     case "criar":
       return `criou ${objeto}`;
@@ -117,7 +139,9 @@ export function descreverAtividade(a: Pick<Atividade, "acao" | "tabela" | "antes
       return `apagou ${objeto}`;
     default: {
       const campos = camposAlterados(a.antes, a.depois);
-      return campos.length ? `alterou ${objeto} (${campos.join(", ")})` : `alterou ${objeto}`;
+      return campos.length
+        ? `alterou ${objeto} (${campos.join(", ")})`
+        : `alterou ${objeto}`;
     }
   }
 }

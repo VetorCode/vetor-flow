@@ -21,7 +21,14 @@ export type Cenario = {
   agA: string;
   agB: string;
   pessoas: Record<
-    "donoA" | "gestorA" | "atendA" | "designerA" | "clienteA" | "freela" | "donoB" | "semVinculo",
+    | "donoA"
+    | "gestorA"
+    | "atendA"
+    | "designerA"
+    | "clienteA"
+    | "freela"
+    | "donoB"
+    | "semVinculo",
     Pessoa
   >;
   cargosA: Record<string, string>;
@@ -32,11 +39,10 @@ export type Cenario = {
 async function criarPessoa(db: Client, apelido: string): Promise<Pessoa> {
   const id = randomUUID();
   const email = `${apelido.toLowerCase()}.${id.slice(0, 8)}@teste.vetorflow.dev`;
-  await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [
-    id,
-    email,
-    { nome: apelido },
-  ]);
+  await db.query(
+    "insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)",
+    [id, email, { nome: apelido }],
+  );
   return { id, email };
 }
 
@@ -48,24 +54,40 @@ async function cargos(db: Client, agencia: string) {
   return Object.fromEntries(rows.map((r) => [r.chave, r.id]));
 }
 
-async function vincular(db: Client, agencia: string, pessoa: string, cargo: string) {
-  await db.query("insert into public.membros (agencia_id, pessoa_id, cargo_id) values ($1, $2, $3)", [
-    agencia,
-    pessoa,
-    cargo,
-  ]);
+async function vincular(
+  db: Client,
+  agencia: string,
+  pessoa: string,
+  cargo: string,
+) {
+  await db.query(
+    "insert into public.membros (agencia_id, pessoa_id, cargo_id) values ($1, $2, $3)",
+    [agencia, pessoa, cargo],
+  );
 }
 
 /** Cria o cenário como superusuário (sem RLS). Rode dentro de uma transação. */
 export async function criarCenario(db: Client): Promise<Cenario> {
   const sufixo = randomUUID().slice(0, 8);
-  const nomes = ["donoA", "gestorA", "atendA", "designerA", "clienteA", "freela", "donoB", "semVinculo"] as const;
+  const nomes = [
+    "donoA",
+    "gestorA",
+    "atendA",
+    "designerA",
+    "clienteA",
+    "freela",
+    "donoB",
+    "semVinculo",
+  ] as const;
   const pessoas = {} as Cenario["pessoas"];
   for (const n of nomes) pessoas[n] = await criarPessoa(db, n);
 
   const criar = async (dono: string, nome: string, slug: string) =>
     (
-      await db.query<{ id: string }>("select app.criar_agencia_para($1, $2, $3) as id", [dono, nome, slug])
+      await db.query<{ id: string }>(
+        "select app.criar_agencia_para($1, $2, $3) as id",
+        [dono, nome, slug],
+      )
     ).rows[0].id;
 
   const agA = await criar(pessoas.donoA.id, "Vetor Digital", `vetor-${sufixo}`);
@@ -111,4 +133,27 @@ export async function criarCenario(db: Client): Promise<Cenario> {
   );
 
   return { agA, agB, pessoas, cargosA, cargosB, clientes };
+}
+
+/**
+ * Formatos personalizados com uma etapa "Atendimento" no começo (o padrão novo não tem: a
+ * triagem do pedido a substitui). Mantém testes antigos de andamento válidos para agências
+ * que montaram o fluxo assim, e as entregas desligadas para testar só o andamento.
+ */
+export async function fluxoComEtapaAtendimento(db: Client, agencia: string) {
+  await db.query(
+    "update formato_tarefas set ordem = ordem + 1 where agencia_id = $1 and excluido_em is null",
+    [agencia],
+  );
+  await db.query(
+    `insert into formato_tarefas (agencia_id, formato_id, ordem, titulo, cargo_id, dias, tipo, pos_publicacao, entrega)
+     select distinct on (formato_id) agencia_id, formato_id, 1, 'Atendimento',
+            (select id from cargos where agencia_id = $1 and chave = 'atendimento'), 1, 'trabalho', false, 'nenhuma'
+     from formato_tarefas where agencia_id = $1 and excluido_em is null`,
+    [agencia],
+  );
+  await db.query(
+    "update formato_tarefas set entrega = 'nenhuma' where agencia_id = $1",
+    [agencia],
+  );
 }

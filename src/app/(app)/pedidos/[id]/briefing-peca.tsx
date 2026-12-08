@@ -19,6 +19,7 @@ type Props = {
   briefingEmAndamento: boolean;
   conteudoEmAndamento: boolean;
   mostrarConteudo: boolean;
+  referencias?: React.ReactNode;
 };
 
 /** Briefing da peça em leitura clara, com o formulário de quem preenche logo abaixo. */
@@ -33,6 +34,7 @@ export function BriefingDaPeca({
   briefingEmAndamento,
   conteudoEmAndamento,
   mostrarConteudo,
+  referencias,
 }: Props) {
   const preenchidos = CAMPOS_BRIEFING.filter((c) =>
     (briefing?.[c.chave] ?? "").trim(),
@@ -128,6 +130,8 @@ export function BriefingDaPeca({
           </FormAcao>
         </details>
       )}
+
+      {referencias}
 
       {mostrarConteudo && (
         <div>

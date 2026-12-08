@@ -5,7 +5,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bancoDeTeste, type Consulta } from "./banco-teste";
-import { criarCenario, type Cenario, type Pessoa } from "./cenario";
+import {
+  criarCenario,
+  type Cenario,
+  type Pessoa,
+  fluxoComEtapaAtendimento,
+} from "./cenario";
 
 const t = bancoDeTeste();
 const { db, como, contar } = t;
@@ -16,8 +21,8 @@ let fPost: string;
 beforeAll(async () => {
   await t.iniciar();
   c = await criarCenario(db);
-  // estes testes cuidam do andamento; o que cada etapa entrega é testado em entregas.test.ts
-  await db.query("update formato_tarefas set entrega = 'nenhuma'");
+  // fluxo com etapa de Atendimento e sem entregas: estes testes cuidam só do andamento
+  await fluxoComEtapaAtendimento(db, c.agA);
   const um = async <T>(sql: string, p: unknown[]) =>
     (await db.query(sql, p)).rows[0] as T;
   fPost = (
@@ -487,18 +492,38 @@ describe("o que o portal mostra ao cliente", () => {
     await como(c.pessoas.gestorA, c.agA, async (q) => {
       const x = await umPost(q);
       // em produção: o cliente ainda não vê a peça
-      expect(await contar(c.pessoas.clienteA, c.agA, "select 1 from pecas where id = $1", [x.peca])).toBe(0);
+      expect(
+        await contar(
+          c.pessoas.clienteA,
+          c.agA,
+          "select 1 from pecas where id = $1",
+          [x.peca],
+        ),
+      ).toBe(0);
       await x.concluir(1, 2, 3, 4, 5);
       await enviar(q, x.peca);
       await x.concluir(6);
 
       await eu(c.pessoas.clienteA);
-      expect(await q("select 1 from pecas where id = $1 and status = 'aprovacao_cliente'", [x.peca])).toHaveLength(1);
+      expect(
+        await q(
+          "select 1 from pecas where id = $1 and status = 'aprovacao_cliente'",
+          [x.peca],
+        ),
+      ).toHaveLength(1);
       expect(await q("select 1 from pedidos")).not.toHaveLength(0);
       expect(await q("select 1 from tarefas")).toHaveLength(0);
-      expect(await q<{ pode_aprovar: boolean }>("select pode_aprovar from acessos_cliente")).toEqual([{ pode_aprovar: true }]);
+      expect(
+        await q<{ pode_aprovar: boolean }>(
+          "select pode_aprovar from acessos_cliente",
+        ),
+      ).toEqual([{ pode_aprovar: true }]);
       // outro cliente da mesma agência não aparece
-      expect(await q("select 1 from pecas where cliente_id = $1", [c.clientes.aurora])).toHaveLength(0);
+      expect(
+        await q("select 1 from pecas where cliente_id = $1", [
+          c.clientes.aurora,
+        ]),
+      ).toHaveLength(0);
     });
   });
 });

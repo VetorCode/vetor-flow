@@ -104,7 +104,6 @@ describe("o padrão da agência", () => {
       [c.agA],
     );
     expect(r.rows.map((x) => `${x.titulo}:${x.entrega}`)).toEqual([
-      "Atendimento:nenhuma",
       "Briefing:briefing",
       "Conteúdo:conteudo",
       "Aprovação interna:nenhuma",
@@ -140,12 +139,11 @@ describe("briefing", () => {
   it("a etapa de briefing só conclui com objetivo e mensagem principal", async () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const x = await umPost(q);
-      await x.concluir(1);
-      await expect(t.isolado(() => x.concluir(2))).rejects.toThrow(
+      await expect(t.isolado(() => x.concluir(1))).rejects.toThrow(
         /Preencha o briefing/,
       );
       await x.briefing({ objetivo: "Divulgar o lançamento" });
-      await expect(t.isolado(() => x.concluir(2))).rejects.toThrow(
+      await expect(t.isolado(() => x.concluir(1))).rejects.toThrow(
         /Preencha o briefing/,
       );
       await x.briefing({
@@ -153,7 +151,7 @@ describe("briefing", () => {
         publico: "Produtores de soja",
         observacoes: "Cliente quer tom técnico",
       });
-      await x.concluir(2);
+      await x.concluir(1);
       const [b] = await q<Record<string, string>>(
         "select * from peca_briefings",
       );
@@ -222,8 +220,8 @@ describe("conteúdo", () => {
     await como(c.pessoas.gestorA, c.agA, async (q) => {
       const x = await umPost(q);
       await x.briefing(BRIEFING);
-      await x.concluir(1, 2);
-      await expect(t.isolado(() => x.concluir(3))).rejects.toThrow(
+      await x.concluir(1);
+      await expect(t.isolado(() => x.concluir(2))).rejects.toThrow(
         /Escreva o conteúdo/,
       );
       await eu(c.pessoas.atendA);
@@ -232,7 +230,7 @@ describe("conteúdo", () => {
       ).rejects.toThrow(/etapa de conteúdo/);
       await eu(c.pessoas.gestorA);
       await x.briefing({ conteudo: "Legenda pronta para publicar" });
-      await x.concluir(3);
+      await x.concluir(2);
     });
   });
 });
@@ -241,7 +239,7 @@ describe("arquivo (design, edição, animação)", () => {
   async function ateODesign(q: Consulta) {
     const x = await umPost(q);
     await x.briefing({ ...BRIEFING, conteudo: "Legenda pronta" });
-    await x.concluir(1, 2, 3, 4);
+    await x.concluir(1, 2, 3);
     return x;
   }
 
@@ -249,7 +247,7 @@ describe("arquivo (design, edição, animação)", () => {
     await como(c.pessoas.gestorA, c.agA, async (q) => {
       const x = await ateODesign(q);
       await eu(c.pessoas.designerA);
-      await expect(t.isolado(() => x.concluir(5))).rejects.toThrow(
+      await expect(t.isolado(() => x.concluir(4))).rejects.toThrow(
         /Envie a versão/,
       );
       const [v] = await x.versao();
@@ -257,8 +255,8 @@ describe("arquivo (design, edição, animação)", () => {
         "select tarefa_id from versoes where id = $1",
         [v.id],
       );
-      expect(vinculo.tarefa_id).toBe(await x.tarefa(5));
-      await x.concluir(5);
+      expect(vinculo.tarefa_id).toBe(await x.tarefa(4));
+      await x.concluir(4);
     });
   });
 
@@ -269,7 +267,7 @@ describe("arquivo (design, edição, animação)", () => {
         /etapa de arquivo/,
       );
       await x.briefing({ ...BRIEFING, conteudo: "Legenda pronta" });
-      await x.concluir(1, 2, 3, 4);
+      await x.concluir(1, 2, 3);
       await x.versao();
     });
   });
@@ -278,9 +276,9 @@ describe("arquivo (design, edição, animação)", () => {
     await como(c.pessoas.gestorA, c.agA, async (q) => {
       const x = await ateODesign(q);
       await x.versao("v1.png");
-      await x.concluir(5);
+      await x.concluir(4);
       await q("select devolver_tarefa($1, 'Trocar a imagem de fundo')", [
-        await x.tarefa(6),
+        await x.tarefa(5),
       ]);
       expect(
         (
@@ -289,11 +287,11 @@ describe("arquivo (design, edição, animação)", () => {
           )
         ).map((r) => r.estado),
       ).toEqual(["substituida"]);
-      await expect(t.isolado(() => x.concluir(5))).rejects.toThrow(
+      await expect(t.isolado(() => x.concluir(4))).rejects.toThrow(
         /Envie a versão/,
       );
       await x.versao("v2.png");
-      await x.concluir(5, 6);
+      await x.concluir(4, 5);
       expect(
         (
           await q<{ estado: string }>(
@@ -356,17 +354,17 @@ describe("arquivo (design, edição, animação)", () => {
           peca.id,
           JSON.stringify({ ...BRIEFING, conteudo: "Roteiro do vídeo" }),
         ]);
-        for (const o of [1, 2, 3, 4])
+        for (const o of [1, 2, 3])
           await q("select concluir_tarefa($1)", [await tar(o)]);
         await ver(); // Design
-        await q("select concluir_tarefa($1)", [await tar(5)]);
+        await q("select concluir_tarefa($1)", [await tar(4)]);
         await expect(
           t.isolado(async () =>
-            q("select concluir_tarefa($1)", [await tar(6)]),
+            q("select concluir_tarefa($1)", [await tar(5)]),
           ),
         ).rejects.toThrow(/Envie a versão/);
         await ver(); // Animação
-        await q("select concluir_tarefa($1)", [await tar(6)]);
+        await q("select concluir_tarefa($1)", [await tar(5)]);
       });
     });
   });

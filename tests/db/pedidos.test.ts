@@ -5,7 +5,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bancoDeTeste, type Consulta } from "./banco-teste";
-import { criarCenario, type Cenario, type Pessoa } from "./cenario";
+import {
+  criarCenario,
+  type Cenario,
+  type Pessoa,
+  fluxoComEtapaAtendimento,
+} from "./cenario";
 
 const t = bancoDeTeste();
 const { db, como, contar } = t;
@@ -25,15 +30,26 @@ const COMP = "2026-12";
 beforeAll(async () => {
   await t.iniciar();
   c = await criarCenario(db);
-  // estes testes cuidam do andamento; o que cada etapa entrega é testado em entregas.test.ts
-  await db.query("update formato_tarefas set entrega = 'nenhuma'");
-  const um = async <T>(sql: string, p: unknown[]) => (await db.query(sql, p)).rows[0] as T;
+  // fluxo com etapa de Atendimento e sem entregas: estes testes cuidam só do andamento
+  await fluxoComEtapaAtendimento(db, c.agA);
+  const um = async <T>(sql: string, p: unknown[]) =>
+    (await db.query(sql, p)).rows[0] as T;
   const formato = async (nome: string) =>
-    (await um<{ id: string }>("select id from formatos where agencia_id = $1 and nome = $2", [c.agA, nome])).id;
+    (
+      await um<{ id: string }>(
+        "select id from formatos where agencia_id = $1 and nome = $2",
+        [c.agA, nome],
+      )
+    ).id;
   fPost = await formato("Post de feed");
   fCarrossel = await formato("Carrossel");
   fCriativo = await formato("Criativo de anúncio");
-  const social = (await um<{ id: string }>("select id from servicos where agencia_id = $1 and nome = 'Social media'", [c.agA])).id;
+  const social = (
+    await um<{ id: string }>(
+      "select id from servicos where agencia_id = $1 and nome = 'Social media'",
+      [c.agA],
+    )
+  ).id;
 
   const contrato = async (cliente: string, titulo: string, status: string) =>
     (
@@ -63,29 +79,51 @@ afterAll(() => t.encerrar());
 
 const eu = (p: Pessoa, agencia = c.agA) =>
   db.query("select set_config('request.jwt.claims', $1, true)", [
-    JSON.stringify({ sub: p.id, email: p.email, role: "authenticated", agencia_id: agencia }),
+    JSON.stringify({
+      sub: p.id,
+      email: p.email,
+      role: "authenticated",
+      agencia_id: agencia,
+    }),
   ]);
 
 /** Envia uma versão interna para a peça (a aprovação do cliente só começa com uma). */
-const enviarVersao = (q: Consulta, peca: string, cliente = c.clientes.agroSul) =>
-  q("insert into versoes (agencia_id, peca_id, nome, caminho) values ($1, $2, 'arte.png', $3)", [
-    c.agA,
-    peca,
-    `${c.agA}/pecas/${cliente}/${peca}/${randomUUID()}.png`,
-  ]);
+const enviarVersao = (
+  q: Consulta,
+  peca: string,
+  cliente = c.clientes.agroSul,
+) =>
+  q(
+    "insert into versoes (agencia_id, peca_id, nome, caminho) values ($1, $2, 'arte.png', $3)",
+    [c.agA, peca, `${c.agA}/pecas/${cliente}/${peca}/${randomUUID()}.png`],
+  );
 const aprovarVersao = async (q: Consulta, peca: string) => {
-  const [v] = await q<{ id: string }>("select id from versoes where peca_id = $1 and estado = 'enviada'", [peca]);
+  const [v] = await q<{ id: string }>(
+    "select id from versoes where peca_id = $1 and estado = 'enviada'",
+    [peca],
+  );
   await q("select decidir_versao($1, 'aprovar', null)", [v.id]);
 };
 
 /** Põe a pessoa na equipe do cliente (como superusuário; use dentro de t.isolado). */
 const vincular = (p: Pessoa, cliente: string) =>
-  db.query("insert into cliente_equipe (agencia_id, cliente_id, pessoa_id) values ($1, $2, $3)", [c.agA, cliente, p.id]);
+  db.query(
+    "insert into cliente_equipe (agencia_id, cliente_id, pessoa_id) values ($1, $2, $3)",
+    [c.agA, cliente, p.id],
+  );
 
-const linhas = (formato: string, quantidade = 1, data: string | null = "2026-12-18") =>
+const linhas = (
+  formato: string,
+  quantidade = 1,
+  data: string | null = "2026-12-18",
+) =>
   JSON.stringify([{ formato_id: formato, quantidade, data_publicacao: data }]);
 
-async function novoPedido(q: Consulta, cliente = c.clientes.agroSul, titulo = "Campanha de dezembro") {
+async function novoPedido(
+  q: Consulta,
+  cliente = c.clientes.agroSul,
+  titulo = "Campanha de dezembro",
+) {
   const [p] = await q<{ id: string }>(
     "insert into pedidos (agencia_id, cliente_id, titulo) values ($1, $2, $3) returning id",
     [c.agA, cliente, titulo],
@@ -96,12 +134,22 @@ const triar = (q: Consulta, pedido: string, contrato: string, pecas: string) =>
   q("select triar_pedido($1, $2, $3::jsonb) as n", [pedido, contrato, pecas]);
 
 const saldo = async (item: string, comp = COMP) =>
-  (await db.query("select * from saldo_contrato where contrato_item_id = $1 and competencia = $2", [item, comp])).rows[0];
+  (
+    await db.query(
+      "select * from saldo_contrato where contrato_item_id = $1 and competencia = $2",
+      [item, comp],
+    )
+  ).rows[0];
 
 describe("dias úteis", () => {
   it("pula sábado e domingo, para frente e para trás", async () => {
     const r = async (d: string, n: number) =>
-      (await db.query<{ d: string }>("select to_char(app.somar_dias_uteis($1::date, $2), 'YYYY-MM-DD') as d", [d, n])).rows[0].d;
+      (
+        await db.query<{ d: string }>(
+          "select to_char(app.somar_dias_uteis($1::date, $2), 'YYYY-MM-DD') as d",
+          [d, n],
+        )
+      ).rows[0].d;
     expect(await r("2026-12-11", 1)).toBe("2026-12-14"); // sexta + 1 = segunda
     expect(await r("2026-12-14", -1)).toBe("2026-12-11"); // segunda - 1 = sexta
     expect(await r("2026-12-12", 1)).toBe("2026-12-14"); // sábado + 1 = segunda
@@ -115,7 +163,9 @@ describe("criar pedido", () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       await novoPedido(q);
       await novoPedido(q, c.clientes.aurora, "Outro");
-      const r = await q<{ numero: number; estado: string; origem: string }>("select numero, estado, origem from pedidos order by numero");
+      const r = await q<{ numero: number; estado: string; origem: string }>(
+        "select numero, estado, origem from pedidos order by numero",
+      );
       expect(r.map((x) => x.numero)).toEqual([1, 2]);
       expect(r[0]).toMatchObject({ estado: "triagem", origem: "painel" });
     });
@@ -132,11 +182,18 @@ describe("criar pedido", () => {
   });
 
   it("designer e cliente não criam; ninguém define estado ou contrato na mão", async () => {
-    await expect(como(c.pessoas.designerA, c.agA, (q) => novoPedido(q))).rejects.toThrow(/row-level security/);
-    await expect(como(c.pessoas.clienteA, c.agA, (q) => novoPedido(q))).rejects.toThrow(/row-level security/);
+    await expect(
+      como(c.pessoas.designerA, c.agA, (q) => novoPedido(q)),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      como(c.pessoas.clienteA, c.agA, (q) => novoPedido(q)),
+    ).rejects.toThrow(/row-level security/);
     await expect(
       como(c.pessoas.atendA, c.agA, (q) =>
-        q("insert into pedidos (agencia_id, cliente_id, titulo, estado) values ($1, $2, 'X1', 'concluido')", [c.agA, c.clientes.agroSul]),
+        q(
+          "insert into pedidos (agencia_id, cliente_id, titulo, estado) values ($1, $2, 'X1', 'concluido')",
+          [c.agA, c.clientes.agroSul],
+        ),
       ),
     ).rejects.toThrow(/permission denied/);
     await expect(
@@ -163,19 +220,39 @@ describe("triagem: peças, reserva e tarefas", () => {
         pedido,
         contratoAgro,
         JSON.stringify([
-          { formato_id: fPost, quantidade: 2, data_publicacao: "2026-12-18", titulo: "Natal" },
+          {
+            formato_id: fPost,
+            quantidade: 2,
+            data_publicacao: "2026-12-18",
+            titulo: "Natal",
+          },
           { formato_id: fCarrossel, data_publicacao: "2026-12-22" },
         ]),
       );
       expect(n).toBe(3);
-      const [ped] = await q<{ estado: string; contrato_id: string }>("select estado, contrato_id from pedidos where id = $1", [pedido]);
+      const [ped] = await q<{ estado: string; contrato_id: string }>(
+        "select estado, contrato_id from pedidos where id = $1",
+        [pedido],
+      );
       expect(ped).toEqual({ estado: "em_producao", contrato_id: contratoAgro });
-      const pecas = await q<{ titulo: string; status: string; competencia: string }>(
+      const pecas = await q<{
+        titulo: string;
+        status: string;
+        competencia: string;
+      }>(
         "select titulo, status, competencia from pecas where pedido_id = $1 order by titulo",
         [pedido],
       );
-      expect(pecas.map((p) => p.titulo)).toEqual(["Carrossel", "Natal 1/2", "Natal 2/2"]);
-      expect(pecas.every((p) => p.status === "em_producao" && p.competencia === COMP)).toBe(true);
+      expect(pecas.map((p) => p.titulo)).toEqual([
+        "Carrossel",
+        "Natal 1/2",
+        "Natal 2/2",
+      ]);
+      expect(
+        pecas.every(
+          (p) => p.status === "em_producao" && p.competencia === COMP,
+        ),
+      ).toBe(true);
       expect(await contar(null, null, "select 1")).toBe(1); // sanidade do helper
     });
   });
@@ -192,8 +269,18 @@ describe("triagem: peças, reserva e tarefas", () => {
           { formato_id: fCarrossel, data_publicacao: "2026-12-22" },
         ]),
       );
-      const s1 = (await q("select reservado, consumido, saldo from saldo_contrato where contrato_item_id = $1 and competencia = $2", [itemPost, COMP]))[0];
-      const s2 = (await q("select reservado, consumido, saldo from saldo_contrato where contrato_item_id = $1 and competencia = $2", [itemSocial, COMP]))[0];
+      const s1 = (
+        await q(
+          "select reservado, consumido, saldo from saldo_contrato where contrato_item_id = $1 and competencia = $2",
+          [itemPost, COMP],
+        )
+      )[0];
+      const s2 = (
+        await q(
+          "select reservado, consumido, saldo from saldo_contrato where contrato_item_id = $1 and competencia = $2",
+          [itemSocial, COMP],
+        )
+      )[0];
       expect(s1).toMatchObject({ reservado: 2, consumido: 0, saldo: 2 });
       expect(s2).toMatchObject({ reservado: 1, consumido: 0, saldo: 2 });
     });
@@ -203,7 +290,12 @@ describe("triagem: peças, reserva e tarefas", () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const pedido = await novoPedido(q);
       await triar(q, pedido, contratoAgro, linhas(fPost, 1, "2026-12-18")); // sexta
-      const tarefas = await q<{ titulo: string; prazo: string; status: string; tipo: string }>(
+      const tarefas = await q<{
+        titulo: string;
+        prazo: string;
+        status: string;
+        tipo: string;
+      }>(
         "select t.titulo, to_char(t.prazo, 'YYYY-MM-DD') as prazo, t.status, t.tipo from tarefas t join pecas p on p.id = t.peca_id where p.pedido_id = $1 order by t.ordem",
         [pedido],
       );
@@ -218,7 +310,10 @@ describe("triagem: peças, reserva e tarefas", () => {
         ["Agendamento", "2026-12-18"],
       ]);
       // só a primeira começa; a última antes da publicação vence na própria data
-      expect(tarefas.map((x) => x.status)).toEqual(["em_andamento", ...Array(7).fill("pendente")]);
+      expect(tarefas.map((x) => x.status)).toEqual([
+        "em_andamento",
+        ...Array(7).fill("pendente"),
+      ]);
     });
   });
 
@@ -241,9 +336,19 @@ describe("triagem: peças, reserva e tarefas", () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const pedido = await novoPedido(q);
       await triar(q, pedido, contratoAgro, linhas(fPost, 1, "2027-01-15"));
-      const r = await q("select reservado from saldo_contrato where contrato_item_id = $1 and competencia = '2027-01'", [itemPost]);
+      const r = await q(
+        "select reservado from saldo_contrato where contrato_item_id = $1 and competencia = '2027-01'",
+        [itemPost],
+      );
       expect(r[0]).toMatchObject({ reservado: 1 });
-      expect((await q("select reservado from saldo_contrato where contrato_item_id = $1 and competencia = $2", [itemPost, COMP]))[0]).toMatchObject({ reservado: 0 });
+      expect(
+        (
+          await q(
+            "select reservado from saldo_contrato where contrato_item_id = $1 and competencia = $2",
+            [itemPost, COMP],
+          )
+        )[0],
+      ).toMatchObject({ reservado: 0 });
     });
   });
 
@@ -257,47 +362,77 @@ describe("triagem: peças, reserva e tarefas", () => {
         }),
       ).rejects.toThrow(/Sem permissão para triar/);
       await triar(q, pedido, contratoAgro, linhas(fPost));
-      await expect(t.isolado(() => triar(q, pedido, contratoAgro, linhas(fPost)))).rejects.toThrow(/já foi triado/);
+      await expect(
+        t.isolado(() => triar(q, pedido, contratoAgro, linhas(fPost))),
+      ).rejects.toThrow(/já foi triado/);
     });
   });
 
   it("contrato de rascunho, de outro cliente ou sem franquia para o formato é recusado", async () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const pedido = await novoPedido(q);
-      await expect(t.isolado(() => triar(q, pedido, contratoRascunho, linhas(fPost)))).rejects.toThrow(/precisa estar Ativo/);
-      await expect(t.isolado(() => triar(q, pedido, contratoAurora, linhas(fPost)))).rejects.toThrow(/Contrato inválido/);
-      await expect(t.isolado(() => triar(q, pedido, contratoAgro, linhas(fCriativo)))).rejects.toThrow(/não tem franquia para "Criativo de anúncio"/);
-      await expect(t.isolado(() => triar(q, pedido, contratoAgro, "[]"))).rejects.toThrow(/de 1 a 100 linhas/);
+      await expect(
+        t.isolado(() => triar(q, pedido, contratoRascunho, linhas(fPost))),
+      ).rejects.toThrow(/precisa estar Ativo/);
+      await expect(
+        t.isolado(() => triar(q, pedido, contratoAurora, linhas(fPost))),
+      ).rejects.toThrow(/Contrato inválido/);
+      await expect(
+        t.isolado(() => triar(q, pedido, contratoAgro, linhas(fCriativo))),
+      ).rejects.toThrow(/não tem franquia para "Criativo de anúncio"/);
+      await expect(
+        t.isolado(() => triar(q, pedido, contratoAgro, "[]")),
+      ).rejects.toThrow(/de 1 a 100 linhas/);
     });
   });
 });
 
 describe("franquia na triagem", () => {
   it("sem saldo, recusa tudo e não deixa nada pela metade", async () => {
-    const antes = (await db.query("select count(*)::int as n from pecas")).rows[0].n;
+    const antes = (await db.query("select count(*)::int as n from pecas"))
+      .rows[0].n;
     await expect(
       como(c.pessoas.atendA, c.agA, async (q) => {
         const pedido = await novoPedido(q);
         await triar(q, pedido, contratoAgro, linhas(fPost, 5)); // contratado: 4
       }),
     ).rejects.toThrow(/Peça a autorização do excedente/);
-    expect((await db.query("select count(*)::int as n from pecas")).rows[0].n).toBe(antes);
-    expect((await saldo(itemPost)) ?? { reservado: 0 }).toMatchObject({ reservado: 0 });
+    expect(
+      (await db.query("select count(*)::int as n from pecas")).rows[0].n,
+    ).toBe(antes);
+    expect((await saldo(itemPost)) ?? { reservado: 0 }).toMatchObject({
+      reservado: 0,
+    });
   });
 
   it("com excedente autorizado, a peça passa e fica marcada", async () => {
     await como(c.pessoas.gestorA, c.agA, async (q) => {
-      await q("select autorizar_excedente($1, $2, 1, 300, 'ok')", [itemPost, COMP]);
+      await q("select autorizar_excedente($1, $2, 1, 300, 'ok')", [
+        itemPost,
+        COMP,
+      ]);
       const pedido = await novoPedido(q);
       await triar(q, pedido, contratoAgro, linhas(fPost, 5));
-      const r = await q<{ excedente: boolean }>("select excedente from pecas where pedido_id = $1 order by excedente", [pedido]);
+      const r = await q<{ excedente: boolean }>(
+        "select excedente from pecas where pedido_id = $1 order by excedente",
+        [pedido],
+      );
       expect(r.filter((x) => x.excedente)).toHaveLength(1);
-      expect((await q("select excedente, excedente_autorizado from saldo_contrato where contrato_item_id = $1 and competencia = $2", [itemPost, COMP]))[0]).toMatchObject({
+      expect(
+        (
+          await q(
+            "select excedente, excedente_autorizado from saldo_contrato where contrato_item_id = $1 and competencia = $2",
+            [itemPost, COMP],
+          )
+        )[0],
+      ).toMatchObject({
         excedente: 1,
         excedente_autorizado: 1,
       });
       // a sexta peça já não cabe
-      await expect(t.isolado(() => triar(q, pedido, contratoAgro, linhas(fPost, 1)))).rejects.toThrow(/triado/);
+      await expect(
+        t.isolado(() => triar(q, pedido, contratoAgro, linhas(fPost, 1))),
+      ).rejects.toThrow(/triado/);
     });
   });
 
@@ -316,13 +451,27 @@ describe("andamento das tarefas", () => {
   async function umPost(q: Consulta) {
     const pedido = await novoPedido(q);
     await triar(q, pedido, contratoAgro, linhas(fPost, 1, "2026-12-18"));
-    const [peca] = await q<{ id: string }>("select id from pecas where pedido_id = $1", [pedido]);
+    const [peca] = await q<{ id: string }>(
+      "select id from pecas where pedido_id = $1",
+      [pedido],
+    );
     const tarefa = async (ordem: number) =>
-      (await q<{ id: string }>("select id from tarefas where peca_id = $1 and ordem = $2", [peca.id, ordem]))[0].id;
-    const status = async () => (await q<{ status: string }>("select status from pecas where id = $1", [peca.id]))[0].status;
+      (
+        await q<{ id: string }>(
+          "select id from tarefas where peca_id = $1 and ordem = $2",
+          [peca.id, ordem],
+        )
+      )[0].id;
+    const status = async () =>
+      (
+        await q<{ status: string }>("select status from pecas where id = $1", [
+          peca.id,
+        ])
+      )[0].status;
     return { pedido, peca: peca.id, tarefa, status };
   }
-  const concluir = (q: Consulta, tarefa: string) => q("select concluir_tarefa($1)", [tarefa]);
+  const concluir = (q: Consulta, tarefa: string) =>
+    q("select concluir_tarefa($1)", [tarefa]);
 
   it("percorre o fluxo inteiro: status da peça, consumo da franquia e pedido concluído", async () => {
     await como(c.pessoas.gestorA, c.agA, async (q) => {
@@ -338,30 +487,66 @@ describe("andamento das tarefas", () => {
       expect(await x.status()).toBe("em_producao");
       await concluir(q, await x.tarefa(5)); // Design
       expect(await x.status()).toBe("revisao_interna");
-      await expect(t.isolado(async () => concluir(q, await x.tarefa(6)))).rejects.toThrow(/Envie uma versão/);
+      await expect(
+        t.isolado(async () => concluir(q, await x.tarefa(6))),
+      ).rejects.toThrow(/Envie uma versão/);
       await enviarVersao(q, x.peca);
       await concluir(q, await x.tarefa(6)); // Aprovação interna
       expect(await x.status()).toBe("aprovacao_cliente");
       await aprovarVersao(q, x.peca); // Aprovação do cliente (a gestão decide por ele)
       expect(await x.status()).toBe("aprovada");
 
-      expect((await q("select reservado, consumido from saldo_contrato where contrato_item_id = $1 and competencia = $2", [itemPost, COMP]))[0]).toMatchObject({ reservado: 1, consumido: 0 });
+      expect(
+        (
+          await q(
+            "select reservado, consumido from saldo_contrato where contrato_item_id = $1 and competencia = $2",
+            [itemPost, COMP],
+          )
+        )[0],
+      ).toMatchObject({ reservado: 1, consumido: 0 });
       await concluir(q, await x.tarefa(8)); // Agendamento
       expect(await x.status()).toBe("concluida");
-      expect((await q("select reservado, consumido, saldo from saldo_contrato where contrato_item_id = $1 and competencia = $2", [itemPost, COMP]))[0]).toMatchObject({ reservado: 0, consumido: 1, saldo: 3 });
-      expect((await q<{ estado: string }>("select estado from pedidos where id = $1", [x.pedido]))[0].estado).toBe("concluido");
+      expect(
+        (
+          await q(
+            "select reservado, consumido, saldo from saldo_contrato where contrato_item_id = $1 and competencia = $2",
+            [itemPost, COMP],
+          )
+        )[0],
+      ).toMatchObject({ reservado: 0, consumido: 1, saldo: 3 });
+      expect(
+        (
+          await q<{ estado: string }>(
+            "select estado from pedidos where id = $1",
+            [x.pedido],
+          )
+        )[0].estado,
+      ).toBe("concluido");
     });
   });
 
   it("cada tarefa começa quando a anterior termina e não dá para pular etapas", async () => {
     await como(c.pessoas.gestorA, c.agA, async (q) => {
       const x = await umPost(q);
-      await expect(t.isolado(() => concluir(q, null as unknown as string))).rejects.toThrow();
-      await expect(t.isolado(async () => concluir(q, await x.tarefa(2)))).rejects.toThrow(/ainda não começou/);
+      await expect(
+        t.isolado(() => concluir(q, null as unknown as string)),
+      ).rejects.toThrow();
+      await expect(
+        t.isolado(async () => concluir(q, await x.tarefa(2))),
+      ).rejects.toThrow(/ainda não começou/);
       await concluir(q, await x.tarefa(1));
-      const r = await q<{ status: string }>("select status from tarefas where peca_id = $1 order by ordem", [x.peca]);
-      expect(r.map((s) => s.status)).toEqual(["concluida", "em_andamento", ...Array(6).fill("pendente")]);
-      await expect(t.isolado(async () => concluir(q, await x.tarefa(1)))).rejects.toThrow(/já foi concluída/);
+      const r = await q<{ status: string }>(
+        "select status from tarefas where peca_id = $1 order by ordem",
+        [x.peca],
+      );
+      expect(r.map((s) => s.status)).toEqual([
+        "concluida",
+        "em_andamento",
+        ...Array(6).fill("pendente"),
+      ]);
+      await expect(
+        t.isolado(async () => concluir(q, await x.tarefa(1))),
+      ).rejects.toThrow(/já foi concluída/);
     });
   });
 
@@ -370,26 +555,36 @@ describe("andamento das tarefas", () => {
       const x = await umPost(q);
       // Atendimento e Briefing já nascem com o atendimento da equipe do cliente
       await eu(c.pessoas.designerA);
-      await expect(t.isolado(async () => concluir(q, await x.tarefa(1)))).rejects.toThrow(/com outra pessoa/);
+      await expect(
+        t.isolado(async () => concluir(q, await x.tarefa(1))),
+      ).rejects.toThrow(/com outra pessoa/);
       await eu(c.pessoas.atendA);
       await concluir(q, await x.tarefa(1));
       await concluir(q, await x.tarefa(2));
       // "Conteúdo" é do redator, e ninguém da equipe do cliente tem esse cargo
-      await expect(t.isolado(async () => concluir(q, await x.tarefa(3)))).rejects.toThrow(/cargo desta tarefa/);
+      await expect(
+        t.isolado(async () => concluir(q, await x.tarefa(3))),
+      ).rejects.toThrow(/cargo desta tarefa/);
       await eu(c.pessoas.designerA);
-      await expect(t.isolado(async () => concluir(q, await x.tarefa(3)))).rejects.toThrow(/cargo desta tarefa/);
+      await expect(
+        t.isolado(async () => concluir(q, await x.tarefa(3))),
+      ).rejects.toThrow(/cargo desta tarefa/);
       await eu(c.pessoas.gestorA);
       await concluir(q, await x.tarefa(3));
       await eu(c.pessoas.atendA);
       await concluir(q, await x.tarefa(4)); // Aprovação interna
       // "Design" é do designer da equipe
-      await expect(t.isolado(async () => concluir(q, await x.tarefa(5)))).rejects.toThrow(/com outra pessoa/);
+      await expect(
+        t.isolado(async () => concluir(q, await x.tarefa(5))),
+      ).rejects.toThrow(/com outra pessoa/);
       await eu(c.pessoas.designerA);
       await concluir(q, await x.tarefa(5));
       await enviarVersao(q, x.peca);
       await eu(c.pessoas.atendA);
       await concluir(q, await x.tarefa(6));
-      await expect(t.isolado(async () => concluir(q, await x.tarefa(7)))).rejects.toThrow(/aguardando o cliente/);
+      await expect(
+        t.isolado(async () => concluir(q, await x.tarefa(7))),
+      ).rejects.toThrow(/aguardando o cliente/);
     });
   });
 
@@ -401,11 +596,23 @@ describe("andamento das tarefas", () => {
         await eu(c.pessoas.gestorA);
         for (const n of [1, 2, 3, 4]) await concluir(q, await x.tarefa(n));
         // com dois designers na equipe, ninguém é atribuído sozinho
-        expect((await q<{ pessoa_id: string | null }>("select pessoa_id from tarefas where id = $1", [await x.tarefa(5)]))[0].pessoa_id).toBeNull();
+        expect(
+          (
+            await q<{ pessoa_id: string | null }>(
+              "select pessoa_id from tarefas where id = $1",
+              [await x.tarefa(5)],
+            )
+          )[0].pessoa_id,
+        ).toBeNull();
         await eu(c.pessoas.atendA);
-        await q("select atribuir_tarefa($1, $2)", [await x.tarefa(5), c.pessoas.designerA.id]);
+        await q("select atribuir_tarefa($1, $2)", [
+          await x.tarefa(5),
+          c.pessoas.designerA.id,
+        ]);
         await eu(c.pessoas.freela); // também designer da equipe, mas a tarefa é do designerA
-        await expect(t.isolado(async () => concluir(q, await x.tarefa(5)))).rejects.toThrow(/com outra pessoa/);
+        await expect(
+          t.isolado(async () => concluir(q, await x.tarefa(5))),
+        ).rejects.toThrow(/com outra pessoa/);
         await eu(c.pessoas.designerA);
         await concluir(q, await x.tarefa(5));
       });
@@ -416,32 +623,79 @@ describe("andamento das tarefas", () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const x = await umPost(q);
       const t5 = await x.tarefa(5); // Design (designer)
-      await expect(t.isolado(() => q("select atribuir_tarefa($1, $2)", [t5, c.pessoas.atendA.id]))).rejects.toThrow(/não tem o cargo/);
-      await expect(t.isolado(() => q("select atribuir_tarefa($1, $2)", [t5, c.pessoas.clienteA.id]))).rejects.toThrow(/equipe da agência/);
-      await expect(t.isolado(() => q("select atribuir_tarefa($1, $2)", [t5, c.pessoas.donoB.id]))).rejects.toThrow(/equipe da agência/);
-      await expect(t.isolado(async () => q("select atribuir_tarefa($1, $2)", [await x.tarefa(7), c.pessoas.gestorA.id]))).rejects.toThrow(/aprovação do cliente/);
+      await expect(
+        t.isolado(() =>
+          q("select atribuir_tarefa($1, $2)", [t5, c.pessoas.atendA.id]),
+        ),
+      ).rejects.toThrow(/não tem o cargo/);
+      await expect(
+        t.isolado(() =>
+          q("select atribuir_tarefa($1, $2)", [t5, c.pessoas.clienteA.id]),
+        ),
+      ).rejects.toThrow(/equipe da agência/);
+      await expect(
+        t.isolado(() =>
+          q("select atribuir_tarefa($1, $2)", [t5, c.pessoas.donoB.id]),
+        ),
+      ).rejects.toThrow(/equipe da agência/);
+      await expect(
+        t.isolado(async () =>
+          q("select atribuir_tarefa($1, $2)", [
+            await x.tarefa(7),
+            c.pessoas.gestorA.id,
+          ]),
+        ),
+      ).rejects.toThrow(/aprovação do cliente/);
       // designer da agência que não está na equipe deste cliente
-      await expect(t.isolado(() => q("select atribuir_tarefa($1, $2)", [t5, c.pessoas.freela.id]))).rejects.toThrow(/não está na equipe deste cliente/);
+      await expect(
+        t.isolado(() =>
+          q("select atribuir_tarefa($1, $2)", [t5, c.pessoas.freela.id]),
+        ),
+      ).rejects.toThrow(/não está na equipe deste cliente/);
       await q("select atribuir_tarefa($1, $2)", [t5, c.pessoas.designerA.id]);
       await q("select atribuir_tarefa($1, null)", [t5]); // tirar o responsável
       await eu(c.pessoas.designerA);
-      await expect(t.isolado(() => q("select atribuir_tarefa($1, $2)", [t5, c.pessoas.designerA.id]))).rejects.toThrow(/Sem permissão/);
+      await expect(
+        t.isolado(() =>
+          q("select atribuir_tarefa($1, $2)", [t5, c.pessoas.designerA.id]),
+        ),
+      ).rejects.toThrow(/Sem permissão/);
     });
   });
 
   it("as tarefas já nascem com a pessoa da equipe do cliente que tem o cargo", async () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const x = await umPost(q);
-      const r = await q<{ ordem: number; pessoa_id: string | null; cliente_id: string }>(
+      const r = await q<{
+        ordem: number;
+        pessoa_id: string | null;
+        cliente_id: string;
+      }>(
         "select ordem, pessoa_id, cliente_id from tarefas where peca_id = $1 order by ordem",
         [x.peca],
       );
       const a = c.pessoas.atendA.id;
       const d = c.pessoas.designerA.id;
       // atendimento (1, 2, 4, 6) e designer (5); redator, cliente e social media: ninguém na equipe
-      expect(r.map((t) => t.pessoa_id)).toEqual([a, a, null, a, d, a, null, null]);
+      expect(r.map((t) => t.pessoa_id)).toEqual([
+        a,
+        a,
+        null,
+        a,
+        d,
+        a,
+        null,
+        null,
+      ]);
       expect(r.every((t) => t.cliente_id === c.clientes.agroSul)).toBe(true);
-      expect((await q<{ cliente_id: string }>("select cliente_id from pecas where id = $1", [x.peca]))[0].cliente_id).toBe(c.clientes.agroSul);
+      expect(
+        (
+          await q<{ cliente_id: string }>(
+            "select cliente_id from pecas where id = $1",
+            [x.peca],
+          )
+        )[0].cliente_id,
+      ).toBe(c.clientes.agroSul);
     });
   });
 
@@ -453,12 +707,18 @@ describe("andamento das tarefas", () => {
         // um redator entra na equipe do cliente com a peça já em produção
         await db.query("reset role");
         const redator = c.pessoas.freela;
-        await db.query("update membros set cargo_id = $1 where pessoa_id = $2 and agencia_id = $3", [c.cargosA.redator, redator.id, c.agA]);
+        await db.query(
+          "update membros set cargo_id = $1 where pessoa_id = $2 and agencia_id = $3",
+          [c.cargosA.redator, redator.id, c.agA],
+        );
         await vincular(redator, c.clientes.agroSul);
         await eu(c.pessoas.gestorA);
         await db.query("set local role authenticated");
         await concluir(q, await x.tarefa(2)); // Briefing termina e o Conteúdo começa
-        const [t3] = await q<{ pessoa_id: string | null; status: string }>("select pessoa_id, status from tarefas where peca_id = $1 and ordem = 3", [x.peca]);
+        const [t3] = await q<{ pessoa_id: string | null; status: string }>(
+          "select pessoa_id, status from tarefas where peca_id = $1 and ordem = 3",
+          [x.peca],
+        );
         expect(t3).toEqual({ pessoa_id: redator.id, status: "em_andamento" });
         await eu(redator);
         await concluir(q, await x.tarefa(3));
@@ -469,9 +729,15 @@ describe("andamento das tarefas", () => {
   it("aprovação interna devolve a peça para a etapa de trabalho anterior, com motivo", async () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const x = await umPost(q);
-      const devolver = (tarefa: string, motivo: string) => q("select devolver_tarefa($1, $2)", [tarefa, motivo]);
+      const devolver = (tarefa: string, motivo: string) =>
+        q("select devolver_tarefa($1, $2)", [tarefa, motivo]);
       const estados = async () =>
-        (await q<{ status: string }>("select status from tarefas where peca_id = $1 order by ordem", [x.peca])).map((r) => r.status);
+        (
+          await q<{ status: string }>(
+            "select status from tarefas where peca_id = $1 order by ordem",
+            [x.peca],
+          )
+        ).map((r) => r.status);
 
       await eu(c.pessoas.gestorA);
       await concluir(q, await x.tarefa(1));
@@ -481,19 +747,41 @@ describe("andamento das tarefas", () => {
       expect(await x.status()).toBe("revisao_interna");
 
       await devolver(await x.tarefa(4), "Texto fraco, falta chamada para ação");
-      expect((await estados()).slice(0, 5)).toEqual(["concluida", "concluida", "em_andamento", "pendente", "pendente"]);
+      expect((await estados()).slice(0, 5)).toEqual([
+        "concluida",
+        "concluida",
+        "em_andamento",
+        "pendente",
+        "pendente",
+      ]);
       expect(await x.status()).toBe("em_producao");
-      const [conteudo] = await q<{ motivo_devolucao: string; devolucoes: number }>(
-        "select motivo_devolucao, devolucoes from tarefas where id = $1",
-        [await x.tarefa(3)],
-      );
-      expect(conteudo).toEqual({ motivo_devolucao: "Texto fraco, falta chamada para ação", devolucoes: 1 });
+      const [conteudo] = await q<{
+        motivo_devolucao: string;
+        devolucoes: number;
+      }>("select motivo_devolucao, devolucoes from tarefas where id = $1", [
+        await x.tarefa(3),
+      ]);
+      expect(conteudo).toEqual({
+        motivo_devolucao: "Texto fraco, falta chamada para ação",
+        devolucoes: 1,
+      });
 
       // refeito e concluído: segue e limpa o motivo
       await eu(c.pessoas.gestorA);
       await concluir(q, await x.tarefa(3));
-      expect((await q<{ motivo_devolucao: string | null }>("select motivo_devolucao from tarefas where id = $1", [await x.tarefa(3)]))[0].motivo_devolucao).toBeNull();
-      expect((await estados()).slice(2, 5)).toEqual(["concluida", "em_andamento", "pendente"]);
+      expect(
+        (
+          await q<{ motivo_devolucao: string | null }>(
+            "select motivo_devolucao from tarefas where id = $1",
+            [await x.tarefa(3)],
+          )
+        )[0].motivo_devolucao,
+      ).toBeNull();
+      expect((await estados()).slice(2, 5)).toEqual([
+        "concluida",
+        "em_andamento",
+        "pendente",
+      ]);
 
       // segunda aprovação interna devolve ao Design, e a etapa do meio volta a aguardar
       await concluir(q, await x.tarefa(4));
@@ -501,12 +789,26 @@ describe("andamento das tarefas", () => {
       await concluir(q, await x.tarefa(5));
       await eu(c.pessoas.atendA);
       await devolver(await x.tarefa(6), "Logo fora de proporção");
-      expect((await estados()).slice(3, 7)).toEqual(["concluida", "em_andamento", "pendente", "pendente"]);
-      expect((await q<{ pessoa_id: string }>("select pessoa_id from tarefas where id = $1", [await x.tarefa(5)]))[0].pessoa_id).toBe(c.pessoas.designerA.id);
+      expect((await estados()).slice(3, 7)).toEqual([
+        "concluida",
+        "em_andamento",
+        "pendente",
+        "pendente",
+      ]);
+      expect(
+        (
+          await q<{ pessoa_id: string }>(
+            "select pessoa_id from tarefas where id = $1",
+            [await x.tarefa(5)],
+          )
+        )[0].pessoa_id,
+      ).toBe(c.pessoas.designerA.id);
 
       // o histórico guarda quem devolveu e por quê
       await eu(c.pessoas.gestorA);
-      const h = await q("select 1 from atividades where tabela = 'tarefas' and depois ->> 'motivo_devolucao' = 'Logo fora de proporção'");
+      const h = await q(
+        "select 1 from atividades where tabela = 'tarefas' and depois ->> 'motivo_devolucao' = 'Logo fora de proporção'",
+      );
       expect(h.length).toBeGreaterThan(0);
     });
   });
@@ -514,19 +816,32 @@ describe("andamento das tarefas", () => {
   it("só aprovação interna em andamento devolve, com motivo, por quem pode agir nela", async () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const x = await umPost(q);
-      const devolver = (tarefa: string, motivo = "Precisa ajustar") => q("select devolver_tarefa($1, $2)", [tarefa, motivo]);
-      await expect(t.isolado(async () => devolver(await x.tarefa(1)))).rejects.toThrow(/Só uma aprovação interna/);
-      await expect(t.isolado(async () => devolver(await x.tarefa(7)))).rejects.toThrow(/Só uma aprovação interna/);
-      await expect(t.isolado(async () => devolver(await x.tarefa(4)))).rejects.toThrow(/não está em andamento/);
+      const devolver = (tarefa: string, motivo = "Precisa ajustar") =>
+        q("select devolver_tarefa($1, $2)", [tarefa, motivo]);
+      await expect(
+        t.isolado(async () => devolver(await x.tarefa(1))),
+      ).rejects.toThrow(/Só uma aprovação interna/);
+      await expect(
+        t.isolado(async () => devolver(await x.tarefa(7))),
+      ).rejects.toThrow(/Só uma aprovação interna/);
+      await expect(
+        t.isolado(async () => devolver(await x.tarefa(4))),
+      ).rejects.toThrow(/não está em andamento/);
       await eu(c.pessoas.gestorA);
       for (const n of [1, 2, 3]) await concluir(q, await x.tarefa(n));
       await eu(c.pessoas.atendA);
-      await expect(t.isolado(async () => devolver(await x.tarefa(4), "  "))).rejects.toThrow(/Explique o motivo/);
+      await expect(
+        t.isolado(async () => devolver(await x.tarefa(4), "  ")),
+      ).rejects.toThrow(/Explique o motivo/);
       await eu(c.pessoas.designerA);
-      await expect(t.isolado(async () => devolver(await x.tarefa(4)))).rejects.toThrow(/Só quem tem o cargo/);
+      await expect(
+        t.isolado(async () => devolver(await x.tarefa(4))),
+      ).rejects.toThrow(/Só quem tem o cargo/);
       const t4 = await x.tarefa(4);
       await eu(c.pessoas.freela); // fora da equipe do cliente: nem enxerga a tarefa
-      await expect(t.isolado(async () => devolver(t4))).rejects.toThrow(/não encontrada/);
+      await expect(t.isolado(async () => devolver(t4))).rejects.toThrow(
+        /não encontrada/,
+      );
     });
   });
 
@@ -535,8 +850,12 @@ describe("andamento das tarefas", () => {
       const x = await umPost(q);
       const t1 = await x.tarefa(1);
       await eu(c.pessoas.freela);
-      await expect(t.isolado(async () => concluir(q, t1))).rejects.toThrow(/não encontrada/);
-      await expect(t.isolado(() => q("select cancelar_pedido($1)", [x.pedido]))).rejects.toThrow(/Sem permissão/);
+      await expect(t.isolado(async () => concluir(q, t1))).rejects.toThrow(
+        /não encontrada/,
+      );
+      await expect(
+        t.isolado(() => q("select cancelar_pedido($1)", [x.pedido])),
+      ).rejects.toThrow(/Sem permissão/);
     });
     // atendimento sem o cliente na carteira: a função não acha o pedido
     await t.isolado(async () => {
@@ -544,20 +863,47 @@ describe("andamento das tarefas", () => {
       await como(c.pessoas.atendA, c.agA, async (q) => {
         pedido = await novoPedido(q);
       });
-      await db.query("delete from cliente_equipe where pessoa_id = $1 and cliente_id = $2", [c.pessoas.atendA.id, c.clientes.agroSul]);
-      await expect(como(c.pessoas.atendA, c.agA, (q) => triar(q, pedido, contratoAgro, linhas(fPost)))).rejects.toThrow(/Pedido não encontrado/);
-      await expect(como(c.pessoas.atendA, c.agA, (q) => q("select cancelar_pedido($1)", [pedido]))).rejects.toThrow(/Pedido não encontrado/);
+      await db.query(
+        "delete from cliente_equipe where pessoa_id = $1 and cliente_id = $2",
+        [c.pessoas.atendA.id, c.clientes.agroSul],
+      );
+      await expect(
+        como(c.pessoas.atendA, c.agA, (q) =>
+          triar(q, pedido, contratoAgro, linhas(fPost)),
+        ),
+      ).rejects.toThrow(/Pedido não encontrado/);
+      await expect(
+        como(c.pessoas.atendA, c.agA, (q) =>
+          q("select cancelar_pedido($1)", [pedido]),
+        ),
+      ).rejects.toThrow(/Pedido não encontrado/);
     });
   });
 
   it("ninguém muda tarefa, status ou prazo direto na tabela", async () => {
     await como(c.pessoas.gestorA, c.agA, async (q) => {
       const x = await umPost(q);
-      await expect(t.isolado(() => q("update tarefas set status = 'concluida'"))).rejects.toThrow(/permission denied/);
-      await expect(t.isolado(() => q("update pecas set status = 'concluida' where id = $1", [x.peca]))).rejects.toThrow(/permission denied/);
-      await expect(t.isolado(() => q("insert into tarefas (agencia_id, peca_id, ordem, titulo, tipo) values ($1, $2, 99, 'x', 'trabalho')", [c.agA, x.peca]))).rejects.toThrow(/permission denied/);
+      await expect(
+        t.isolado(() => q("update tarefas set status = 'concluida'")),
+      ).rejects.toThrow(/permission denied/);
+      await expect(
+        t.isolado(() =>
+          q("update pecas set status = 'concluida' where id = $1", [x.peca]),
+        ),
+      ).rejects.toThrow(/permission denied/);
+      await expect(
+        t.isolado(() =>
+          q(
+            "insert into tarefas (agencia_id, peca_id, ordem, titulo, tipo) values ($1, $2, 99, 'x', 'trabalho')",
+            [c.agA, x.peca],
+          ),
+        ),
+      ).rejects.toThrow(/permission denied/);
       // título e plataforma sim, para quem tria
-      const r = await q("update pecas set titulo = 'Novo título', plataforma = 'Instagram' where id = $1 returning id", [x.peca]);
+      const r = await q(
+        "update pecas set titulo = 'Novo título', plataforma = 'Instagram' where id = $1 returning id",
+        [x.peca],
+      );
       expect(r).toHaveLength(1);
     });
   });
@@ -568,12 +914,38 @@ describe("cancelar", () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const pedido = await novoPedido(q);
       await triar(q, pedido, contratoAgro, linhas(fPost, 2));
-      const [peca] = await q<{ id: string }>("select id from pecas where pedido_id = $1 order by titulo limit 1", [pedido]);
+      const [peca] = await q<{ id: string }>(
+        "select id from pecas where pedido_id = $1 order by titulo limit 1",
+        [pedido],
+      );
       await q("select cancelar_peca($1)", [peca.id]);
-      expect((await q("select reservado, saldo from saldo_contrato where contrato_item_id = $1 and competencia = $2", [itemPost, COMP]))[0]).toMatchObject({ reservado: 1, saldo: 3 });
-      expect((await q<{ n: number }>("select count(*)::int as n from tarefas where peca_id = $1 and status <> 'cancelada'", [peca.id]))[0].n).toBe(0);
-      expect((await q<{ estado: string }>("select estado from pedidos where id = $1", [pedido]))[0].estado).toBe("em_producao");
-      await expect(t.isolado(() => q("select cancelar_peca($1)", [peca.id]))).rejects.toThrow(/já foi cancelada/);
+      expect(
+        (
+          await q(
+            "select reservado, saldo from saldo_contrato where contrato_item_id = $1 and competencia = $2",
+            [itemPost, COMP],
+          )
+        )[0],
+      ).toMatchObject({ reservado: 1, saldo: 3 });
+      expect(
+        (
+          await q<{ n: number }>(
+            "select count(*)::int as n from tarefas where peca_id = $1 and status <> 'cancelada'",
+            [peca.id],
+          )
+        )[0].n,
+      ).toBe(0);
+      expect(
+        (
+          await q<{ estado: string }>(
+            "select estado from pedidos where id = $1",
+            [pedido],
+          )
+        )[0].estado,
+      ).toBe("em_producao");
+      await expect(
+        t.isolado(() => q("select cancelar_peca($1)", [peca.id])),
+      ).rejects.toThrow(/já foi cancelada/);
     });
   });
 
@@ -582,9 +954,25 @@ describe("cancelar", () => {
       const pedido = await novoPedido(q);
       await triar(q, pedido, contratoAgro, linhas(fPost, 3));
       await q("select cancelar_pedido($1)", [pedido]);
-      expect((await q("select reservado, saldo from saldo_contrato where contrato_item_id = $1 and competencia = $2", [itemPost, COMP]))[0]).toMatchObject({ reservado: 0, saldo: 4 });
-      expect((await q<{ estado: string }>("select estado from pedidos where id = $1", [pedido]))[0].estado).toBe("cancelado");
-      await expect(t.isolado(() => q("select cancelar_pedido($1)", [pedido]))).rejects.toThrow(/já está encerrado/);
+      expect(
+        (
+          await q(
+            "select reservado, saldo from saldo_contrato where contrato_item_id = $1 and competencia = $2",
+            [itemPost, COMP],
+          )
+        )[0],
+      ).toMatchObject({ reservado: 0, saldo: 4 });
+      expect(
+        (
+          await q<{ estado: string }>(
+            "select estado from pedidos where id = $1",
+            [pedido],
+          )
+        )[0].estado,
+      ).toBe("cancelado");
+      await expect(
+        t.isolado(() => q("select cancelar_pedido($1)", [pedido])),
+      ).rejects.toThrow(/já está encerrado/);
     });
   });
 
@@ -592,7 +980,14 @@ describe("cancelar", () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const pedido = await novoPedido(q);
       await q("select cancelar_pedido($1)", [pedido]);
-      expect((await q<{ estado: string }>("select estado from pedidos where id = $1", [pedido]))[0].estado).toBe("cancelado");
+      expect(
+        (
+          await q<{ estado: string }>(
+            "select estado from pedidos where id = $1",
+            [pedido],
+          )
+        )[0].estado,
+      ).toBe("cancelado");
     });
   });
 
@@ -600,18 +995,33 @@ describe("cancelar", () => {
     await como(c.pessoas.gestorA, c.agA, async (q) => {
       const pedido = await novoPedido(q);
       await triar(q, pedido, contratoAgro, linhas(fPost, 1, "2026-12-18"));
-      const [peca] = await q<{ id: string }>("select id from pecas where pedido_id = $1", [pedido]);
+      const [peca] = await q<{ id: string }>(
+        "select id from pecas where pedido_id = $1",
+        [pedido],
+      );
       for (let ordem = 1; ordem <= 8; ordem++) {
-        const [tr] = await q<{ id: string }>("select id from tarefas where peca_id = $1 and ordem = $2", [peca.id, ordem]);
+        const [tr] = await q<{ id: string }>(
+          "select id from tarefas where peca_id = $1 and ordem = $2",
+          [peca.id, ordem],
+        );
         if (ordem === 6) await enviarVersao(q, peca.id);
         if (ordem === 7) await aprovarVersao(q, peca.id);
         else await q("select concluir_tarefa($1)", [tr.id]);
       }
       await eu(c.pessoas.atendA);
-      await expect(t.isolado(() => q("select cancelar_peca($1)", [peca.id]))).rejects.toThrow(/só a gestão/);
+      await expect(
+        t.isolado(() => q("select cancelar_peca($1)", [peca.id])),
+      ).rejects.toThrow(/só a gestão/);
       await eu(c.pessoas.gestorA);
       await q("select cancelar_peca($1)", [peca.id]);
-      expect((await q("select consumido, saldo from saldo_contrato where contrato_item_id = $1 and competencia = $2", [itemPost, COMP]))[0]).toMatchObject({ consumido: 0, saldo: 4 });
+      expect(
+        (
+          await q(
+            "select consumido, saldo from saldo_contrato where contrato_item_id = $1 and competencia = $2",
+            [itemPost, COMP],
+          )
+        )[0],
+      ).toMatchObject({ consumido: 0, saldo: 4 });
     });
   });
 
@@ -619,11 +1029,18 @@ describe("cancelar", () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const pedido = await novoPedido(q);
       await triar(q, pedido, contratoAgro, linhas(fPost, 1));
-      const [peca] = await q<{ id: string }>("select id from pecas where pedido_id = $1", [pedido]);
+      const [peca] = await q<{ id: string }>(
+        "select id from pecas where pedido_id = $1",
+        [pedido],
+      );
       for (const p of [c.pessoas.designerA, c.pessoas.clienteA]) {
         await eu(p);
-        await expect(t.isolado(() => q("select cancelar_peca($1)", [peca.id]))).rejects.toThrow(/Sem permissão/);
-        await expect(t.isolado(() => q("select cancelar_pedido($1)", [pedido]))).rejects.toThrow(/Sem permissão/);
+        await expect(
+          t.isolado(() => q("select cancelar_peca($1)", [peca.id])),
+        ).rejects.toThrow(/Sem permissão/);
+        await expect(
+          t.isolado(() => q("select cancelar_pedido($1)", [pedido])),
+        ).rejects.toThrow(/Sem permissão/);
       }
     });
   });
@@ -642,7 +1059,16 @@ describe("quem vê o quê", () => {
       (
         await db.query<{ id: string }>(
           "insert into pecas (agencia_id, cliente_id, pedido_id, formato_id, contrato_item_id, titulo, competencia, status) values ($1, $2, $3, $4, $5, $6, $7, $8) returning id",
-          [c.agA, c.clientes.agroSul, pedido, fPost, itemPost, titulo, COMP, status],
+          [
+            c.agA,
+            c.clientes.agroSul,
+            pedido,
+            fPost,
+            itemPost,
+            titulo,
+            COMP,
+            status,
+          ],
         )
       ).rows[0].id;
     const p1 = await peca("Aguardando cliente", "aprovacao_cliente");
@@ -663,29 +1089,56 @@ describe("quem vê o quê", () => {
   it("equipe dos clientes e gestão veem; quem não está na equipe não vê; outra agência não vê nada", async () => {
     await t.isolado(async () => {
       await prepararCenario();
-      for (const p of [c.pessoas.designerA, c.pessoas.atendA, c.pessoas.gestorA]) {
+      for (const p of [
+        c.pessoas.designerA,
+        c.pessoas.atendA,
+        c.pessoas.gestorA,
+      ]) {
         expect(await contar(p, c.agA, "select 1 from pedidos")).toBe(2);
         expect(await contar(p, c.agA, "select 1 from pecas")).toBe(2);
         expect(await contar(p, c.agA, "select 1 from tarefas")).toBe(1);
       }
       // designer da agência que não atende nenhum cliente: nada
-      expect(await contar(c.pessoas.freela, c.agA, "select 1 from pedidos")).toBe(0);
-      expect(await contar(c.pessoas.freela, c.agA, "select 1 from pecas")).toBe(0);
-      expect(await contar(c.pessoas.freela, c.agA, "select 1 from tarefas")).toBe(0);
-      expect(await contar(c.pessoas.donoB, c.agB, "select 1 from pedidos where agencia_id = $1", [c.agA])).toBe(0);
-      expect(await contar(c.pessoas.donoB, c.agB, "select 1 from pecas")).toBe(0);
-      expect(await contar(c.pessoas.donoB, c.agB, "select 1 from tarefas")).toBe(0);
+      expect(
+        await contar(c.pessoas.freela, c.agA, "select 1 from pedidos"),
+      ).toBe(0);
+      expect(await contar(c.pessoas.freela, c.agA, "select 1 from pecas")).toBe(
+        0,
+      );
+      expect(
+        await contar(c.pessoas.freela, c.agA, "select 1 from tarefas"),
+      ).toBe(0);
+      expect(
+        await contar(
+          c.pessoas.donoB,
+          c.agB,
+          "select 1 from pedidos where agencia_id = $1",
+          [c.agA],
+        ),
+      ).toBe(0);
+      expect(await contar(c.pessoas.donoB, c.agB, "select 1 from pecas")).toBe(
+        0,
+      );
+      expect(
+        await contar(c.pessoas.donoB, c.agB, "select 1 from tarefas"),
+      ).toBe(0);
     });
   });
 
   it("cliente vê o pedido do próprio cliente, só as peças de aprovação em diante e nenhuma tarefa", async () => {
     await t.isolado(async () => {
       const { pedido } = await prepararCenario();
-      const pedidos = await como(c.pessoas.clienteA, c.agA, (q) => q<{ id: string }>("select id from pedidos"));
+      const pedidos = await como(c.pessoas.clienteA, c.agA, (q) =>
+        q<{ id: string }>("select id from pedidos"),
+      );
       expect(pedidos).toEqual([{ id: pedido }]); // o do Aurora não aparece
-      const pecas = await como(c.pessoas.clienteA, c.agA, (q) => q<{ titulo: string }>("select titulo from pecas"));
+      const pecas = await como(c.pessoas.clienteA, c.agA, (q) =>
+        q<{ titulo: string }>("select titulo from pecas"),
+      );
       expect(pecas).toEqual([{ titulo: "Aguardando cliente" }]);
-      expect(await contar(c.pessoas.clienteA, c.agA, "select 1 from tarefas")).toBe(0);
+      expect(
+        await contar(c.pessoas.clienteA, c.agA, "select 1 from tarefas"),
+      ).toBe(0);
     });
   });
 });
@@ -695,7 +1148,10 @@ describe("integridade da franquia", () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const pedido = await novoPedido(q);
       await triar(q, pedido, contratoAgro, linhas(fPost, 1));
-      const [peca] = await q<{ id: string }>("select id from pecas where pedido_id = $1", [pedido]);
+      const [peca] = await q<{ id: string }>(
+        "select id from pecas where pedido_id = $1",
+        [pedido],
+      );
       await expect(
         t.isolado(async () => {
           await db.query("reset role");

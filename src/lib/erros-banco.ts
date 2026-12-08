@@ -21,10 +21,17 @@ export function traduzirErroBanco(erro: ErroBanco): string {
     case "P0002":
     case "22023":
       // exceções nossas (raise exception ... ) em português
-      return /check constraint/i.test(msg) ? "Algum valor está fora do permitido." : msg;
+      return /check constraint/i.test(msg)
+        ? "Algum valor está fora do permitido."
+        : msg;
     default:
       return "Não deu certo. Tente de novo.";
   }
 }
 
-export type EstadoAcao = { erro?: string; ok?: string; link?: string };
+export type EstadoAcao = {
+  erro?: string;
+  ok?: string;
+  link?: string;
+  id?: string;
+};
