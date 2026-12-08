@@ -28,6 +28,7 @@ function primeiroErro(r: { success: boolean; error?: { issues: { message: string
 
 function pronto(ok: string): EstadoAcao {
   revalidatePath("/configuracoes", "layout");
+  revalidatePath("/clientes", "layout");
   return { ok };
 }
 

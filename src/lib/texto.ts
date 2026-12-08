@@ -37,3 +37,26 @@ export function proximoDaVolta(volta: unknown, padrao = "/") {
     return padrao;
   }
 }
+
+/** Nome de arquivo seguro para o Storage: "Logo Café (final).PNG" → "logo-cafe-final.png". */
+export function nomeDeArquivoSeguro(nomeOriginal: string) {
+  const nome = nomeOriginal.split(/[\\/]/).pop() ?? "";
+  const ponto = nome.lastIndexOf(".");
+  const base = ponto > 0 ? nome.slice(0, ponto) : nome;
+  const ext = ponto > 0 ? nome.slice(ponto + 1).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 10) : "";
+  const limpo = gerarSlug(base).slice(0, 80) || "arquivo";
+  return ext ? `${limpo}.${ext}` : limpo;
+}
+
+/** Tamanho legível: 1536 → "1,5 KB". */
+export function tamanhoLegivel(bytes: number | null | undefined) {
+  if (bytes == null) return "";
+  const un = ["B", "KB", "MB", "GB"];
+  let v = bytes;
+  let i = 0;
+  while (v >= 1024 && i < un.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v.toLocaleString("pt-BR", { maximumFractionDigits: i ? 1 : 0 })} ${un[i]}`;
+}

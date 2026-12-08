@@ -1,0 +1,296 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { obterSessao } from "@/lib/sessao";
+import { criarClienteServidor } from "@/lib/supabase/server";
+import { enviarLinkDeAcesso } from "@/lib/supabase/envio-link";
+import { origemDoSite } from "@/lib/site";
+import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
+import { nomeDeArquivoSeguro } from "@/lib/texto";
+
+// Quem pode o quê é decidido pelo RLS. Aqui: validação, gravação e mensagens.
+
+async function contexto() {
+  const { ativo } = await obterSessao();
+  if (!ativo) throw new Error("Sem agência ativa");
+  return { supabase: await criarClienteServidor(), agencia: ativo.agencia.id };
+}
+
+const uuid = z.string().uuid();
+const opcional = (v: FormDataEntryValue | null) => {
+  const s = String(v ?? "").trim();
+  return s ? s : null;
+};
+const SEM_PERMISSAO = "Você não tem permissão para fazer isso.";
+
+function pronto(cliente: string, ok: string): EstadoAcao {
+  revalidatePath(`/clientes/${cliente}`, "layout");
+  revalidatePath("/clientes");
+  return { ok };
+}
+
+// ---------------------------------------------------------------------------
+// Cliente
+// ---------------------------------------------------------------------------
+
+const dadosCliente = z.object({
+  nome: z.string().trim().min(2, "Nome: use pelo menos 2 letras.").max(120, "Nome longo demais."),
+  codigo: z.string().trim().max(20, "Código: no máximo 20 caracteres.").nullable(),
+  segmento: z.string().trim().max(80).nullable(),
+  status: z.enum(["prospect", "ativo", "pausado", "encerrado"]),
+  responsavel_id: uuid.nullable(),
+  site: z.string().trim().max(200).nullable(),
+  rodadas_ajuste: z.coerce.number().int().min(0, "Rodadas: 0 ou mais.").max(20, "Rodadas: no máximo 20."),
+  cobra_rodada_extra: z.boolean(),
+});
+
+function lerCliente(form: FormData) {
+  return dadosCliente.safeParse({
+    nome: form.get("nome"),
+    codigo: opcional(form.get("codigo")),
+    segmento: opcional(form.get("segmento")),
+    status: form.get("status") || "ativo",
+    responsavel_id: opcional(form.get("responsavel_id")),
+    site: opcional(form.get("site")),
+    rodadas_ajuste: form.get("rodadas_ajuste") ?? 2,
+    cobra_rodada_extra: form.get("cobra_rodada_extra") === "on",
+  });
+}
+
+export async function criarCliente(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const r = lerCliente(form);
+  if (!r.success) return { erro: r.error.issues[0].message };
+  const { supabase, agencia } = await contexto();
+  const { data, error } = await supabase
+    .from("clientes")
+    .insert({ agencia_id: agencia, ...r.data, redes: {} })
+    .select("id")
+    .single();
+  if (error) return { erro: error.code === "23505" ? "Já existe um cliente com esse código." : traduzirErroBanco(error) };
+  revalidatePath("/clientes");
+  redirect(`/clientes/${data.id}`);
+}
+
+export async function salvarCliente(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  const r = lerCliente(form);
+  if (!id.success) return { erro: "Cliente inválido." };
+  if (!r.success) return { erro: r.error.issues[0].message };
+  const redes = {
+    instagram: opcional(form.get("instagram")),
+    linkedin: opcional(form.get("linkedin")),
+    facebook: opcional(form.get("facebook")),
+    youtube: opcional(form.get("youtube")),
+    tiktok: opcional(form.get("tiktok")),
+  };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("clientes")
+    .update({ ...r.data, redes })
+    .eq("id", id.data)
+    .select("id");
+  if (error) return { erro: error.code === "23505" ? "Já existe um cliente com esse código." : traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(id.data, "Dados salvos.");
+}
+
+// ---------------------------------------------------------------------------
+// Marca
+// ---------------------------------------------------------------------------
+
+export async function salvarMarca(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  if (!cliente.success) return { erro: "Cliente inválido." };
+  const cores = String(form.get("cores") ?? "")
+    .split(/[\s,;]+/)
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .map((c) => (c.startsWith("#") ? c : `#${c}`).toUpperCase());
+  const invalida = cores.find((c) => !/^#[0-9A-F]{6}$/.test(c));
+  if (invalida) return { erro: `Cor inválida: ${invalida}. Use o formato #0E7C74.` };
+  const campo = (n: string) => opcional(form.get(n))?.slice(0, 5000) ?? null;
+
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("cliente_marca")
+    .update({
+      briefing: campo("briefing"),
+      tom_de_voz: campo("tom_de_voz"),
+      missao: campo("missao"),
+      visao: campo("visao"),
+      valores: campo("valores"),
+      padroes_visuais: campo("padroes_visuais"),
+      fontes: campo("fontes"),
+      cores,
+    })
+    .eq("cliente_id", cliente.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, "Marca salva.");
+}
+
+// ---------------------------------------------------------------------------
+// Contatos
+// ---------------------------------------------------------------------------
+
+const contatoSchema = z.object({
+  nome: z.string().trim().min(2, "Nome do contato: use pelo menos 2 letras.").max(120),
+  email: z.string().trim().toLowerCase().email("E-mail do contato inválido.").nullable(),
+  telefone: z.string().trim().max(40).nullable(),
+  cargo: z.string().trim().max(80).nullable(),
+});
+
+export async function salvarContato(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = form.get("id") ? uuid.safeParse(form.get("id")) : null;
+  const r = contatoSchema.safeParse({
+    nome: form.get("nome"),
+    email: opcional(form.get("email")),
+    telefone: opcional(form.get("telefone")),
+    cargo: opcional(form.get("cargo")),
+  });
+  if (!cliente.success || (id && !id.success)) return { erro: "Dados inválidos." };
+  if (!r.success) return { erro: r.error.issues[0].message };
+  const { supabase, agencia } = await contexto();
+  const { data, error } = id
+    ? await supabase.from("contatos").update(r.data).eq("id", id.data).select("id")
+    : await supabase.from("contatos").insert({ agencia_id: agencia, cliente_id: cliente.data, ...r.data }).select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, id ? "Contato salvo." : "Contato adicionado.");
+}
+
+export async function removerContato(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("contatos")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, "Contato removido.");
+}
+
+// ---------------------------------------------------------------------------
+// Acesso ao portal (contatos com login)
+// ---------------------------------------------------------------------------
+
+const FLAGS = ["pode_solicitar", "pode_comentar", "pode_aprovar", "pode_ver_contrato", "pode_ver_resultados"] as const;
+const lerFlags = (form: FormData) => Object.fromEntries(FLAGS.map((f) => [f, form.get(f) === "on"])) as Record<(typeof FLAGS)[number], boolean>;
+
+export async function convidarContato(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const email = z.string().trim().toLowerCase().email("Digite um e-mail válido.").safeParse(form.get("email"));
+  if (!cliente.success) return { erro: "Cliente inválido." };
+  if (!email.success) return { erro: email.error.issues[0].message };
+  const { supabase, agencia } = await contexto();
+
+  const { data: cargo } = await supabase
+    .from("cargos")
+    .select("id")
+    .eq("agencia_id", agencia)
+    .eq("chave", "cliente")
+    .maybeSingle();
+  if (!cargo) return { erro: "O cargo Cliente não foi encontrado nas configurações da agência." };
+
+  const { data, error } = await supabase
+    .from("convites")
+    .insert({ agencia_id: agencia, email: email.data, cargo_id: cargo.id, cliente_id: cliente.data, acesso: lerFlags(form) })
+    .select("id")
+    .single();
+  if (error) return { erro: traduzirErroBanco(error) };
+
+  const origem = await origemDoSite();
+  const envio = await enviarLinkDeAcesso(email.data, `${origem}/auth/callback?proximo=${encodeURIComponent(`/convite/${data.id}`)}`);
+  revalidatePath(`/clientes/${cliente.data}`, "layout");
+  return {
+    ok: envio.ok
+      ? `Convite enviado por e-mail para ${email.data}.`
+      : `Convite criado, mas o e-mail não saiu. Copie o link e envie para ${email.data}.`,
+    link: `${origem}/convite/${data.id}`,
+  };
+}
+
+export async function salvarAcesso(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase.from("acessos_cliente").update(lerFlags(form)).eq("id", id.data).select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, "Permissões salvas.");
+}
+
+export async function removerAcesso(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("acessos_cliente")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, "Acesso removido.");
+}
+
+// ---------------------------------------------------------------------------
+// Arquivos
+// ---------------------------------------------------------------------------
+
+export type Upload = { erro?: string; caminho?: string; token?: string };
+
+/** Passo 1: reserva o caminho e devolve um token de envio direto ao Storage. */
+export async function prepararUpload(cliente: string, nomeArquivo: string): Promise<Upload> {
+  if (!uuid.safeParse(cliente).success) return { erro: "Cliente inválido." };
+  const { supabase, agencia } = await contexto();
+  const caminho = `${agencia}/clientes/${cliente}/${randomUUID()}-${nomeDeArquivoSeguro(nomeArquivo)}`;
+  const { data, error } = await supabase.storage.from("arquivos").createSignedUploadUrl(caminho);
+  if (error || !data) return { erro: "Você não tem permissão para enviar arquivos deste cliente." };
+  return { caminho, token: data.token };
+}
+
+const registroSchema = z.object({
+  cliente_id: uuid,
+  caminho: z.string().min(10),
+  nome: z.string().trim().min(1).max(200),
+  categoria: z.enum(["logo", "manual", "fotos", "outros"]),
+  tamanho: z.coerce.number().int().min(0),
+  tipo_mime: z.string().max(120).nullable(),
+});
+
+/** Passo 2: depois do envio, registra o arquivo na ficha. */
+export async function registrarArquivo(dados: z.input<typeof registroSchema>): Promise<EstadoAcao> {
+  const r = registroSchema.safeParse(dados);
+  if (!r.success) return { erro: "Dados do arquivo inválidos." };
+  const { supabase, agencia } = await contexto();
+  const { error } = await supabase.from("arquivos_cliente").insert({ agencia_id: agencia, ...r.data });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(r.data.cliente_id, "Arquivo enviado.");
+}
+
+export async function removerArquivo(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("arquivos_cliente")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, "Arquivo removido da ficha.");
+}

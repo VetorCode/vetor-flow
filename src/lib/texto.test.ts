@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caminhoSeguro, gerarSlug, iniciais, proximoDaVolta } from "./texto";
+import { caminhoSeguro, gerarSlug, iniciais, nomeDeArquivoSeguro, proximoDaVolta, tamanhoLegivel } from "./texto";
 
 describe("iniciais", () => {
   it("usa primeira e última palavra", () => {
@@ -43,5 +43,22 @@ describe("proximoDaVolta", () => {
     expect(proximoDaVolta("https://x.com/auth/callback?proximo=https://golpe.com")).toBe("/");
     expect(proximoDaVolta("")).toBe("/");
     expect(proximoDaVolta(null, "/conta/senha")).toBe("/conta/senha");
+  });
+});
+
+describe("nomeDeArquivoSeguro e tamanhoLegivel", () => {
+  it("limpa o nome mantendo a extensão", () => {
+    expect(nomeDeArquivoSeguro("Logo Café (final).PNG")).toBe("logo-cafe-final.png");
+    expect(nomeDeArquivoSeguro("../../etc/passwd")).toBe("passwd");
+    expect(nomeDeArquivoSeguro("C:\\fotos\\Fazenda 01.JPG")).toBe("fazenda-01.jpg");
+    expect(nomeDeArquivoSeguro("manual")).toBe("manual");
+    expect(nomeDeArquivoSeguro("###.pdf")).toBe("arquivo.pdf");
+  });
+
+  it("escreve o tamanho em português", () => {
+    expect(tamanhoLegivel(512)).toBe("512 B");
+    expect(tamanhoLegivel(1536)).toBe("1,5 KB");
+    expect(tamanhoLegivel(5 * 1024 * 1024)).toBe("5 MB");
+    expect(tamanhoLegivel(null)).toBe("");
   });
 });

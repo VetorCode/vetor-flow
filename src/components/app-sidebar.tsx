@@ -53,7 +53,7 @@ export function AppSidebar({ sessao }: { sessao: Sessao }) {
     { rotulo: "Calendário", icone: <CalendarDays className="size-4" /> },
   ];
   const gestao: Item[] = [
-    { rotulo: "Clientes", icone: <Building2 className="size-4" /> },
+    { rotulo: "Clientes", href: "/clientes", icone: <Building2 className="size-4" /> },
     { rotulo: "Contratos", icone: <FileText className="size-4" /> },
     ...(gerencia ? [{ rotulo: "Configurações", href: "/configuracoes", icone: <Settings className="size-4" /> }] : []),
   ];

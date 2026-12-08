@@ -1,0 +1,61 @@
+import "server-only";
+import { cache } from "react";
+import { notFound } from "next/navigation";
+import { obterSessao } from "@/lib/sessao";
+import { criarClienteServidor } from "@/lib/supabase/server";
+import { temPermissao } from "@/lib/permissoes";
+import type { StatusCliente } from "@/lib/clientes";
+
+export type Cliente = {
+  id: string;
+  nome: string;
+  codigo: string | null;
+  segmento: string | null;
+  status: StatusCliente;
+  responsavel_id: string | null;
+  site: string | null;
+  redes: Record<string, string | null>;
+  rodadas_ajuste: number;
+  cobra_rodada_extra: boolean;
+};
+
+/** Equipe da agência ativa (para escolher responsável), com nome. */
+export const carregarEquipe = cache(async (agencia: string) => {
+  const supabase = await criarClienteServidor();
+  const { data: membros } = await supabase
+    .from("membros")
+    .select("id, pessoa_id, cargo_id, ativo")
+    .eq("agencia_id", agencia)
+    .eq("ativo", true)
+    .is("excluido_em", null);
+  const { data: cargos } = await supabase.from("cargos").select("id, tipo").eq("agencia_id", agencia);
+  const equipe = (membros ?? []).filter((m) => cargos?.find((c) => c.id === m.cargo_id)?.tipo === "equipe");
+  const { data: pessoas } = await supabase
+    .from("pessoas")
+    .select("id, nome, email")
+    .in("id", equipe.map((m) => m.pessoa_id));
+  return equipe
+    .map((m) => ({ membro_id: m.id as string, nome: (pessoas?.find((p) => p.id === m.pessoa_id)?.nome as string) ?? "" }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+});
+
+/** Cliente da ficha + o que a pessoa logada pode fazer nele. Só para a equipe. */
+export const carregarCliente = cache(async (id: string) => {
+  const { ativo } = await obterSessao();
+  if (!ativo || ativo.cargo.tipo !== "equipe" || !/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase
+    .from("clientes")
+    .select("id, nome, codigo, segmento, status, responsavel_id, site, redes, rodadas_ajuste, cobra_rodada_extra")
+    .eq("id", id)
+    .is("excluido_em", null)
+    .maybeSingle();
+  if (!data) notFound();
+  return {
+    cliente: data as Cliente,
+    agencia: ativo.agencia.id,
+    podeEditar: temPermissao(ativo.cargo.permissoes, "clientes.editar"),
+    podeVerHistorico:
+      temPermissao(ativo.cargo.permissoes, "membros.gerenciar") || temPermissao(ativo.cargo.permissoes, "relatorios.ver"),
+  };
+});
