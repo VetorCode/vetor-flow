@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth-card";
+import { AvisoConvite, LinkComRetorno } from "@/components/link-com-retorno";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Entrar" };
@@ -14,13 +14,14 @@ export default function LoginPage() {
       rodape={
         <>
           Ainda não tem conta?{" "}
-          <Link href="/cadastro" className="font-semibold text-primary hover:underline">
-            Criar conta
-          </Link>
+          <Suspense fallback={<span className="font-semibold text-primary">Criar conta</span>}>
+            <LinkComRetorno href="/cadastro">Criar conta</LinkComRetorno>
+          </Suspense>
         </>
       }
     >
       <Suspense fallback={<div className="h-56" />}>
+        <AvisoConvite />
         <LoginForm />
       </Suspense>
     </AuthCard>

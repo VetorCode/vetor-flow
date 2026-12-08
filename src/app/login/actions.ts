@@ -61,13 +61,14 @@ export async function criarConta(_: EstadoLogin, form: FormData): Promise<Estado
   if (erroSenha) return { ...base, erro: erroSenha };
 
   const origem = await origemDoSite();
+  const proximo = caminhoSeguro(form.get("proximo"));
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.auth.signUp({
     email: email.data,
     password: String(form.get("senha")),
     options: {
       data: { nome },
-      emailRedirectTo: `${origem}/auth/callback?proximo=/`,
+      emailRedirectTo: `${origem}/auth/callback?proximo=${encodeURIComponent(proximo)}`,
     },
   });
   if (error) return { ...base, erro: mensagemErroAuth(error.code, error.status) };
@@ -79,7 +80,7 @@ export async function criarConta(_: EstadoLogin, form: FormData): Promise<Estado
   }
 
   // Com confirmação de e-mail desligada, a sessão já vem pronta.
-  if (data.session) redirect("/");
+  if (data.session) redirect(proximo);
   return {
     ...base,
     aviso: `Conta criada. Enviamos um link para ${email.data} para confirmar o e-mail. Depois disso, é só entrar com e-mail e senha.`,

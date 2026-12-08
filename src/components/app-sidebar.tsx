@@ -9,7 +9,6 @@ import {
   LogOut,
   Plus,
   Settings,
-  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { Marca } from "@/components/marca";
@@ -56,8 +55,7 @@ export function AppSidebar({ sessao }: { sessao: Sessao }) {
   const gestao: Item[] = [
     { rotulo: "Clientes", icone: <Building2 className="size-4" /> },
     { rotulo: "Contratos", icone: <FileText className="size-4" /> },
-    ...(gerencia ? [{ rotulo: "Membros", href: "/configuracoes/membros", icone: <Users className="size-4" /> }] : []),
-    { rotulo: "Configurações", icone: <Settings className="size-4" /> },
+    ...(gerencia ? [{ rotulo: "Configurações", href: "/configuracoes", icone: <Settings className="size-4" /> }] : []),
   ];
 
   return (

@@ -1,94 +1,157 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { origemDoSite } from "@/lib/site";
 import { temPermissao } from "@/lib/permissoes";
 import { iniciais } from "@/lib/texto";
+import { alternarMembro, cancelarConvite, mudarCargoMembro } from "../actions";
+import { seletor } from "@/lib/estilos";
+import { cn } from "@/lib/utils";
+import { ConviteForm } from "./convite-form";
+import { CopiarLink } from "./copiar-link";
 
 export const metadata: Metadata = { title: "Membros" };
 
-type Linha = { id: string; pessoa_id: string; cargo_id: string; ativo: boolean };
+type Cargo = { id: string; nome: string; tipo: "equipe" | "cliente"; chave: string | null };
+
+/** Convite vencido? (página dinâmica: lida a cada requisição) */
+function expirou(iso: string) {
+  return new Date(iso).getTime() < Date.now();
+}
 
 export default async function MembrosPage() {
-  const { ativo } = await obterSessao();
-  const pode =
-    temPermissao(ativo?.cargo.permissoes, "membros.gerenciar") ||
-    temPermissao(ativo?.cargo.permissoes, "configuracoes.editar");
-  if (!ativo || !pode) notFound();
+  const { ativo, pessoa } = await obterSessao();
+  if (!ativo) return null;
+  const agencia = ativo.agencia.id;
+  const podeGerir = temPermissao(ativo.cargo.permissoes, "membros.gerenciar");
+  const souDono = ativo.cargo.chave === "dono";
 
-  // O RLS já limita tudo à agência ativa; o filtro explícito só deixa a intenção clara.
   const supabase = await criarClienteServidor();
-  const [{ data: membros }, { data: cargos }] = await Promise.all([
-    supabase
-      .from("membros")
-      .select("id, pessoa_id, cargo_id, ativo")
-      .eq("agencia_id", ativo.agencia.id)
-      .is("excluido_em", null)
-      .returns<Linha[]>(),
-    supabase.from("cargos").select("id, nome, tipo").eq("agencia_id", ativo.agencia.id),
+  const [{ data: membros }, { data: cargos }, { data: convites }, { data: clientes }] = await Promise.all([
+    supabase.from("membros").select("id, pessoa_id, cargo_id, ativo").eq("agencia_id", agencia).is("excluido_em", null),
+    supabase.from("cargos").select("id, nome, tipo, chave").eq("agencia_id", agencia).is("excluido_em", null).order("nome"),
+    podeGerir
+      ? supabase
+          .from("convites")
+          .select("id, email, cargo_id, expira_em")
+          .eq("agencia_id", agencia)
+          .is("aceito_em", null)
+          .is("excluido_em", null)
+          .order("criado_em", { ascending: false })
+      : Promise.resolve({ data: [] as { id: string; email: string; cargo_id: string; expira_em: string }[] }),
+    supabase.from("clientes").select("id, nome").eq("agencia_id", agencia).is("excluido_em", null).order("nome"),
   ]);
   const { data: pessoas } = await supabase
     .from("pessoas")
     .select("id, nome, email")
     .in("id", (membros ?? []).map((m) => m.pessoa_id));
 
+  const listaCargos = (cargos ?? []) as Cargo[];
+  const nomeCargo = (id: string) => listaCargos.find((c) => c.id === id);
+  const origem = await origemDoSite();
+
   const linhas = (membros ?? [])
-    .map((m) => ({
-      ...m,
-      pessoa: pessoas?.find((p) => p.id === m.pessoa_id),
-      cargo: cargos?.find((c) => c.id === m.cargo_id),
-    }))
-    .sort((a, b) => (a.pessoa?.nome ?? "").localeCompare(b.pessoa?.nome ?? "", "pt-BR"));
+    .map((m) => ({ ...m, pessoa: pessoas?.find((p) => p.id === m.pessoa_id), cargo: nomeCargo(m.cargo_id) }))
+    .sort((a, b) => Number(b.ativo) - Number(a.ativo) || (a.pessoa?.nome ?? "").localeCompare(b.pessoa?.nome ?? "", "pt-BR"));
 
   return (
     <>
-      <header>
-        <p className="mb-1 text-[13px] text-muted-foreground">{ativo.agencia.nome}</p>
-        <h1 className="text-[26px] font-bold tracking-tight">Membros</h1>
-        <p className="mt-1 text-muted-foreground">Equipe e contatos de cliente com acesso a esta agência.</p>
-      </header>
+      {podeGerir && (
+        <section aria-labelledby="t-convidar" className="rounded-xl border bg-card p-5">
+          <h2 id="t-convidar" className="mb-1 text-base font-semibold">Convidar pessoa</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            O convite gera um link para você enviar (WhatsApp, e-mail). Quando o envio automático por e-mail estiver
+            configurado, ele também chega na caixa de entrada.
+          </p>
+          <ConviteForm cargos={listaCargos} clientes={clientes ?? []} souDono={souDono} />
+        </section>
+      )}
 
-      <section aria-label="Lista de membros" className="overflow-hidden rounded-xl border bg-card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/50 text-xs text-muted-foreground uppercase">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">Pessoa</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Cargo</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Tipo</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Situação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {linhas.map((l) => (
-                <tr key={l.id} className="border-b last:border-0">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700">
-                        {iniciais(l.pessoa?.nome ?? "")}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="font-medium">{l.pessoa?.nome}</div>
-                        <div className="truncate text-xs text-muted-foreground">{l.pessoa?.email}</div>
-                      </div>
+      {podeGerir && (convites?.length ?? 0) > 0 && (
+        <section aria-labelledby="t-pendentes" className="overflow-hidden rounded-xl border bg-card">
+          <h2 id="t-pendentes" className="border-b px-5 py-3.5 text-base font-semibold">
+            Convites pendentes
+          </h2>
+          <ul>
+            {convites!.map((cv) => {
+              const expirado = expirou(cv.expira_em);
+              return (
+                <li key={cv.id} className="flex flex-wrap items-center gap-3 border-b px-5 py-3 last:border-0">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">{cv.email}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {nomeCargo(cv.cargo_id)?.nome} ·{" "}
+                      {expirado ? (
+                        <span className="text-destructive">expirado</span>
+                      ) : (
+                        `vale até ${new Date(cv.expira_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`
+                      )}
                     </div>
-                  </td>
-                  <td className="px-4 py-3">{l.cargo?.nome}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{l.cargo?.tipo === "cliente" ? "Cliente" : "Equipe"}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-xs font-medium ${l.ativo ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"}`}
-                    >
-                      {l.ativo ? "Ativo" : "Desativado"}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                  {!expirado && <CopiarLink link={`${origem}/convite/${cv.id}`} compacto />}
+                  <FormAcao acao={cancelarConvite} className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="id" value={cv.id} />
+                    <BotaoEnviar variante="ghost">Cancelar</BotaoEnviar>
+                  </FormAcao>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="t-membros" className="overflow-hidden rounded-xl border bg-card">
+        <h2 id="t-membros" className="border-b px-5 py-3.5 text-base font-semibold">
+          Membros ({linhas.filter((l) => l.ativo).length} ativos)
+        </h2>
+        <ul>
+          {linhas.map((l) => {
+            const ehVoce = l.pessoa_id === pessoa.id;
+            const ehDono = l.cargo?.chave === "dono";
+            const editavel = podeGerir && !ehVoce && (!ehDono || souDono);
+            return (
+              <li key={l.id} className={`flex flex-wrap items-center gap-3 border-b px-5 py-3 last:border-0 ${l.ativo ? "" : "opacity-60"}`}>
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700">
+                  {iniciais(l.pessoa?.nome ?? "")}
+                </div>
+                <div className="min-w-0 flex-1 basis-48">
+                  <div className="font-medium">
+                    {l.pessoa?.nome} {ehVoce && <span className="text-xs font-normal text-muted-foreground">(você)</span>}
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground">{l.pessoa?.email}</div>
+                </div>
+
+                {editavel && l.ativo ? (
+                  <FormAcao acao={mudarCargoMembro} className="flex shrink-0 flex-wrap items-center gap-2">
+                    <input type="hidden" name="membro_id" value={l.id} />
+                    <label className="sr-only" htmlFor={`cargo-${l.id}`}>Cargo de {l.pessoa?.nome}</label>
+                    <select id={`cargo-${l.id}`} name="cargo_id" defaultValue={l.cargo_id} className={cn(seletor, "h-9 w-48")}>
+                      {listaCargos
+                        .filter((c) => c.tipo === l.cargo?.tipo && (c.chave !== "dono" || souDono))
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>{c.nome}</option>
+                        ))}
+                    </select>
+                    <BotaoEnviar variante="outline">Salvar</BotaoEnviar>
+                  </FormAcao>
+                ) : (
+                  <span className="text-sm text-secondary-foreground">{l.cargo?.nome}</span>
+                )}
+
+                {!l.ativo && <span className="rounded-md bg-muted px-2 py-0.5 text-xs">Desativado</span>}
+                {editavel && (
+                  <FormAcao acao={alternarMembro} className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="membro_id" value={l.id} />
+                    <input type="hidden" name="ativo" value={String(!l.ativo)} />
+                    <BotaoEnviar variante="ghost">{l.ativo ? "Desativar" : "Reativar"}</BotaoEnviar>
+                  </FormAcao>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </section>
-      <p className="text-xs text-muted-foreground">Convites e edição de cargos chegam na fase 1.</p>
     </>
   );
 }

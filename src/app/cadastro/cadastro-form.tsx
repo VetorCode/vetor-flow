@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Mensagem } from "@/components/auth-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +11,13 @@ import { criarConta, type EstadoLogin } from "../login/actions";
 
 export function CadastroForm() {
   const [estado, acao, enviando] = useActionState<EstadoLogin, FormData>(criarConta, {});
+  const proximo = useSearchParams().get("proximo") ?? "/";
 
   if (estado.aviso) return <Mensagem tipo="aviso">{estado.aviso}</Mensagem>;
 
   return (
     <form action={acao} className="flex flex-col gap-4" noValidate>
+      <input type="hidden" name="proximo" value={proximo} />
       <div className="flex flex-col gap-2">
         <Label htmlFor="nome">Seu nome</Label>
         <Input id="nome" name="nome" autoComplete="name" required defaultValue={estado.nome} />
