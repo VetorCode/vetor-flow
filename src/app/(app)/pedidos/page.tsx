@@ -6,7 +6,7 @@ import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { temPermissao } from "@/lib/permissoes";
 import { seletor } from "@/lib/estilos";
-import { COR_ESTADO_PEDIDO, ESTADO_PEDIDO, PRIORIDADE, type EstadoPedido, type Prioridade } from "@/lib/pedidos";
+import { COR_ESTADO_PEDIDO, ESTADO_PEDIDO, PRIORIDADE, hojeIso, type EstadoPedido, type Prioridade } from "@/lib/pedidos";
 import { dataBr } from "@/lib/contratos";
 import { areaDaEtapa } from "@/lib/etapas";
 import { cn } from "@/lib/utils";
@@ -63,7 +63,7 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
   const { data: andamentoBd } = pecas?.length
     ? await supabase
         .from("tarefas")
-        .select("peca_id, tipo, entrega, cargo_id, pessoa_id")
+        .select("peca_id, tipo, entrega, cargo_id, pessoa_id, prazo")
         .in("peca_id", pecas.map((x) => x.id))
         .eq("status", "em_andamento")
     : { data: [] };
@@ -71,6 +71,36 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
     carregarMembrosEquipe(ativo.agencia.id),
     supabase.from("cargos").select("id, nome").eq("agencia_id", ativo.agencia.id),
   ]);
+  const hoje = hojeIso();
+  const TAG = "rounded px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase";
+  /** Tags de situação do pedido: área da etapa atual, atraso, cliente, ajuste, prioridade. */
+  const tagsDe = (p: Linha): { texto: string; classe: string }[] => {
+    const tags: { texto: string; classe: string }[] = [];
+    const doPedido = (pecas ?? []).filter((x) => x.pedido_id === p.id);
+    const ids = new Set(doPedido.map((x) => x.id));
+    const agora = (andamentoBd ?? []).filter((t) => ids.has(t.peca_id as string));
+    const areas = [
+      ...new Set(
+        agora.map((t) =>
+          areaDaEtapa(
+            t.tipo as "trabalho" | "aprovacao_interna" | "aprovacao_cliente",
+            t.entrega as string,
+            cargos?.find((c) => c.id === t.cargo_id)?.nome as string | undefined,
+          ),
+        ),
+      ),
+    ];
+    for (const a of areas.slice(0, 3)) tags.push({ texto: a, classe: "bg-slate-800 text-white" });
+    if (areas.length > 3) tags.push({ texto: `+${areas.length - 3}`, classe: "bg-slate-200 text-slate-700" });
+    if (p.estado === "em_producao") {
+      if (doPedido.some((x) => x.status === "aprovacao_cliente")) tags.push({ texto: "Aguardando cliente", classe: "bg-amber-100 text-amber-800" });
+      if (doPedido.some((x) => x.status === "em_ajuste")) tags.push({ texto: "Em ajuste", classe: "bg-orange-100 text-orange-700" });
+      if (agora.some((t) => t.prazo && (t.prazo as string) < hoje)) tags.push({ texto: "Atrasado", classe: "bg-red-100 text-red-700" });
+      else if (p.prazo_prometido && p.prazo_prometido < hoje) tags.push({ texto: "Prazo vencido", classe: "bg-red-100 text-red-700" });
+    }
+    if (p.prioridade === "urgente" || p.prioridade === "alta") tags.push({ texto: PRIORIDADE[p.prioridade], classe: "bg-red-50 text-red-700" });
+    return tags;
+  };
   const ondeEsta = (p: Linha): string[] => {
     if (p.estado === "triagem") {
       const quem = membros.find((m) => m.pessoa_id === p.triagem_responsavel_id)?.nome;
@@ -172,11 +202,16 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
                       </div>
                     )}
                   </div>
-                  {(p.prioridade === "alta" || p.prioridade === "urgente") && (
-                    <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">{PRIORIDADE[p.prioridade]}</span>
-                  )}
+                  
                   <span className="text-xs text-muted-foreground">{validas ? `${feitas}/${validas} peças` : "sem peças"}</span>
-                  <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", COR_ESTADO_PEDIDO[p.estado])}>{ESTADO_PEDIDO[p.estado]}</span>
+                  <span className="flex flex-wrap items-center justify-end gap-1.5">
+                    {tagsDe(p).map((t) => (
+                      <span key={t.texto} className={cn(TAG, t.classe)}>
+                        {t.texto}
+                      </span>
+                    ))}
+                    <span className={cn(TAG, COR_ESTADO_PEDIDO[p.estado])}>{ESTADO_PEDIDO[p.estado]}</span>
+                  </span>
                   <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
                 </Link>
               </li>
