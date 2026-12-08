@@ -258,3 +258,31 @@ describe("o que as telas gravam (com retorno, como o app pede)", () => {
     ).rejects.toThrow(/row-level security/);
   });
 });
+
+describe("meus_convites (quem entra sem agência)", () => {
+  it("lista só os convites válidos do próprio e-mail", async () => {
+    await isolado(async () => {
+      const { semVinculo, donoB } = c.pessoas;
+      await db.query("insert into convites (agencia_id, email, cargo_id) values ($1, $2, $3)", [c.agA, semVinculo.email, c.cargosA.gestor]);
+      await db.query("insert into convites (agencia_id, email, cargo_id, expira_em) values ($1, $2, $3, now() - interval '1 day')", [
+        c.agB,
+        semVinculo.email,
+        c.cargosB.designer,
+      ]);
+      const meus = await como(semVinculo, null, (q) => q<{ agencia: string; cargo: string }>("select agencia, cargo from meus_convites()"));
+      expect(meus).toEqual([{ agencia: "Vetor Digital", cargo: "Gestor" }]);
+      expect(await contar(donoB, c.agB, "select 1 from meus_convites()")).toBe(0);
+    });
+  });
+
+  it("não lista convite de agência onde a pessoa já está", async () => {
+    await isolado(async () => {
+      await db.query("insert into convites (agencia_id, email, cargo_id) values ($1, $2, $3)", [c.agA, c.pessoas.designerA.email, c.cargosA.redator]);
+      expect(await contar(c.pessoas.designerA, c.agA, "select 1 from meus_convites()")).toBe(0);
+    });
+  });
+
+  it("visitante sem login não chama", async () => {
+    await expect(como(null, null, (q) => q("select * from meus_convites()"))).rejects.toThrow(/permission denied/);
+  });
+});
