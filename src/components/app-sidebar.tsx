@@ -46,12 +46,13 @@ export function AppSidebar({ sessao }: { sessao: Sessao }) {
   const gerencia = temPermissao(ativo?.cargo.permissoes, "membros.gerenciar") ||
     temPermissao(ativo?.cargo.permissoes, "configuracoes.editar");
 
+  const podeCriarPedido = temPermissao(ativo?.cargo.permissoes, "pedidos.criar");
   const verContratos = temPermissao(ativo?.cargo.permissoes, "contratos.ver");
 
   const trabalho: Item[] = [
     { rotulo: "Minha semana", href: "/", icone: <CheckSquare className="size-4" /> },
     { rotulo: "Painel", icone: <LayoutGrid className="size-4" /> },
-    { rotulo: "Pedidos", icone: <ListChecks className="size-4" /> },
+    { rotulo: "Pedidos", href: "/pedidos", icone: <ListChecks className="size-4" /> },
     { rotulo: "Calendário", icone: <CalendarDays className="size-4" /> },
   ];
   const gestao: Item[] = [
@@ -68,15 +69,14 @@ export function AppSidebar({ sessao }: { sessao: Sessao }) {
         <Marca />
       </div>
 
-      {equipe && (
-        <span
-          aria-disabled="true"
-          title="Chega na fase 1"
-          className="flex h-10 items-center justify-center gap-2 rounded-md bg-primary/60 font-semibold text-primary-foreground"
+      {equipe && podeCriarPedido && (
+        <Link
+          href="/pedidos/novo"
+          className="flex h-10 items-center justify-center gap-2 rounded-md bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
         >
           <Plus className="size-4" />
           Novo pedido
-        </span>
+        </Link>
       )}
 
       {equipe && (

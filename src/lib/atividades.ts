@@ -49,6 +49,17 @@ const NOMES_CAMPO: Record<string, string> = {
   alerta_percentual: "alerta",
   regra_excedente: "regra de excedente",
   valor_unitario: "valor unitário",
+  prioridade: "prioridade",
+  complexidade: "complexidade",
+  mes_referencia: "mês de referência",
+  prazo_prometido: "prazo prometido",
+  estado: "estado",
+  contrato_id: "contrato",
+  plataforma: "plataforma",
+  data_publicacao: "data de publicação",
+  pessoa_id: "responsável",
+  prazo: "prazo",
+  excedente: "excedente",
 };
 
 const IGNORAR = new Set(["atualizado_em", "criado_em", "criado_por", "id", "agencia_id", "cliente_id"]);
@@ -70,6 +81,9 @@ const OBJETO: Record<string, (d: Record<string, unknown>) => string> = {
   contratos: (d) => `o contrato ${d.titulo ?? ""}`.trim(),
   contrato_itens: () => "um item da franquia",
   consumos: (d) => `uma autorização de excedente (${d.quantidade ?? 1})`,
+  pedidos: (d) => `o pedido #${d.numero ?? ""} ${d.titulo ?? ""}`.trim(),
+  pecas: (d) => `a peça ${d.titulo ?? ""}`.trim(),
+  tarefas: (d) => `a tarefa ${d.titulo ?? ""}`.trim(),
   convites: (d) => `o convite para ${d.email ?? ""}`.trim(),
 };
 

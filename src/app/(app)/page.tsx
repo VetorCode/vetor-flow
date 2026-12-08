@@ -4,6 +4,11 @@ import Link from "next/link";
 import { KeyRound } from "lucide-react";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { BotaoEnviar, FormAcao } from "@/components/form-acao";
+import { dataBr } from "@/lib/contratos";
+import { hojeIso, situacaoDoPrazo } from "@/lib/pedidos";
+import { cn } from "@/lib/utils";
+import { concluirTarefa } from "@/app/(app)/pedidos/actions";
 
 async function AvisoSenha() {
   const supabase = await criarClienteServidor();
@@ -25,17 +30,137 @@ async function AvisoSenha() {
 
 export const metadata: Metadata = { title: "Minha semana" };
 
-const RESUMO = [
-  { rotulo: "Atrasadas", cor: "text-destructive" },
-  { rotulo: "Para hoje", cor: "" },
-  { rotulo: "Esperando o cliente", cor: "text-warning" },
-  { rotulo: "Menções novas", cor: "" },
-];
-
 function saudacao(hora: number) {
   if (hora < 12) return "Bom dia";
   if (hora < 18) return "Boa tarde";
   return "Boa noite";
+}
+
+type TarefaMinha = { id: string; peca_id: string; titulo: string; tipo: string; prazo: string | null };
+
+/** Resumo e lista de tarefas em andamento que são minhas (atribuídas a mim ou do meu cargo, sem dono). */
+async function MinhasTarefas() {
+  const { pessoa, ativo } = await obterSessao();
+  if (!ativo) return null;
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase
+    .from("tarefas")
+    .select("id, peca_id, titulo, tipo, prazo, pessoa_id, cargo_id")
+    .eq("agencia_id", ativo.agencia.id)
+    .eq("status", "em_andamento")
+    .neq("tipo", "aprovacao_cliente")
+    .or(`pessoa_id.eq.${pessoa.id},and(pessoa_id.is.null,cargo_id.eq.${ativo.cargo.id})`)
+    .order("prazo", { nullsFirst: false })
+    .limit(100);
+  const tarefas = (data ?? []) as TarefaMinha[];
+
+  const { data: pecas } = tarefas.length
+    ? await supabase.from("pecas").select("id, titulo, pedido_id").in("id", tarefas.map((t) => t.peca_id))
+    : { data: [] };
+  const { data: pedidos } = pecas?.length
+    ? await supabase.from("pedidos").select("id, numero, titulo, cliente_id").in("id", pecas.map((p) => p.pedido_id))
+    : { data: [] };
+  const { data: clientes } = pedidos?.length
+    ? await supabase.from("clientes").select("id, nome").in("id", pedidos.map((p) => p.cliente_id))
+    : { data: [] };
+  const { count: esperando } = await supabase
+    .from("pecas")
+    .select("id", { count: "exact", head: true })
+    .eq("agencia_id", ativo.agencia.id)
+    .eq("status", "aprovacao_cliente");
+
+  const hoje = hojeIso();
+  const comContexto = tarefas.map((t) => {
+    const peca = pecas?.find((p) => p.id === t.peca_id);
+    const pedido = pedidos?.find((p) => p.id === peca?.pedido_id);
+    return {
+      ...t,
+      situacao: situacaoDoPrazo(t.prazo, hoje),
+      peca: peca?.titulo as string | undefined,
+      pedidoId: pedido?.id as string | undefined,
+      pedido: pedido ? `#${pedido.numero} ${pedido.titulo}` : "",
+      cliente: clientes?.find((c) => c.id === pedido?.cliente_id)?.nome as string | undefined,
+    };
+  });
+  const atrasadas = comContexto.filter((t) => t.situacao === "atrasada");
+  const paraHoje = comContexto.filter((t) => t.situacao === "hoje");
+  const proximas = comContexto.filter((t) => t.situacao === "proxima" || t.situacao === "sem_prazo");
+
+  const resumo = [
+    { rotulo: "Atrasadas", valor: atrasadas.length, cor: atrasadas.length ? "text-destructive" : "" },
+    { rotulo: "Para hoje", valor: paraHoje.length, cor: "" },
+    { rotulo: "Esperando o cliente", valor: esperando ?? 0, cor: esperando ? "text-warning" : "" },
+    { rotulo: "Menções novas", valor: 0, cor: "" },
+  ];
+  const grupos = [
+    { titulo: "Atrasadas", itens: atrasadas },
+    { titulo: "Para hoje", itens: paraHoje },
+    { titulo: "Próximas", itens: proximas },
+  ].filter((g) => g.itens.length);
+
+  return (
+    <>
+      <section aria-label="Resumo" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {resumo.map((r) => (
+          <div key={r.rotulo} className="rounded-xl border bg-card p-4">
+            <div className="text-[13px] text-muted-foreground">{r.rotulo}</div>
+            <div className={`mt-1.5 text-[28px] font-bold ${r.cor}`}>{r.valor}</div>
+          </div>
+        ))}
+      </section>
+
+      <section aria-labelledby="t-tarefas" className="overflow-hidden rounded-xl border bg-card">
+        <h2 id="t-tarefas" className="border-b px-5 py-3.5 text-base font-semibold">
+          Minhas tarefas
+        </h2>
+        {!grupos.length && (
+          <p className="px-5 py-6 text-sm text-muted-foreground">
+            Nada para você agora. As tarefas aparecem aqui quando chega a sua vez em uma peça.
+          </p>
+        )}
+        {grupos.map((g) => (
+          <div key={g.titulo}>
+            <h3 className="bg-muted/40 px-5 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              {g.titulo} ({g.itens.length})
+            </h3>
+            <ul>
+              {g.itens.map((t) => (
+                <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b px-5 py-3 last:border-0">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <div className="font-medium">
+                      {t.titulo} <span className="font-normal text-muted-foreground">· {t.peca}</span>
+                    </div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {t.pedidoId ? (
+                        <Link href={`/pedidos/${t.pedidoId}`} className="hover:underline">
+                          {t.pedido}
+                        </Link>
+                      ) : (
+                        t.pedido
+                      )}
+                      {t.cliente && ` · ${t.cliente}`}
+                    </div>
+                  </div>
+                  <span className={cn("text-xs", t.situacao === "atrasada" ? "font-semibold text-destructive" : t.situacao === "hoje" ? "font-semibold text-amber-800" : "text-muted-foreground")}>
+                    {t.prazo ? dataBr(t.prazo) : "sem prazo"}
+                  </span>
+                  {t.pedidoId && (
+                    <FormAcao acao={concluirTarefa}>
+                      <input type="hidden" name="pedido_id" value={t.pedidoId} />
+                      <input type="hidden" name="id" value={t.id} />
+                      <BotaoEnviar variante="outline" className="h-8">
+                        Concluir
+                      </BotaoEnviar>
+                    </FormAcao>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+    </>
+  );
 }
 
 export default async function MinhaSemana() {
@@ -75,24 +200,8 @@ export default async function MinhaSemana() {
         </h1>
       </header>
 
-      <section aria-label="Resumo" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {RESUMO.map((r) => (
-          <div key={r.rotulo} className="rounded-xl border bg-card p-4">
-            <div className="text-[13px] text-muted-foreground">{r.rotulo}</div>
-            <div className={`mt-1.5 text-[28px] font-bold ${r.cor}`}>0</div>
-          </div>
-        ))}
-      </section>
-
+      <MinhasTarefas />
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-        <Card className="lg:flex-[2]">
-          <CardHeader>
-            <CardTitle>Minhas tarefas</CardTitle>
-            <CardDescription>
-              Nada por aqui ainda. As tarefas aparecem quando os primeiros pedidos forem criados (fase 1).
-            </CardDescription>
-          </CardHeader>
-        </Card>
         <Card className="lg:flex-1">
           <CardHeader>
             <CardTitle>Seu acesso</CardTitle>
