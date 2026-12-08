@@ -45,7 +45,7 @@ export default async function FormatoPage({ params }: PageProps<"/configuracoes/
   const [{ data: tarefas }, { data: cargos }, { data: servicos }] = await Promise.all([
     supabase
       .from("formato_tarefas")
-      .select("id, ordem, titulo, tipo, cargo_id, dias, pos_publicacao")
+      .select("id, ordem, titulo, tipo, entrega, cargo_id, dias, pos_publicacao")
       .eq("formato_id", id)
       .is("excluido_em", null)
       .order("ordem")

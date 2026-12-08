@@ -177,6 +177,36 @@ export async function devolverTarefa(_: EstadoAcao, form: FormData): Promise<Est
 }
 
 // ---------------------------------------------------------------------------
+// Briefing e conteúdo da peça
+// ---------------------------------------------------------------------------
+
+const CAMPOS_DO_BRIEFING = ["objetivo", "publico", "mensagem_principal", "chamada_acao", "referencias", "observacoes"] as const;
+
+/** Salva o briefing (seção "briefing") ou o conteúdo escrito (seção "conteudo") da peça. */
+export async function salvarBriefing(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const peca = uuid.safeParse(form.get("peca_id"));
+  const secao = z.enum(["briefing", "conteudo"]).safeParse(form.get("secao"));
+  if (!pedido.success || !peca.success || !secao.success) return { erro: "Dados inválidos." };
+  const campos: Record<string, string> = {};
+  if (secao.data === "conteudo") {
+    const conteudo = String(form.get("conteudo") ?? "").trim();
+    if (conteudo.length > 20_000) return { erro: "Conteúdo longo demais (até 20.000 letras)." };
+    campos.conteudo = conteudo;
+  } else {
+    for (const chave of CAMPOS_DO_BRIEFING) {
+      const valor = String(form.get(chave) ?? "").trim();
+      if (valor.length > 3000) return { erro: "Cada campo do briefing aceita até 3.000 letras." };
+      campos[chave] = valor;
+    }
+  }
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("salvar_briefing", { p_peca: peca.data, p_campos: campos });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(pedido.data, secao.data === "conteudo" ? "Conteúdo salvo." : "Briefing salvo.");
+}
+
+// ---------------------------------------------------------------------------
 // Versões da peça
 // ---------------------------------------------------------------------------
 

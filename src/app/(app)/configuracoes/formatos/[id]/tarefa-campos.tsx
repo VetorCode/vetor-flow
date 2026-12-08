@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { seletor } from "@/lib/estilos";
 import { cn } from "@/lib/utils";
 import { ROTULOS_TIPO_TAREFA, type TipoTarefa } from "@/lib/formatos";
+import { ROTULO_ENTREGA, type Entrega } from "@/lib/entregas";
 
 type Cargo = { id: string; nome: string };
 
@@ -19,10 +20,11 @@ export function TarefaCampos({
 }: {
   prefixo: string;
   cargos: Cargo[];
-  inicial?: { titulo: string; tipo: TipoTarefa; cargo_id: string | null; dias: number; pos_publicacao: boolean };
+  inicial?: { titulo: string; tipo: TipoTarefa; entrega?: Entrega; cargo_id: string | null; dias: number; pos_publicacao: boolean };
 }) {
   const [tipo, setTipo] = useState<TipoTarefa>(inicial?.tipo ?? "trabalho");
   const cliente = tipo === "aprovacao_cliente";
+  const trabalho = tipo === "trabalho";
 
   return (
     <>
@@ -37,6 +39,20 @@ export function TarefaCampos({
             <option key={v} value={v}>{r}</option>
           ))}
         </select>
+      </div>
+      <div className="flex w-44 flex-col gap-1">
+        <label htmlFor={`${prefixo}-entrega`} className="text-xs text-muted-foreground">O que entrega</label>
+        {trabalho ? (
+          <select id={`${prefixo}-entrega`} name="entrega" defaultValue={inicial?.entrega ?? "nenhuma"} className={cn(seletor, "h-9")}>
+            {Object.entries(ROTULO_ENTREGA).map(([v, r]) => (
+              <option key={v} value={v}>{r}</option>
+            ))}
+          </select>
+        ) : (
+          <span id={`${prefixo}-entrega`} className="flex h-9 items-center rounded-md border border-dashed px-3 text-sm text-muted-foreground">
+            Só trabalho entrega
+          </span>
+        )}
       </div>
       <div className="flex w-36 flex-col gap-1">
         <label htmlFor={`${prefixo}-cargo`} className="text-xs text-muted-foreground">Quem faz</label>

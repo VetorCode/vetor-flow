@@ -267,10 +267,13 @@ export async function salvarTarefa(_: EstadoAcao, form: FormData): Promise<Estad
   const cargo = clienteAprova ? null : uuid.safeParse(form.get("cargo_id"));
   if (cargo && !cargo.success) return { erro: "Escolha o cargo que faz esta tarefa." };
   const pos = !clienteAprova && form.get("pos_publicacao") === "on";
+  const entrega = z.enum(["nenhuma", "briefing", "conteudo", "arquivo"]).safeParse(form.get("entrega") || "nenhuma");
+  if (!entrega.success) return { erro: "Escolha o que a tarefa entrega." };
 
   const valores = {
     titulo: titulo.data,
     tipo: tipo.data,
+    entrega: tipo.data === "trabalho" ? entrega.data : "nenhuma",
     cargo_id: cargo?.data ?? null,
     dias: dias.data,
     pos_publicacao: pos,

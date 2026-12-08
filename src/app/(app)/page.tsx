@@ -9,7 +9,6 @@ import { dataBr } from "@/lib/contratos";
 import { hojeIso, situacaoDoPrazo } from "@/lib/pedidos";
 import { cn } from "@/lib/utils";
 import { concluirTarefa } from "@/app/(app)/pedidos/actions";
-import { Devolver } from "@/app/(app)/pedidos/devolver";
 import { InicioPortal } from "@/app/(app)/portal/inicio";
 
 async function AvisoSenha() {
@@ -38,7 +37,9 @@ function saudacao(hora: number) {
   return "Boa noite";
 }
 
-type TarefaMinha = { id: string; peca_id: string; titulo: string; tipo: string; prazo: string | null; motivo_devolucao: string | null };
+const TEXTO_ABRIR: Record<string, string> = { briefing: "Preencher briefing", conteudo: "Escrever conteúdo", arquivo: "Enviar arquivo" };
+
+type TarefaMinha = { id: string; peca_id: string; titulo: string; tipo: string; entrega: string; prazo: string | null; motivo_devolucao: string | null };
 
 /** Resumo e lista de tarefas em andamento que são minhas (atribuídas a mim ou do meu cargo, sem dono). */
 async function MinhasTarefas() {
@@ -47,7 +48,7 @@ async function MinhasTarefas() {
   const supabase = await criarClienteServidor();
   const { data } = await supabase
     .from("tarefas")
-    .select("id, peca_id, titulo, tipo, prazo, pessoa_id, cargo_id, motivo_devolucao")
+    .select("id, peca_id, titulo, tipo, entrega, prazo, pessoa_id, cargo_id, motivo_devolucao")
     .eq("agencia_id", ativo.agencia.id)
     .eq("status", "em_andamento")
     .neq("tipo", "aprovacao_cliente")
@@ -153,14 +154,23 @@ async function MinhasTarefas() {
                   </span>
                   {t.pedidoId && (
                     <div className="flex items-center gap-1.5">
-                      <FormAcao acao={concluirTarefa}>
-                        <input type="hidden" name="pedido_id" value={t.pedidoId} />
-                        <input type="hidden" name="id" value={t.id} />
-                        <BotaoEnviar variante="outline" className="h-8">
-                          {t.tipo === "aprovacao_interna" ? "Aprovar" : "Concluir"}
-                        </BotaoEnviar>
-                      </FormAcao>
-                      {t.tipo === "aprovacao_interna" && <Devolver pedidoId={t.pedidoId} tarefaId={t.id} peca={t.peca ?? "peça"} />}
+                      {/* etapa com entrega (briefing, conteúdo, arquivo) ou aprovação: abre a peça, não conclui com um clique */}
+                      {t.entrega !== "nenhuma" || t.tipo === "aprovacao_interna" ? (
+                        <Link
+                          href={`/pedidos/${t.pedidoId}#peca-${t.peca_id}`}
+                          className="inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-muted"
+                        >
+                          {TEXTO_ABRIR[t.entrega] ?? (t.tipo === "aprovacao_interna" ? "Revisar" : "Abrir")}
+                        </Link>
+                      ) : (
+                        <FormAcao acao={concluirTarefa}>
+                          <input type="hidden" name="pedido_id" value={t.pedidoId} />
+                          <input type="hidden" name="id" value={t.id} />
+                          <BotaoEnviar variante="outline" className="h-8">
+                            Concluir
+                          </BotaoEnviar>
+                        </FormAcao>
+                      )}
                     </div>
                   )}
                 </li>

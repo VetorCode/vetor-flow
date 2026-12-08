@@ -55,6 +55,7 @@ export function BotaoEnviar({
   variante = "default",
   tamanho = "sm",
   className,
+  disabled,
   ...props
 }: {
   children: React.ReactNode;
@@ -64,7 +65,7 @@ export function BotaoEnviar({
 } & Omit<React.ComponentProps<"button">, "type">) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" variant={variante} size={tamanho} disabled={pending || props.disabled} className={cn(className)} {...props}>
+    <Button type="submit" variant={variante} size={tamanho} className={cn(className)} {...props} disabled={pending || disabled}>
       {pending ? "Salvando…" : children}
     </Button>
   );

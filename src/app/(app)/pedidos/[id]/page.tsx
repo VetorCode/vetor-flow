@@ -26,6 +26,7 @@ import {
   type StatusTarefa,
 } from "@/lib/pedidos";
 import { COR_ESTADO_VERSAO, ESTADO_VERSAO, tamanhoLegivel, textoRodadas, type EstadoVersao } from "@/lib/versoes";
+import { faltaEntregar, type BriefingPeca, type Entrega } from "@/lib/entregas";
 import { cn } from "@/lib/utils";
 import { atribuirTarefa, cancelarPeca, cancelarPedido, concluirTarefa, descartarVersao, salvarPedido } from "../actions";
 import { DecidirVersao } from "../decidir-versao";
@@ -33,6 +34,7 @@ import { EnviarVersao } from "../enviar-versao";
 import { Devolver } from "../devolver";
 import { CamposPedido, type PedidoForm } from "../campos";
 import { Triagem } from "./triagem";
+import { BriefingDaPeca } from "./briefing-peca";
 import { carregarMembrosEquipe } from "../../clientes/dados";
 
 export const metadata: Metadata = { title: "Pedido" };
@@ -66,6 +68,7 @@ type Versao = {
   comentario_decisao: string | null;
   decidida_pela_equipe: boolean;
   criado_em: string;
+  tarefa_id: string | null;
 };
 type Tarefa = {
   id: string;
@@ -73,6 +76,7 @@ type Tarefa = {
   ordem: number;
   titulo: string;
   tipo: keyof typeof TIPO_TAREFA;
+  entrega: Entrega;
   cargo_id: string | null;
   pessoa_id: string | null;
   prazo: string | null;
@@ -115,7 +119,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
   const { data: tarefasBd } = pecas.length
     ? await supabase
         .from("tarefas")
-        .select("id, peca_id, ordem, titulo, tipo, cargo_id, pessoa_id, prazo, status, motivo_devolucao, devolucoes")
+        .select("id, peca_id, ordem, titulo, tipo, entrega, cargo_id, pessoa_id, prazo, status, motivo_devolucao, devolucoes")
         .in("peca_id", pecas.map((p) => p.id))
         .order("ordem")
     : { data: [] };
@@ -123,12 +127,20 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
   const { data: versoesBd } = pecas.length
     ? await supabase
         .from("versoes")
-        .select("id, peca_id, numero, nome, tamanho, observacao, estado, comentario_decisao, decidida_pela_equipe, criado_em")
+        .select("id, peca_id, tarefa_id, numero, nome, tamanho, observacao, estado, comentario_decisao, decidida_pela_equipe, criado_em")
         .in("peca_id", pecas.map((p) => p.id))
         .is("excluido_em", null)
         .order("numero", { ascending: false })
     : { data: [] };
   const versoes = (versoesBd ?? []) as Versao[];
+  const { data: briefingsBd } = pecas.length
+    ? await supabase
+        .from("peca_briefings")
+        .select("peca_id, objetivo, publico, mensagem_principal, chamada_acao, referencias, observacoes, conteudo")
+        .in("peca_id", pecas.map((p) => p.id))
+        .is("excluido_em", null)
+    : { data: [] };
+  const briefingDe = new Map((briefingsBd ?? []).map((b) => [b.peca_id as string, b as BriefingPeca]));
 
   // contratos ativos e serviços/formatos, só para a triagem
   let contratos: { id: string; titulo: string }[] = [];
@@ -172,6 +184,9 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
   const nomeDe = (pessoaId: string) => membrosEquipe.find((m) => m.pessoa_id === pessoaId)?.nome;
 
   const hoje = hojeIso();
+  // a etapa só conclui quando entrega o que promete (o banco confere de novo)
+  const faltaDaTarefa = (t: Tarefa) =>
+    faltaEntregar(t.entrega, briefingDe.get(t.peca_id) ?? null, versoes.some((v) => v.tarefa_id === t.id && v.estado === "interna"));
   const fase = faseDoCliente(pedido.estado, pecas.map((p) => p.status));
   const aberto = pedido.estado === "triagem" || pedido.estado === "em_producao";
 
@@ -183,6 +198,13 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
     if (t.tipo === "aprovacao_cliente") return false;
     return t.pessoa_id ? t.pessoa_id === pessoa.id : t.cargo_id === ativo.cargo.id;
   };
+
+  // quem escreve o briefing (atendimento ou gestão) e o conteúdo (cargo da etapa ou gestão)
+  const aberta = (p: Peca) => p.status !== "cancelada" && p.status !== "concluida" && pedido.estado === "em_producao";
+  const editaBriefing = (p: Peca) =>
+    aberta(p) && (gestao || podeTriar || tarefas.some((t) => t.peca_id === p.id && t.entrega === "briefing" && t.cargo_id === ativo.cargo.id));
+  const editaConteudo = (p: Peca) =>
+    aberta(p) && (gestao || tarefas.some((t) => t.peca_id === p.id && t.entrega === "conteudo" && t.cargo_id === ativo.cargo.id));
 
   return (
     <>
@@ -254,7 +276,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
         const rodadas = textoRodadas(peca.rodadas_ajuste_usadas, clienteFicha?.rodadas_ajuste ?? 2);
         const recebeVersao = peca.status !== "cancelada" && peca.status !== "concluida" && pedido.estado === "em_producao";
         return (
-          <section key={peca.id} aria-label={peca.titulo} className="overflow-hidden rounded-xl border bg-card">
+          <section key={peca.id} id={`peca-${peca.id}`} aria-label={peca.titulo} className="scroll-mt-4 overflow-hidden rounded-xl border bg-card">
             <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-5 py-3.5">
               <div className="min-w-0 flex-1">
                 <h2 className="font-semibold">{peca.titulo}</h2>
@@ -279,6 +301,20 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
                 </FormAcao>
               )}
             </header>
+            {(doItem.some((t) => t.entrega === "briefing" || t.entrega === "conteudo") || briefingDe.has(peca.id)) && (
+              <BriefingDaPeca
+                pedidoId={pedido.id}
+                pecaId={peca.id}
+                peca={peca.titulo}
+                briefing={briefingDe.get(peca.id) ?? null}
+                doPedido={{ objetivo: pedido.objetivo, briefing: pedido.briefing }}
+                podeEditarBriefing={editaBriefing(peca)}
+                podeEditarConteudo={editaConteudo(peca)}
+                briefingEmAndamento={doItem.some((t) => t.entrega === "briefing" && t.status === "em_andamento") && editaBriefing(peca)}
+                conteudoEmAndamento={doItem.some((t) => t.entrega === "conteudo" && t.status === "em_andamento") && editaConteudo(peca)}
+                mostrarConteudo={doItem.some((t) => t.entrega === "conteudo") || Boolean(briefingDe.get(peca.id)?.conteudo)}
+              />
+            )}
             <ol>
               {doItem.map((t) => {
                 const sit = t.status === "concluida" || t.status === "cancelada" ? "proxima" : situacaoDoPrazo(t.prazo, hoje);
@@ -296,6 +332,9 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
                         <p className="mt-1 rounded-md bg-orange-50 px-2 py-1 text-xs text-orange-800">
                           <strong>Devolvida:</strong> {t.motivo_devolucao}
                         </p>
+                      )}
+                      {podeConcluir(t) && faltaDaTarefa(t) && (
+                        <p className="mt-1 text-xs text-amber-800">Para concluir: {faltaDaTarefa(t)?.replace(/\.$/, "").toLowerCase()}.</p>
                       )}
                     </div>
                     {t.tipo !== "aprovacao_cliente" && t.status !== "concluida" && t.status !== "cancelada" && podeTriar ? (
@@ -340,7 +379,7 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
                         <FormAcao acao={concluirTarefa}>
                           <input type="hidden" name="pedido_id" value={pedido.id} />
                           <input type="hidden" name="id" value={t.id} />
-                          <BotaoEnviar variante="outline" className="h-8">
+                          <BotaoEnviar variante="outline" className="h-8" disabled={Boolean(faltaDaTarefa(t))} title={faltaDaTarefa(t) ?? undefined}>
                             <Check className="size-3.5" /> {t.tipo === "aprovacao_interna" ? "Aprovar" : "Concluir"}
                           </BotaoEnviar>
                         </FormAcao>
@@ -349,12 +388,20 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
                         <Devolver pedidoId={pedido.id} tarefaId={t.id} peca={peca.titulo} />
                       )}
                     </div>
+                    {t.entrega === "arquivo" && t.status === "em_andamento" && podeConcluir(t) && (
+                      <div className="basis-full rounded-lg border border-dashed bg-muted/30 px-3 py-2.5 pl-10">
+                        <p className="mb-2 text-xs text-muted-foreground">
+                          Envie aqui o arquivo da peça. Ele fica como versão interna e só vai para o cliente depois da aprovação interna.
+                        </p>
+                        <EnviarVersao pedidoId={pedido.id} pecaId={peca.id} peca={peca.titulo} />
+                      </div>
+                    )}
                   </li>
                 );
               })}
               {!doItem.length && <li className="px-5 py-4 text-sm text-muted-foreground">Este formato não tem tarefas cadastradas.</li>}
             </ol>
-            {(dasVersoes.length > 0 || recebeVersao) && (
+            {(dasVersoes.length > 0 || (recebeVersao && !doItem.some((t) => t.entrega === "arquivo" && t.status !== "cancelada"))) && (
               <div className="border-t bg-muted/30 px-5 py-3.5">
                 <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <h3 className="text-sm font-semibold">Versões</h3>
@@ -406,7 +453,9 @@ export default async function PedidoPage({ params }: PageProps<"/pedidos/[id]">)
                     ))}
                   </ul>
                 )}
-                {recebeVersao && <EnviarVersao pedidoId={pedido.id} pecaId={peca.id} peca={peca.titulo} />}
+                {recebeVersao && !doItem.some((t) => t.entrega === "arquivo" && t.status !== "cancelada") && (
+                  <EnviarVersao pedidoId={pedido.id} pecaId={peca.id} peca={peca.titulo} />
+                )}
               </div>
             )}
           </section>

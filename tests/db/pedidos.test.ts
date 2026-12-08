@@ -25,6 +25,8 @@ const COMP = "2026-12";
 beforeAll(async () => {
   await t.iniciar();
   c = await criarCenario(db);
+  // estes testes cuidam do andamento; o que cada etapa entrega é testado em entregas.test.ts
+  await db.query("update formato_tarefas set entrega = 'nenhuma'");
   const um = async <T>(sql: string, p: unknown[]) => (await db.query(sql, p)).rows[0] as T;
   const formato = async (nome: string) =>
     (await um<{ id: string }>("select id from formatos where agencia_id = $1 and nome = $2", [c.agA, nome])).id;
