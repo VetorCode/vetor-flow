@@ -18,6 +18,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
 async function Shell({ children }: { children: React.ReactNode }) {
   const sessao = await obterSessao();
+  if (!sessao.perfilCompleto) redirect("/conta/perfil?primeiro=1");
   if (!sessao.vinculos.length) redirect("/comecar");
 
   // avisos não lidos (só a equipe recebe); o RLS já limita aos da própria pessoa

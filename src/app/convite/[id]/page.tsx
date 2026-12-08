@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthCard, Mensagem } from "@/components/auth-card";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
@@ -31,8 +32,9 @@ export default function ConvitePage({ params }: PageProps<"/convite/[id]">) {
 
 async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { pessoa } = await obterSessao(); // sem login, o proxy já mandou para /login?proximo=/convite/...
+  const { pessoa, perfilCompleto } = await obterSessao(); // sem login, o proxy já mandou para /login?proximo=/convite/...
   const valido = /^[0-9a-f-]{36}$/i.test(id);
+  if (valido && !perfilCompleto) redirect(`/conta/perfil?primeiro=1&proximo=${encodeURIComponent(`/convite/${id}`)}`);
   const supabase = await criarClienteServidor();
   const { data } = valido ? await supabase.rpc("ver_convite", { p_convite: id }) : { data: null };
   const c = (data ?? { status: "nao_encontrado" }) as Convite;

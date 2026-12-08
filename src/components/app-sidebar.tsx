@@ -138,9 +138,19 @@ export function AppSidebar({ sessao, naoLidas = 0 }: { sessao: Sessao; naoLidas?
         )}
 
         <div className="flex items-center gap-2.5 px-1.5">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[13px] font-semibold text-blue-700">
-            {iniciais(pessoa.nome)}
-          </div>
+          <Link
+            href="/conta/perfil"
+            aria-label="Meu perfil"
+            title="Meu perfil"
+            className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-[13px] font-semibold text-blue-700"
+          >
+            {pessoa.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage
+              <img src={pessoa.avatarUrl} alt="" className="size-full object-cover" />
+            ) : (
+              iniciais(pessoa.nome)
+            )}
+          </Link>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[13px] font-semibold">{pessoa.nome}</div>
             <div className="truncate text-xs text-muted-foreground">

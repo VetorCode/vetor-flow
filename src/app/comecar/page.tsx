@@ -28,7 +28,8 @@ export default function ComecarPage() {
 }
 
 async function Conteudo() {
-  const { pessoa, vinculos } = await obterSessao();
+  const { pessoa, vinculos, perfilCompleto } = await obterSessao();
+  if (!perfilCompleto) redirect("/conta/perfil?primeiro=1&proximo=/comecar");
   if (vinculos.length) redirect("/");
 
   // Convidado? Vai direto para o convite (ou escolhe entre vários).

@@ -1,0 +1,79 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { cpfValido, soDigitos, telefoneValido } from "@/lib/perfil";
+import { criarClienteServidor } from "@/lib/supabase/server";
+import { caminhoSeguro } from "@/lib/texto";
+
+export type EstadoPerfil = { erro?: string; ok?: boolean };
+
+const nomeSchema = z
+  .string()
+  .trim()
+  .min(2, "Escreva seu nome.")
+  .max(120, "Nome longo demais.");
+
+export async function salvarPerfil(
+  _: EstadoPerfil,
+  form: FormData,
+): Promise<EstadoPerfil> {
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase.auth.getClaims();
+  const eu = data?.claims?.sub;
+  if (!eu) return { erro: "Sua sessão expirou. Entre de novo." };
+
+  const primeiro = form.get("primeiro") === "1";
+  const proximo = caminhoSeguro(form.get("proximo"));
+  const agora = new Date().toISOString();
+
+  // "Preencher depois": só registra que a pessoa já foi perguntada.
+  if (form.get("decisao") === "depois") {
+    const { error } = await supabase
+      .from("pessoas_dados")
+      .upsert({ pessoa_id: eu, perfil_completo_em: agora });
+    if (error) return { erro: "Não foi possível continuar. Tente de novo." };
+    redirect(proximo);
+  }
+
+  const nome = nomeSchema.safeParse(form.get("nome"));
+  if (!nome.success) return { erro: nome.error.issues[0].message };
+
+  const cpf = soDigitos(form.get("cpf"));
+  if (cpf && !cpfValido(cpf))
+    return { erro: "Esse CPF não parece válido. Confira os números." };
+  const telefone = soDigitos(form.get("telefone"));
+  if (telefone && !telefoneValido(telefone))
+    return { erro: "Informe o WhatsApp com DDD, por exemplo (62) 99999-8888." };
+
+  const avatar = String(form.get("avatar") ?? "");
+  if (avatar && !new RegExp(`^${eu}/[A-Za-z0-9._-]+$`).test(avatar))
+    return { erro: "Foto inválida. Escolha outra." };
+
+  const mudancas: {
+    nome: string;
+    telefone: string | null;
+    avatar_url?: string;
+  } = { nome: nome.data, telefone: telefone || null };
+  if (avatar) mudancas.avatar_url = avatar;
+  const { error: e1 } = await supabase
+    .from("pessoas")
+    .update(mudancas)
+    .eq("id", eu);
+  if (e1) return { erro: "Não foi possível salvar seus dados. Tente de novo." };
+
+  const { error: e2 } = await supabase
+    .from("pessoas_dados")
+    .upsert({ pessoa_id: eu, cpf: cpf || null, perfil_completo_em: agora });
+  if (e2) {
+    return {
+      erro:
+        e2.code === "23505"
+          ? "Esse CPF já está cadastrado em outra conta."
+          : "Não foi possível salvar o CPF. Tente de novo.",
+    };
+  }
+
+  if (primeiro) redirect(proximo);
+  return { ok: true };
+}
