@@ -284,12 +284,15 @@
       // },
 
       // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Vetor Flow: modelos em português (copie os mesmos no painel do projeto na nuvem:
+      // Authentication > Emails > Templates).
+      "template": {
+        "confirmation": { "subject": "Confirme seu e-mail no Vetor Flow", "content_path": "./supabase/templates/confirmacao.html" },
+        "recovery": { "subject": "Crie uma senha nova no Vetor Flow", "content_path": "./supabase/templates/recuperacao.html" },
+        "magic_link": { "subject": "Seu link de acesso ao Vetor Flow", "content_path": "./supabase/templates/link_magico.html" },
+        "invite": { "subject": "Você foi convidado para o Vetor Flow", "content_path": "./supabase/templates/convite.html" },
+        "email_change": { "subject": "Confirme seu novo e-mail no Vetor Flow", "content_path": "./supabase/templates/troca_email.html" }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
