@@ -98,7 +98,15 @@ supabase/migrations             esquema do banco (única forma de mudar o banco)
 tests/db                        testes das regras de acesso
 ```
 
-## Próximo: fase 1
+## Fase 1 (em andamento)
 
-Convites com e-mail (Resend), Configurações (unidades, serviços, formatos e tarefas, cargos, membros), clientes,
-contratos com franquia, pedidos, peças, tarefas, versões, aprovação e o portal do cliente. 2FA obrigatório para gestores.
+- **Configurações** (`/configuracoes`, para quem gerencia membros ou edita configurações):
+  membros e convites, cargos e permissões, serviços e formatos com as tarefas de cada formato
+  (quem faz, dias úteis, tipo, depois da publicação), unidades. Toda agência nasce com um conjunto
+  padrão de serviços e formatos (`app.criar_padroes`).
+- **Convite por link**: quem gerencia membros cria o convite e copia o link (`/convite/<id>`).
+  A pessoa entra ou cria a conta com o mesmo e-mail e aceita. Funciona sem depender do envio de e-mail.
+
+## Próximo
+
+Envio automático de e-mails (Resend), clientes, contratos com franquia, pedidos, peças, tarefas, versões, aprovação e o portal do cliente. 2FA obrigatório para gestores.

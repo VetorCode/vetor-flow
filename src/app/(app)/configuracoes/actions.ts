@@ -1,0 +1,306 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { obterSessao } from "@/lib/sessao";
+import { criarClienteServidor } from "@/lib/supabase/server";
+import { origemDoSite } from "@/lib/site";
+import { ehPermissao } from "@/lib/permissoes";
+import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
+
+// Todas as ações gravam na agência ativa. Quem pode o quê é decidido pelo RLS do banco;
+// aqui só validamos o formato dos dados e traduzimos os erros.
+
+async function contexto() {
+  const { ativo } = await obterSessao();
+  if (!ativo) throw new Error("Sem agência ativa");
+  return { supabase: await criarClienteServidor(), agencia: ativo.agencia.id };
+}
+
+const uuid = z.string().uuid();
+const texto = (min: number, max: number, nome: string) =>
+  z.string().trim().min(min, `${nome}: use pelo menos ${min} letras.`).max(max, `${nome}: no máximo ${max} caracteres.`);
+
+function primeiroErro(r: { success: boolean; error?: { issues: { message: string }[] } }): string {
+  return r.success ? "" : (r.error?.issues[0]?.message ?? "Dados inválidos.");
+}
+
+function pronto(ok: string): EstadoAcao {
+  revalidatePath("/configuracoes", "layout");
+  return { ok };
+}
+
+// ---------------------------------------------------------------------------
+// Membros e convites
+// ---------------------------------------------------------------------------
+
+const conviteSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Digite um e-mail válido."),
+  cargo_id: uuid,
+  cliente_id: uuid.optional(),
+});
+
+export async function convidar(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const r = conviteSchema.safeParse({
+    email: form.get("email"),
+    cargo_id: form.get("cargo_id"),
+    cliente_id: form.get("cliente_id") || undefined,
+  });
+  if (!r.success) return { erro: primeiroErro(r) };
+  const { supabase, agencia } = await contexto();
+
+  const acesso = {
+    pode_solicitar: form.get("pode_solicitar") === "on",
+    pode_comentar: form.get("pode_comentar") === "on",
+    pode_aprovar: form.get("pode_aprovar") === "on",
+    pode_ver_contrato: form.get("pode_ver_contrato") === "on",
+    pode_ver_resultados: form.get("pode_ver_resultados") === "on",
+  };
+
+  const { data, error } = await supabase
+    .from("convites")
+    .insert({ agencia_id: agencia, ...r.data, cliente_id: r.data.cliente_id ?? null, acesso })
+    .select("id")
+    .single();
+  if (error) return { erro: traduzirErroBanco(error) };
+
+  revalidatePath("/configuracoes", "layout");
+  return {
+    ok: `Convite criado para ${r.data.email}. Copie o link e envie para a pessoa.`,
+    link: `${await origemDoSite()}/convite/${data.id}`,
+  };
+}
+
+export async function cancelarConvite(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { erro: "Convite inválido." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.from("convites").update({ excluido_em: new Date().toISOString() }).eq("id", id.data);
+  return error ? { erro: traduzirErroBanco(error) } : pronto("Convite cancelado.");
+}
+
+export async function mudarCargoMembro(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const membro = uuid.safeParse(form.get("membro_id"));
+  const cargo = uuid.safeParse(form.get("cargo_id"));
+  if (!membro.success || !cargo.success) return { erro: "Escolha um cargo." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("membros")
+    .update({ cargo_id: cargo.data })
+    .eq("id", membro.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: "Você não tem permissão para fazer isso." };
+  return pronto("Cargo alterado.");
+}
+
+export async function alternarMembro(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const membro = uuid.safeParse(form.get("membro_id"));
+  if (!membro.success) return { erro: "Membro inválido." };
+  const ativo = form.get("ativo") === "true";
+  const { supabase } = await contexto();
+  const { data, error } = await supabase.from("membros").update({ ativo }).eq("id", membro.data).select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: "Você não tem permissão para fazer isso." };
+  return pronto(ativo ? "Acesso reativado." : "Acesso desativado.");
+}
+
+// ---------------------------------------------------------------------------
+// Cargos
+// ---------------------------------------------------------------------------
+
+export async function salvarCargo(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const id = form.get("id") ? uuid.safeParse(form.get("id")) : null;
+  const nome = texto(2, 60, "Nome do cargo").safeParse(form.get("nome"));
+  if (!nome.success) return { erro: primeiroErro(nome) };
+  if (id && !id.success) return { erro: "Cargo inválido." };
+  const permissoes = form.getAll("permissoes").map(String).filter(ehPermissao);
+  const { supabase, agencia } = await contexto();
+
+  const { data, error } = id
+    ? await supabase.from("cargos").update({ nome: nome.data, permissoes }).eq("id", id.data).select("id")
+    : await supabase
+        .from("cargos")
+        .insert({ agencia_id: agencia, nome: nome.data, tipo: "equipe", permissoes })
+        .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: "Você não tem permissão para fazer isso." };
+  return pronto(id ? "Cargo salvo." : "Cargo criado.");
+}
+
+// ---------------------------------------------------------------------------
+// Unidades
+// ---------------------------------------------------------------------------
+
+const cor = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Cor inválida.");
+
+export async function salvarUnidade(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const id = form.get("id") ? uuid.safeParse(form.get("id")) : null;
+  const nome = texto(2, 60, "Nome da unidade").safeParse(form.get("nome"));
+  const c = cor.safeParse(form.get("cor") || "#0E7C74");
+  if (!nome.success) return { erro: primeiroErro(nome) };
+  if (!c.success) return { erro: primeiroErro(c) };
+  if (id && !id.success) return { erro: "Unidade inválida." };
+  const { supabase, agencia } = await contexto();
+  const { data, error } = id
+    ? await supabase.from("unidades").update({ nome: nome.data, cor: c.data }).eq("id", id.data).select("id")
+    : await supabase.from("unidades").insert({ agencia_id: agencia, nome: nome.data, cor: c.data }).select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: "Você não tem permissão para fazer isso." };
+  return pronto(id ? "Unidade salva." : "Unidade criada.");
+}
+
+export async function removerUnidade(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { erro: "Unidade inválida." };
+  const { supabase } = await contexto();
+  const { count } = await supabase
+    .from("servicos")
+    .select("id", { count: "exact", head: true })
+    .eq("unidade_id", id.data)
+    .is("excluido_em", null);
+  if (count) return { erro: "Há serviços nesta unidade. Mude-os de unidade antes de remover." };
+  const { error } = await supabase.from("unidades").update({ excluido_em: new Date().toISOString() }).eq("id", id.data);
+  return error ? { erro: traduzirErroBanco(error) } : pronto("Unidade removida.");
+}
+
+// ---------------------------------------------------------------------------
+// Serviços e formatos
+// ---------------------------------------------------------------------------
+
+const medida = z.enum(["peca", "hora", "diaria"]);
+
+export async function salvarServico(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const id = form.get("id") ? uuid.safeParse(form.get("id")) : null;
+  const nome = texto(2, 80, "Nome do serviço").safeParse(form.get("nome"));
+  const m = medida.safeParse(form.get("medida") || "peca");
+  const unidade = form.get("unidade_id") ? uuid.safeParse(form.get("unidade_id")) : null;
+  if (!nome.success) return { erro: primeiroErro(nome) };
+  if (!m.success || (id && !id.success) || (unidade && !unidade.success)) return { erro: "Dados inválidos." };
+  const { supabase, agencia } = await contexto();
+  const valores = { nome: nome.data, medida: m.data, unidade_id: unidade?.data ?? null };
+  const { data, error } = id
+    ? await supabase.from("servicos").update(valores).eq("id", id.data).select("id")
+    : await supabase.from("servicos").insert({ agencia_id: agencia, ...valores }).select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: "Você não tem permissão para fazer isso." };
+  return pronto(id ? "Serviço salvo." : "Serviço criado.");
+}
+
+export async function salvarFormato(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const id = form.get("id") ? uuid.safeParse(form.get("id")) : null;
+  const servico = uuid.safeParse(form.get("servico_id"));
+  const nome = texto(2, 80, "Nome do formato").safeParse(form.get("nome"));
+  if (!nome.success) return { erro: primeiroErro(nome) };
+  if (!servico.success || (id && !id.success)) return { erro: "Dados inválidos." };
+  const descricao = String(form.get("descricao") ?? "").trim().slice(0, 500) || null;
+  // o formulário manda um "off" escondido antes da caixa: marcada, chega também "on"
+  const ativo = form.has("ativo") ? form.getAll("ativo").includes("on") : true;
+  const { supabase, agencia } = await contexto();
+  const { data, error } = id
+    ? await supabase
+        .from("formatos")
+        .update({ nome: nome.data, descricao, servico_id: servico.data, ativo })
+        .eq("id", id.data)
+        .select("id")
+    : await supabase
+        .from("formatos")
+        .insert({ agencia_id: agencia, servico_id: servico.data, nome: nome.data, descricao })
+        .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: "Você não tem permissão para fazer isso." };
+  return pronto(id ? "Formato salvo." : "Formato criado.");
+}
+
+// ---------------------------------------------------------------------------
+// Tarefas do formato
+// ---------------------------------------------------------------------------
+
+const tipoTarefa = z.enum(["trabalho", "aprovacao_interna", "aprovacao_cliente"]);
+
+export async function salvarTarefa(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const id = form.get("id") ? uuid.safeParse(form.get("id")) : null;
+  const formato = uuid.safeParse(form.get("formato_id"));
+  const titulo = texto(2, 80, "Título").safeParse(form.get("titulo"));
+  const tipo = tipoTarefa.safeParse(form.get("tipo"));
+  const dias = z.coerce.number().int().min(0, "Dias: 0 ou mais.").max(60, "Dias: no máximo 60.").safeParse(form.get("dias"));
+  if (!titulo.success) return { erro: primeiroErro(titulo) };
+  if (!dias.success) return { erro: primeiroErro(dias) };
+  if (!formato.success || !tipo.success || (id && !id.success)) return { erro: "Dados inválidos." };
+
+  const clienteAprova = tipo.data === "aprovacao_cliente";
+  const cargo = clienteAprova ? null : uuid.safeParse(form.get("cargo_id"));
+  if (cargo && !cargo.success) return { erro: "Escolha o cargo que faz esta tarefa." };
+  const pos = !clienteAprova && form.get("pos_publicacao") === "on";
+
+  const valores = {
+    titulo: titulo.data,
+    tipo: tipo.data,
+    cargo_id: cargo?.data ?? null,
+    dias: dias.data,
+    pos_publicacao: pos,
+  };
+  const { supabase, agencia } = await contexto();
+
+  if (id) {
+    const { data, error } = await supabase.from("formato_tarefas").update(valores).eq("id", id.data).select("id");
+    if (error) return { erro: traduzirErroBanco(error) };
+    if (!data?.length) return { erro: "Você não tem permissão para fazer isso." };
+    return pronto("Tarefa salva.");
+  }
+
+  const { data: ultima } = await supabase
+    .from("formato_tarefas")
+    .select("ordem")
+    .eq("formato_id", formato.data)
+    .is("excluido_em", null)
+    .order("ordem", { ascending: false })
+    .limit(1);
+  const { error } = await supabase
+    .from("formato_tarefas")
+    .insert({ agencia_id: agencia, formato_id: formato.data, ordem: (ultima?.[0]?.ordem ?? 0) + 1, ...valores });
+  return error ? { erro: traduzirErroBanco(error) } : pronto("Tarefa adicionada.");
+}
+
+export async function removerTarefa(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { erro: "Tarefa inválida." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("formato_tarefas")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: "Você não tem permissão para fazer isso." };
+  return pronto("Tarefa removida.");
+}
+
+/** Sobe ou desce uma tarefa e renumera a ordem do formato (1, 2, 3...). */
+export async function moverTarefa(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  const direcao = form.get("direcao") === "subir" ? -1 : 1;
+  if (!id.success) return { erro: "Tarefa inválida." };
+  const { supabase } = await contexto();
+
+  const { data: atual } = await supabase.from("formato_tarefas").select("formato_id").eq("id", id.data).single();
+  if (!atual) return { erro: "Tarefa não encontrada." };
+  const { data: lista } = await supabase
+    .from("formato_tarefas")
+    .select("id")
+    .eq("formato_id", atual.formato_id)
+    .is("excluido_em", null)
+    .order("ordem")
+    .order("criado_em");
+  const ids = (lista ?? []).map((t) => t.id as string);
+  const i = ids.indexOf(id.data);
+  const j = i + direcao;
+  if (i < 0 || j < 0 || j >= ids.length) return {};
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+
+  for (const [pos, tid] of ids.entries()) {
+    const { error } = await supabase.from("formato_tarefas").update({ ordem: pos + 1 }).eq("id", tid);
+    if (error) return { erro: traduzirErroBanco(error) };
+  }
+  return pronto("Ordem alterada.");
+}
