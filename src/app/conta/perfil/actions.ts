@@ -14,6 +14,27 @@ const nomeSchema = z
   .min(2, "Escreva seu nome.")
   .max(120, "Nome longo demais.");
 
+/**
+ * Grava em pessoas_dados sem "upsert": o upsert reescreve pessoa_id no UPDATE, e essa coluna
+ * não tem permissão de alteração. Tenta atualizar a linha; se ainda não existe, cria.
+ */
+async function gravarDados(
+  supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
+  eu: string,
+  campos: { cpf?: string | null; perfil_completo_em: string },
+) {
+  const { data, error } = await supabase
+    .from("pessoas_dados")
+    .update(campos)
+    .eq("pessoa_id", eu)
+    .select("pessoa_id");
+  if (error || data?.length) return error;
+  const { error: erroCriar } = await supabase
+    .from("pessoas_dados")
+    .insert({ pessoa_id: eu, ...campos });
+  return erroCriar;
+}
+
 export async function salvarPerfil(
   _: EstadoPerfil,
   form: FormData,
@@ -62,9 +83,10 @@ export async function salvarPerfil(
     .eq("id", eu);
   if (e1) return { erro: "Não foi possível salvar seus dados. Tente de novo." };
 
-  const { error: e2 } = await supabase
-    .from("pessoas_dados")
-    .upsert({ pessoa_id: eu, cpf: cpf || null, perfil_completo_em: agora });
+  const e2 = await gravarDados(supabase, eu, {
+    cpf: cpf || null,
+    perfil_completo_em: agora,
+  });
   if (e2) {
     return {
       erro:
