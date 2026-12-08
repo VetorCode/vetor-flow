@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caminhoSeguro, gerarSlug, iniciais } from "./texto";
+import { caminhoSeguro, gerarSlug, iniciais, proximoDaVolta } from "./texto";
 
 describe("iniciais", () => {
   it("usa primeira e última palavra", () => {
@@ -29,5 +29,19 @@ describe("caminhoSeguro", () => {
     expect(caminhoSeguro("//golpe.com")).toBe("/");
     expect(caminhoSeguro("/\\golpe.com")).toBe("/");
     expect(caminhoSeguro(null)).toBe("/");
+  });
+});
+
+describe("proximoDaVolta", () => {
+  it("tira o caminho interno do endereço de volta", () => {
+    expect(proximoDaVolta("https://flow.vetordigital.com.br/auth/callback?proximo=%2Fconvite%2Fabc")).toBe("/convite/abc");
+    expect(proximoDaVolta("https://flow.vetordigital.com.br/auth/callback?proximo=/conta/senha")).toBe("/conta/senha");
+  });
+
+  it("cai no padrão quando falta ou é externo", () => {
+    expect(proximoDaVolta("https://flow.vetordigital.com.br")).toBe("/");
+    expect(proximoDaVolta("https://x.com/auth/callback?proximo=https://golpe.com")).toBe("/");
+    expect(proximoDaVolta("")).toBe("/");
+    expect(proximoDaVolta(null, "/conta/senha")).toBe("/conta/senha");
   });
 });

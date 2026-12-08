@@ -23,3 +23,17 @@ export function caminhoSeguro(valor: unknown, padrao = "/") {
   if (!valor.startsWith("/") || valor.startsWith("//") || valor.startsWith("/\\")) return padrao;
   return valor;
 }
+
+/**
+ * Do endereço de volta que o Supabase põe nos e-mails ({{ .RedirectTo }}, ex.:
+ * https://app/auth/callback?proximo=%2Fconvite%2Fx), tira só o caminho interno do ?proximo=.
+ */
+export function proximoDaVolta(volta: unknown, padrao = "/") {
+  if (typeof volta !== "string" || !volta) return padrao;
+  try {
+    const url = new URL(volta, "https://local.invalid");
+    return caminhoSeguro(url.searchParams.get("proximo"), padrao);
+  } catch {
+    return padrao;
+  }
+}
