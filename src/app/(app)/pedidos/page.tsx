@@ -8,7 +8,9 @@ import { temPermissao } from "@/lib/permissoes";
 import { seletor } from "@/lib/estilos";
 import { COR_ESTADO_PEDIDO, ESTADO_PEDIDO, PRIORIDADE, type EstadoPedido, type Prioridade } from "@/lib/pedidos";
 import { dataBr } from "@/lib/contratos";
+import { areaDaEtapa } from "@/lib/etapas";
 import { cn } from "@/lib/utils";
+import { carregarMembrosEquipe } from "../clientes/dados";
 
 export const metadata: Metadata = { title: "Pedidos" };
 
@@ -28,6 +30,7 @@ type Linha = {
   estado: EstadoPedido;
   prioridade: Prioridade;
   prazo_prometido: string | null;
+  triagem_responsavel_id: string | null;
 };
 
 export default async function PedidosPage({ searchParams }: PageProps<"/pedidos">) {
@@ -41,7 +44,7 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
   const supabase = await criarClienteServidor();
   let consulta = supabase
     .from("pedidos")
-    .select("id, numero, cliente_id, titulo, estado, prioridade, prazo_prometido")
+    .select("id, numero, cliente_id, titulo, estado, prioridade, prazo_prometido, triagem_responsavel_id")
     .eq("agencia_id", ativo.agencia.id)
     .is("excluido_em", null)
     .in("estado", [...filtro.estados])
@@ -54,8 +57,37 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
   ]);
   const pedidos = (pedidosBd ?? []) as Linha[];
   const { data: pecas } = pedidos.length
-    ? await supabase.from("pecas").select("pedido_id, status").in("pedido_id", pedidos.map((p) => p.id)).is("excluido_em", null)
+    ? await supabase.from("pecas").select("id, pedido_id, status").in("pedido_id", pedidos.map((p) => p.id)).is("excluido_em", null)
     : { data: [] };
+  // onde cada pedido está agora: a etapa em andamento de cada peça e com quem
+  const { data: andamentoBd } = pecas?.length
+    ? await supabase
+        .from("tarefas")
+        .select("peca_id, tipo, entrega, cargo_id, pessoa_id")
+        .in("peca_id", pecas.map((x) => x.id))
+        .eq("status", "em_andamento")
+    : { data: [] };
+  const [membros, { data: cargos }] = await Promise.all([
+    carregarMembrosEquipe(ativo.agencia.id),
+    supabase.from("cargos").select("id, nome").eq("agencia_id", ativo.agencia.id),
+  ]);
+  const ondeEsta = (p: Linha): string[] => {
+    if (p.estado === "triagem") {
+      const quem = membros.find((m) => m.pessoa_id === p.triagem_responsavel_id)?.nome;
+      return [`Triagem${quem ? ` · ${quem}` : " · sem responsável"}`];
+    }
+    const idsPecas = new Set((pecas ?? []).filter((x) => x.pedido_id === p.id).map((x) => x.id));
+    const rotulos = (andamentoBd ?? [])
+      .filter((t) => idsPecas.has(t.peca_id as string))
+      .map((t) => {
+        const cargo = cargos?.find((c) => c.id === t.cargo_id)?.nome as string | undefined;
+        const area = areaDaEtapa(t.tipo as "trabalho" | "aprovacao_interna" | "aprovacao_cliente", t.entrega as string, cargo);
+        if (t.tipo === "aprovacao_cliente") return area;
+        const quem = membros.find((m) => m.pessoa_id === t.pessoa_id)?.nome;
+        return `${area}${quem ? ` · ${quem}` : ""}`;
+      });
+    return [...new Set(rotulos)];
+  };
 
   const href = (f: string, c: string | null) => `/pedidos?filtro=${f}${c ? `&cliente=${c}` : ""}`;
 
@@ -127,6 +159,18 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
                       {clientes?.find((c) => c.id === p.cliente_id)?.nome ?? "—"}
                       {p.prazo_prometido && ` · prazo ${dataBr(p.prazo_prometido)}`}
                     </div>
+                    {ondeEsta(p).length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {ondeEsta(p)
+                          .slice(0, 4)
+                          .map((r) => (
+                            <span key={r} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                              {r}
+                            </span>
+                          ))}
+                        {ondeEsta(p).length > 4 && <span className="text-[11px] text-muted-foreground">+{ondeEsta(p).length - 4}</span>}
+                      </div>
+                    )}
                   </div>
                   {(p.prioridade === "alta" || p.prioridade === "urgente") && (
                     <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">{PRIORIDADE[p.prioridade]}</span>

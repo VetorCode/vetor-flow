@@ -1,4 +1,5 @@
 import {
+  Bell,
   CalendarDays,
   Building2,
   CheckSquare,
@@ -19,7 +20,7 @@ import type { Sessao } from "@/lib/sessao";
 import { iniciais } from "@/lib/texto";
 import { temPermissao } from "@/lib/permissoes";
 
-type Item = { rotulo: string; href?: string; icone: React.ReactNode };
+type Item = { rotulo: string; href?: string; icone: React.ReactNode; selo?: number };
 
 /** Itens marcados sem href entram nas próximas fases e aparecem desativados. */
 function ItemMenu({ item }: { item: Item }) {
@@ -36,11 +37,19 @@ function ItemMenu({ item }: { item: Item }) {
     <NavLink href={item.href} className={base}>
       {item.icone}
       {item.rotulo}
+      {item.selo ? (
+        <span
+          aria-label={`${item.selo} não lidas`}
+          className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none font-semibold text-primary-foreground"
+        >
+          {item.selo > 99 ? "99+" : item.selo}
+        </span>
+      ) : null}
     </NavLink>
   );
 }
 
-export function AppSidebar({ sessao }: { sessao: Sessao }) {
+export function AppSidebar({ sessao, naoLidas = 0 }: { sessao: Sessao; naoLidas?: number }) {
   const { pessoa, ativo, vinculos } = sessao;
   const equipe = ativo?.cargo.tipo === "equipe";
   const gerencia = temPermissao(ativo?.cargo.permissoes, "membros.gerenciar") ||
@@ -51,6 +60,7 @@ export function AppSidebar({ sessao }: { sessao: Sessao }) {
 
   const trabalho: Item[] = [
     { rotulo: "Minha semana", href: "/", icone: <CheckSquare className="size-4" /> },
+    { rotulo: "Notificações", href: "/notificacoes", icone: <Bell className="size-4" />, selo: naoLidas },
     { rotulo: "Painel", icone: <LayoutGrid className="size-4" /> },
     { rotulo: "Pedidos", href: "/pedidos", icone: <ListChecks className="size-4" /> },
     { rotulo: "Produção", href: "/producao", icone: <CalendarDays className="size-4" /> },

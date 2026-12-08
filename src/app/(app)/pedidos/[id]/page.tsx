@@ -53,6 +53,8 @@ import { CamposPedido, type PedidoForm } from "../campos";
 import { Triagem } from "./triagem";
 import { PainelReferencias } from "../referencias";
 import { Comentarios } from "../comentarios";
+import { LinhaEtapas, type EtapaChip } from "../etapas";
+import { areaDaEtapa, etapaAtualDe } from "@/lib/etapas";
 import type { Referencia } from "@/lib/referencias";
 import { BriefingDaPeca } from "./briefing-peca";
 import { carregarMembrosEquipe } from "../../clientes/dados";
@@ -239,10 +241,18 @@ export default async function PedidoPage({
       )
       .map((r) => r.caminho),
   ]);
-  const tarefaAberta =
-    typeof sp.tarefa === "string"
-      ? tarefas.find((t) => t.id === sp.tarefa)
-      : undefined;
+  // ?peca=…&etapa=… abre o popup da tarefa (a peça); ?tarefa=… continua valendo
+  const etapaPedida =
+    typeof sp.etapa === "string"
+      ? sp.etapa
+      : typeof sp.tarefa === "string"
+        ? sp.tarefa
+        : undefined;
+  const pecaPedida =
+    typeof sp.peca === "string"
+      ? sp.peca
+      : tarefas.find((x) => x.id === etapaPedida)?.peca_id;
+  const pecaAberta = pecas.find((p) => p.id === pecaPedida);
   const briefingDe = new Map(
     (briefingsBd ?? []).map((b) => [b.peca_id as string, b as BriefingPeca]),
   );
@@ -421,11 +431,50 @@ export default async function PedidoPage({
   });
 
   // O popup da etapa (?tarefa=…): conteúdo à esquerda, comentários ao lado.
-  const popupDaEtapa = () => {
-    if (!tarefaAberta) return null;
-    const t = tarefaAberta;
-    const peca = pecas.find((p) => p.id === t.peca_id);
-    if (!peca) return null;
+  const hrefEtapa = (pecaId: string, tarefaId: string) =>
+    `/pedidos/${pedido.id}?peca=${pecaId}&etapa=${tarefaId}`;
+  const ehMinha = (x: Tarefa) =>
+    (x.status === "pendente" || x.status === "em_andamento") &&
+    x.tipo !== "aprovacao_cliente" &&
+    (x.pessoa_id ? x.pessoa_id === pessoa.id : x.cargo_id === ativo.cargo.id);
+  const cargoDe = (id: string | null) =>
+    cargos?.find((c) => c.id === id)?.nome as string | undefined;
+  const chipsDe = (pecaId: string): EtapaChip[] =>
+    tarefas
+      .filter((x) => x.peca_id === pecaId && x.status !== "cancelada")
+      .map((x) => ({
+        id: x.id,
+        ordem: x.ordem,
+        titulo: x.titulo,
+        area: areaDaEtapa(x.tipo, x.entrega, cargoDe(x.cargo_id)),
+        status: x.status,
+        quem:
+          x.tipo === "aprovacao_cliente"
+            ? "Cliente"
+            : x.pessoa_id
+              ? (nomeDe(x.pessoa_id) ?? "—")
+              : (cargoDe(x.cargo_id) ?? "Sem responsável"),
+        minha: ehMinha(x),
+        devolvida: Boolean(x.motivo_devolucao),
+        atrasada:
+          x.status === "em_andamento" &&
+          situacaoDoPrazo(x.prazo, hoje) === "atrasada",
+        href: hrefEtapa(pecaId, x.id),
+      }));
+
+  // O popup da tarefa (a peça): situação, linha de etapas, a etapa escolhida e os comentários.
+  const popupDaTarefa = () => {
+    if (!pecaAberta) return null;
+    const peca = pecaAberta;
+    const abertas = tarefas.filter(
+      (x) => x.peca_id === peca.id && x.status !== "cancelada",
+    );
+    const atual = etapaAtualDe(abertas);
+    const t =
+      abertas.find((x) => x.id === etapaPedida) ??
+      atual ??
+      abertas[abertas.length - 1];
+    if (!t) return null;
     const doItem = tarefas.filter((x) => x.peca_id === peca.id);
     const dasVersoes = versoes.filter((v) => v.peca_id === peca.id);
     const refsDaPeca = referencias.filter((r) => r.peca_id === peca.id);
@@ -491,6 +540,73 @@ export default async function PedidoPage({
       </FormAcao>
     );
 
+    // "Com quem está" e "o que você pode fazer", em uma frase para cada pessoa
+    const nomeDaVez = (x: Tarefa) =>
+      x.tipo === "aprovacao_cliente"
+        ? "o cliente"
+        : x.pessoa_id
+          ? (nomeDe(x.pessoa_id) ?? "—")
+          : `${cargoDe(x.cargo_id) ?? "a equipe"} (ninguém escalado)`;
+    const minhaDepois = abertas.find((x) => x.id !== atual?.id && ehMinha(x));
+    let faixa: React.ReactNode;
+    {
+      const base = "rounded-xl border px-4 py-3 text-sm";
+      if (peca.status === "cancelada") {
+        faixa = (
+          <div className={cn(base, "bg-muted text-muted-foreground")}>
+            <strong>Peça cancelada.</strong> Nada mais a fazer aqui.
+          </div>
+        );
+      } else if (!atual) {
+        faixa = (
+          <div
+            className={cn(base, "border-green-200 bg-green-50 text-green-900")}
+          >
+            <strong>Todas as etapas foram concluídas.</strong>
+          </div>
+        );
+      } else if (podeConcluir(atual)) {
+        faixa = (
+          <div
+            className={cn(base, "border-green-300 bg-green-50 text-green-900")}
+          >
+            <strong>É a sua vez: {atual.titulo}.</strong>{" "}
+            {atual.id === t.id
+              ? "Faça o que a etapa pede e conclua aqui embaixo."
+              : "Abra a etapa na linha acima."}
+            {atual.prazo && ` Prazo: ${dataBr(atual.prazo)}.`}
+          </div>
+        );
+      } else {
+        faixa = (
+          <div
+            className={cn(
+              base,
+              atual.tipo === "aprovacao_cliente"
+                ? "border-amber-300 bg-amber-50 text-amber-900"
+                : "border-blue-200 bg-blue-50 text-blue-900",
+            )}
+          >
+            <strong>
+              Travada com {nomeDaVez(atual)}: {atual.titulo}.
+            </strong>{" "}
+            {atual.prazo && `Prazo: ${dataBr(atual.prazo)}. `}
+            {atual.tipo === "aprovacao_cliente"
+              ? gestao
+                ? "O cliente aprova ou pede ajuste; você também pode decidir em nome dele."
+                : "O cliente aprova ou pede ajuste."
+              : minhaDepois
+                ? `A sua etapa, "${minhaDepois.titulo}", começa depois desta. Você será avisado.`
+                : atual.cargo_id === ativo.cargo.id
+                  ? atual.pessoa_id
+                    ? "É do seu cargo, mas foi escalada para outra pessoa."
+                    : "É do seu cargo e está sem responsável. Peça à gestão para escalar alguém."
+                  : "Você só acompanha esta peça."}
+          </div>
+        );
+      }
+    }
+
     return (
       <ModalRota
         voltar={`/pedidos/${pedido.id}`}
@@ -498,36 +614,101 @@ export default async function PedidoPage({
       >
         <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_21rem] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden">
           <div className="flex min-h-0 flex-col gap-5 p-6 md:overflow-y-auto [&>*]:shrink-0">
-            <header className="flex flex-col gap-1.5 pr-10">
+            <header className="flex flex-col gap-2 pr-10">
               <p className="text-xs text-muted-foreground">
-                #{pedido.numero} · {cliente?.nome} · {peca.titulo}
-                {formato && ` · ${formato}`}
+                Pedido #{pedido.numero} · {cliente?.nome}
                 {peca.data_publicacao &&
                   ` · publica em ${dataBr(peca.data_publicacao)}`}
               </p>
               <h2 className="text-xl font-bold tracking-tight">
-                <span className="mr-2 text-muted-foreground">{t.ordem}.</span>
-                {t.titulo}
+                {peca.titulo}
               </h2>
-              <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span
                   className={cn(
-                    "rounded-full px-2.5 py-1 font-medium",
-                    t.status === "concluida"
-                      ? "bg-green-50 text-green-700"
-                      : t.status === "em_andamento"
-                        ? "bg-amber-50 text-amber-800"
-                        : "bg-slate-100 text-slate-700",
+                    "rounded px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase",
+                    COR_STATUS_PECA[peca.status],
                   )}
                 >
-                  {STATUS_TAREFA[t.status]}
+                  {STATUS_PECA[peca.status]}
                 </span>
-                <span className="text-muted-foreground">
-                  {TIPO_TAREFA[t.tipo]}
-                  {cargoNome && ` · ${cargoNome}`}
-                </span>
+                {atual && (
+                  <span className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">
+                    {areaDaEtapa(
+                      atual.tipo,
+                      atual.entrega,
+                      cargoDe(atual.cargo_id),
+                    )}
+                  </span>
+                )}
+                {atual && situacaoDoPrazo(atual.prazo, hoje) === "atrasada" && (
+                  <span className="rounded bg-red-100 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-red-700 uppercase">
+                    Atrasada
+                  </span>
+                )}
+                {(pedido.prioridade === "urgente" ||
+                  pedido.prioridade === "alta") && (
+                  <span className="rounded bg-red-50 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-red-700 uppercase">
+                    {PRIORIDADE[pedido.prioridade]}
+                  </span>
+                )}
+                {peca.excedente && (
+                  <span className="rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-blue-700 uppercase">
+                    Excedente
+                  </span>
+                )}
+                {formato && (
+                  <span className="rounded border px-2 py-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                    {formato}
+                  </span>
+                )}
+                {peca.plataforma && (
+                  <span className="rounded border px-2 py-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                    {peca.plataforma}
+                  </span>
+                )}
               </div>
             </header>
+
+            {faixa}
+
+            <LinhaEtapas etapas={chipsDe(peca.id)} selecionada={t.id} />
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-4">
+              <h3 className="text-base font-semibold">
+                Etapa {t.ordem}: {t.titulo}
+              </h3>
+              <span
+                className={cn(
+                  "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                  t.status === "concluida"
+                    ? "bg-green-50 text-green-700"
+                    : t.status === "em_andamento"
+                      ? "bg-amber-50 text-amber-800"
+                      : "bg-slate-100 text-slate-700",
+                )}
+              >
+                {STATUS_TAREFA[t.status]}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {TIPO_TAREFA[t.tipo]}
+                {cargoNome && ` · ${cargoNome}`}
+              </span>
+              {atual && atual.id !== t.id && (
+                <Link
+                  href={hrefEtapa(peca.id, atual.id)}
+                  scroll={false}
+                  className="ml-auto text-xs font-medium text-primary hover:underline"
+                >
+                  Ir para a etapa atual ({atual.titulo})
+                </Link>
+              )}
+            </div>
+            {t.status === "pendente" && atual && (
+              <p className="-mt-3 text-xs text-muted-foreground">
+                Esta etapa só começa quando “{atual.titulo}” terminar.
+              </p>
+            )}
 
             <dl className="grid gap-3 rounded-lg border bg-muted/30 p-3 text-sm sm:grid-cols-2">
               <div>
@@ -583,6 +764,18 @@ export default async function PedidoPage({
                   {t.prazo ? dataBr(t.prazo) : "sem prazo"}
                   {sit === "atrasada" && " · atrasada"}
                   {sit === "hoje" && " · hoje"}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-muted-foreground">
+                  Quem pode concluir
+                </dt>
+                <dd>
+                  {aprovCliente
+                    ? "O cliente (ou a gestão, em nome dele)"
+                    : t.pessoa_id
+                      ? `${nomeDe(t.pessoa_id) ?? "O responsável"} e a gestão`
+                      : `Quem tem o cargo ${cargoNome ?? "da etapa"} e a gestão`}
                 </dd>
               </div>
             </dl>
@@ -1001,13 +1194,29 @@ export default async function PedidoPage({
                   Excedente autorizado
                 </span>
               )}
-              <span
-                className={cn(
-                  "rounded-full px-2.5 py-1 text-xs font-medium",
-                  COR_STATUS_PECA[peca.status],
+              <span className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={cn(
+                    "rounded px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase",
+                    COR_STATUS_PECA[peca.status],
+                  )}
+                >
+                  {STATUS_PECA[peca.status]}
+                </span>
+                {atual && (
+                  <span className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">
+                    {areaDaEtapa(
+                      atual.tipo,
+                      atual.entrega,
+                      cargoDe(atual.cargo_id),
+                    )}
+                  </span>
                 )}
-              >
-                {STATUS_PECA[peca.status]}
+                {atual && situacaoDoPrazo(atual.prazo, hoje) === "atrasada" && (
+                  <span className="rounded bg-red-100 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-red-700 uppercase">
+                    Atrasada
+                  </span>
+                )}
               </span>
               {podeTriar &&
                 peca.status !== "cancelada" &&
@@ -1057,37 +1266,15 @@ export default async function PedidoPage({
                   </div>
                   {atual && (
                     <Link
-                      href={`/pedidos/${pedido.id}?tarefa=${atual.id}`}
+                      href={hrefEtapa(peca.id, atual.id)}
                       scroll={false}
                       className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                     >
-                      Abrir etapa
+                      Abrir tarefa
                     </Link>
                   )}
                 </div>
-                <ol
-                  className="flex gap-1"
-                  aria-label={`Progresso de ${peca.titulo}`}
-                >
-                  {ativas.map((t) => (
-                    <li
-                      key={t.id}
-                      title={`${t.ordem}. ${t.titulo} — ${STATUS_TAREFA[t.status]}`}
-                      className={cn(
-                        "h-1.5 flex-1 rounded-full",
-                        t.status === "concluida"
-                          ? "bg-primary"
-                          : t.status === "em_andamento"
-                            ? "bg-amber-400"
-                            : "bg-muted",
-                      )}
-                    >
-                      <span className="sr-only">
-                        {t.titulo}: {STATUS_TAREFA[t.status]}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                <LinhaEtapas etapas={chipsDe(peca.id)} />
                 {recentes.length > 0 && (
                   <GradeMiniaturas
                     className="sm:grid-cols-4"
@@ -1100,87 +1287,11 @@ export default async function PedidoPage({
                 Este formato não tem tarefas cadastradas.
               </p>
             )}
-            {doItem.length > 0 && (
-              <details className="border-t">
-                <summary className="cursor-pointer px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground">
-                  Ver todas as etapas ({doItem.length})
-                </summary>
-                <ol className="border-t">
-                  {doItem.map((t) => {
-                    const sit =
-                      t.status === "concluida" || t.status === "cancelada"
-                        ? "proxima"
-                        : situacaoDoPrazo(t.prazo, hoje);
-                    return (
-                      <li
-                        key={t.id}
-                        className={cn(
-                          "flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-5 py-2.5 text-sm last:border-0",
-                          t.status === "cancelada" && "opacity-50",
-                        )}
-                      >
-                        <span className="w-6 text-xs text-muted-foreground">
-                          {t.ordem}
-                        </span>
-                        <div className="min-w-0 flex-1 basis-48">
-                          <div
-                            className={cn(
-                              "font-medium",
-                              t.status === "concluida" &&
-                                "text-muted-foreground line-through",
-                            )}
-                          >
-                            {t.titulo}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {TIPO_TAREFA[t.tipo]}
-                            {t.cargo_id &&
-                              ` · ${cargos?.find((c) => c.id === t.cargo_id)?.nome ?? ""}`}
-                          </div>
-                        </div>
-                        <span className="w-36 truncate text-xs text-muted-foreground">
-                          {t.pessoa_id
-                            ? (nomeDe(t.pessoa_id) ?? "—")
-                            : t.tipo === "aprovacao_cliente"
-                              ? "Cliente"
-                              : "—"}
-                        </span>
-                        <span
-                          className={cn(
-                            "w-28 text-xs",
-                            sit === "atrasada" &&
-                              "font-semibold text-destructive",
-                            sit === "hoje" && "font-semibold text-amber-800",
-                            sit !== "atrasada" &&
-                              sit !== "hoje" &&
-                              "text-muted-foreground",
-                          )}
-                        >
-                          {t.prazo ? dataBr(t.prazo) : "sem prazo"}
-                          {sit === "atrasada" && " · atrasada"}
-                          {sit === "hoje" && " · hoje"}
-                        </span>
-                        <span className="w-24 text-xs text-muted-foreground">
-                          {STATUS_TAREFA[t.status]}
-                        </span>
-                        <Link
-                          href={`/pedidos/${pedido.id}?tarefa=${t.id}`}
-                          scroll={false}
-                          className="inline-flex h-8 items-center rounded-md border px-3 text-xs font-medium hover:bg-muted"
-                        >
-                          Abrir
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </details>
-            )}
           </section>
         );
       })}
 
-      {popupDaEtapa()}
+      {popupDaTarefa()}
 
       {podeTriar && aberto && (
         <details className="rounded-xl border bg-card">

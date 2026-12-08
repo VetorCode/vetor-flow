@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
+import { PASSOS_DO_CLIENTE, etapasDoCliente } from "@/lib/etapas";
 import { GradeMiniaturas } from "@/components/visualizador";
 import { tipoDeArquivo } from "@/lib/arquivos";
 import { assinarCaminhos } from "@/lib/supabase/urls-arquivos";
@@ -60,6 +61,7 @@ export default async function PecaDoPortal({ params }: PageProps<"/portal/pecas/
   const podeAprovar = acesso?.pode_aprovar === true;
   const rodadas = textoRodadas(peca.rodadas_ajuste_usadas as number, (cliente?.rodadas_ajuste as number | undefined) ?? 2);
   const status = peca.status as StatusPeca;
+  const andamento = etapasDoCliente(status);
 
   return (
     <>
@@ -79,6 +81,36 @@ export default async function PecaDoPortal({ params }: PageProps<"/portal/pecas/
         </div>
         <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", COR_STATUS_PECA[status])}>{STATUS_PECA[status]}</span>
       </header>
+
+      {andamento.atual !== null && (
+        <section aria-label="Andamento da peça" className="rounded-xl border bg-card px-5 py-4">
+          <ol className="flex gap-2 overflow-x-auto">
+            {PASSOS_DO_CLIENTE.map((passo, i) => {
+              const feito = i < (andamento.atual ?? 0) || (andamento.atual === 4 && i === 4);
+              const agora = i === andamento.atual && andamento.atual !== 4;
+              return (
+                <li
+                  key={passo}
+                  aria-current={agora ? "step" : undefined}
+                  className={cn(
+                    "flex min-w-[7rem] flex-1 flex-col gap-0.5 rounded-lg border px-3 py-2 text-sm",
+                    feito && "border-green-200 bg-green-50 text-green-900",
+                    agora && "border-amber-300 bg-amber-50 text-amber-900 ring-1 ring-amber-300",
+                    !feito && !agora && "bg-muted/40 text-muted-foreground",
+                  )}
+                >
+                  <span className="flex items-center gap-1 text-[10px] font-semibold tracking-wide uppercase">
+                    {feito ? <Check className="size-3" /> : i + 1}
+                    {agora && <span className="ml-auto rounded bg-amber-400 px-1 text-[9px] text-amber-950">AGORA</span>}
+                  </span>
+                  <span className="font-medium">{passo}</span>
+                </li>
+              );
+            })}
+          </ol>
+          {andamento.nota && <p className="mt-3 text-sm text-muted-foreground">{andamento.nota}</p>}
+        </section>
+      )}
 
       {versoes.length === 0 ? (
         <p className="rounded-xl border bg-card px-5 py-6 text-sm text-muted-foreground">Ainda não há versão para você ver.</p>
