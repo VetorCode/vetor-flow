@@ -5,7 +5,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { origemDoSite } from "@/lib/site";
 import { temPermissao } from "@/lib/permissoes";
 import { iniciais } from "@/lib/texto";
-import { alternarMembro, cancelarConvite, mudarCargoMembro, reenviarConvite } from "../actions";
+import { adicionarCargoExtra, alternarMembro, cancelarConvite, mudarCargoMembro, reenviarConvite, removerCargoExtra } from "../actions";
 import { seletor } from "@/lib/estilos";
 import { cn } from "@/lib/utils";
 import { ConviteForm } from "./convite-form";
@@ -28,7 +28,7 @@ export default async function MembrosPage() {
   const souDono = ativo.cargo.chave === "dono";
 
   const supabase = await criarClienteServidor();
-  const [{ data: membros }, { data: cargos }, { data: convites }, { data: clientes }] = await Promise.all([
+  const [{ data: membros }, { data: cargos }, { data: convites }, { data: clientes }, { data: extras }] = await Promise.all([
     supabase.from("membros").select("id, pessoa_id, cargo_id, ativo").eq("agencia_id", agencia).is("excluido_em", null),
     supabase.from("cargos").select("id, nome, tipo, chave").eq("agencia_id", agencia).is("excluido_em", null).order("nome"),
     podeGerir
@@ -41,6 +41,7 @@ export default async function MembrosPage() {
           .order("criado_em", { ascending: false })
       : Promise.resolve({ data: [] as { id: string; email: string; cargo_id: string; expira_em: string }[] }),
     supabase.from("clientes").select("id, nome").eq("agencia_id", agencia).is("excluido_em", null).order("nome"),
+    supabase.from("membros_cargos").select("id, membro_id, cargo_id").eq("agencia_id", agencia).is("excluido_em", null),
   ]);
   const { data: pessoas } = await supabase
     .from("pessoas")
@@ -52,7 +53,20 @@ export default async function MembrosPage() {
   const origem = await origemDoSite();
 
   const linhas = (membros ?? [])
-    .map((m) => ({ ...m, pessoa: pessoas?.find((p) => p.id === m.pessoa_id), cargo: nomeCargo(m.cargo_id) }))
+    .map((m) => {
+      const cargo = nomeCargo(m.cargo_id);
+      const doMembro = (extras ?? []).filter((e) => e.membro_id === m.id);
+      return {
+        ...m,
+        pessoa: pessoas?.find((p) => p.id === m.pessoa_id),
+        cargo,
+        extras: doMembro,
+        // cargo extra: do mesmo tipo do principal, nunca Dono, e que a pessoa ainda não tenha
+        disponiveis: listaCargos.filter(
+          (c) => c.tipo === cargo?.tipo && c.chave !== "dono" && c.id !== m.cargo_id && !doMembro.some((e) => e.cargo_id === c.id),
+        ),
+      };
+    })
     .sort((a, b) => Number(b.ativo) - Number(a.ativo) || (a.pessoa?.nome ?? "").localeCompare(b.pessoa?.nome ?? "", "pt-BR"));
 
   return (
@@ -145,6 +159,43 @@ export default async function MembrosPage() {
                 )}
 
                 {!l.ativo && <span className="rounded-md bg-muted px-2 py-0.5 text-xs">Desativado</span>}
+                {l.ativo && (l.extras.length > 0 || (editavel && !ehDono)) && (
+                  <div className="flex basis-full flex-wrap items-center gap-2 pl-12 text-xs">
+                    <span className="text-muted-foreground">Cargos extras:</span>
+                    {l.extras.length === 0 && <span className="text-muted-foreground">nenhum</span>}
+                    {l.extras.map((e) => (
+                      <span key={e.id} className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium">
+                        {nomeCargo(e.cargo_id)?.nome}
+                        {editavel && (
+                          <FormAcao acao={removerCargoExtra} className="inline-flex">
+                            <input type="hidden" name="id" value={e.id} />
+                            <button
+                              type="submit"
+                              aria-label={`Tirar o cargo ${nomeCargo(e.cargo_id)?.nome} de ${l.pessoa?.nome}`}
+                              title="Tirar este cargo"
+                              className="rounded-full px-1 text-muted-foreground hover:bg-background hover:text-destructive"
+                            >
+                              ×
+                            </button>
+                          </FormAcao>
+                        )}
+                      </span>
+                    ))}
+                    {editavel && !ehDono && l.disponiveis.length > 0 && (
+                      <FormAcao acao={adicionarCargoExtra} className="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="membro_id" value={l.id} />
+                        <label className="sr-only" htmlFor={`extra-${l.id}`}>Adicionar cargo a {l.pessoa?.nome}</label>
+                        <select id={`extra-${l.id}`} name="cargo_id" defaultValue="" required className={cn(seletor, "h-8 w-44 text-xs")}>
+                          <option value="" disabled>Adicionar cargo…</option>
+                          {l.disponiveis.map((c) => (
+                            <option key={c.id} value={c.id}>{c.nome}</option>
+                          ))}
+                        </select>
+                        <BotaoEnviar variante="outline">Adicionar</BotaoEnviar>
+                      </FormAcao>
+                    )}
+                  </div>
+                )}
                 {editavel && (
                   <FormAcao acao={alternarMembro} className="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="membro_id" value={l.id} />

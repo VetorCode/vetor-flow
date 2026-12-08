@@ -75,7 +75,7 @@ async function MinhasTarefas() {
     .eq("status", "em_andamento")
     .neq("tipo", "aprovacao_cliente")
     .or(
-      `pessoa_id.eq.${pessoa.id},and(pessoa_id.is.null,cargo_id.eq.${ativo.cargo.id})`,
+      `pessoa_id.eq.${pessoa.id},and(pessoa_id.is.null,cargo_id.in.(${ativo.cargoIds.join(",")}))`,
     )
     .order("prazo", { nullsFirst: false })
     .limit(100);

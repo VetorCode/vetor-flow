@@ -29,8 +29,8 @@ export default async function EquipeDoClientePage({ params }: PageProps<"/client
 
   // cargos usados nas etapas que ninguém da equipe (nem quem vê todos) ocupa
   const cargosDasEtapas = new Set((tarefasPadrao ?? []).map((t) => t.cargo_id as string));
-  const cobertos = new Set([...naEquipe.map((v) => v.membro.cargo_id)]);
-  const nomesCargos = new Map(membros.map((m) => [m.cargo_id, m.cargo]));
+  const cobertos = new Set(naEquipe.flatMap((v) => v.membro.cargo_ids));
+  const nomesCargos = new Map<string, string>();
   const { data: todosCargos } = await supabase.from("cargos").select("id, nome").eq("agencia_id", agencia).eq("tipo", "equipe");
   for (const c of todosCargos ?? []) nomesCargos.set(c.id as string, c.nome as string);
   const semNinguem = [...cargosDasEtapas]

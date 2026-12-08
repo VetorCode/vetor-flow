@@ -349,12 +349,13 @@ export default async function PedidoPage({
     )
     .map((m) => ({
       id: m.pessoa_id,
-      cargo_id: m.cargo_id,
+      cargo_ids: m.cargo_ids,
       nome: m.nome,
       gestao:
         (cargos as { id: string; permissoes?: string[] }[] | null)
-          ?.find((c) => c.id === m.cargo_id)
-          ?.permissoes?.includes("tarefas.concluir_qualquer") ?? false,
+          ?.filter((c) => m.cargo_ids.includes(c.id))
+          .some((c) => c.permissoes?.includes("tarefas.concluir_qualquer")) ??
+        false,
     }));
   const nomeDe = (pessoaId: string) =>
     membrosEquipe.find((m) => m.pessoa_id === pessoaId)?.nome;
@@ -385,7 +386,7 @@ export default async function PedidoPage({
     if (t.tipo === "aprovacao_cliente") return false;
     return t.pessoa_id
       ? t.pessoa_id === pessoa.id
-      : t.cargo_id === ativo.cargo.id;
+      : (t.cargo_id !== null && ativo.cargoIds.includes(t.cargo_id));
   };
 
   // quem escreve o briefing (atendimento ou gestão) e o conteúdo (cargo da etapa ou gestão)
@@ -401,7 +402,7 @@ export default async function PedidoPage({
         (t) =>
           t.peca_id === p.id &&
           t.entrega === "briefing" &&
-          t.cargo_id === ativo.cargo.id,
+          (t.cargo_id !== null && ativo.cargoIds.includes(t.cargo_id)),
       ));
   const editaConteudo = (p: Peca) =>
     aberta(p) &&
@@ -410,7 +411,7 @@ export default async function PedidoPage({
         (t) =>
           t.peca_id === p.id &&
           t.entrega === "conteudo" &&
-          t.cargo_id === ativo.cargo.id,
+          (t.cargo_id !== null && ativo.cargoIds.includes(t.cargo_id)),
       ));
 
   const itemDaVersao = (v: Versao, descartavel: boolean): ItemArquivo => ({
@@ -453,7 +454,7 @@ export default async function PedidoPage({
   const ehMinha = (x: Tarefa) =>
     (x.status === "pendente" || x.status === "em_andamento") &&
     x.tipo !== "aprovacao_cliente" &&
-    (x.pessoa_id ? x.pessoa_id === pessoa.id : x.cargo_id === ativo.cargo.id);
+    (x.pessoa_id ? x.pessoa_id === pessoa.id : (x.cargo_id !== null && ativo.cargoIds.includes(x.cargo_id)));
   const cargoDe = (id: string | null) =>
     cargos?.find((c) => c.id === id)?.nome as string | undefined;
   const chipsDe = (pecaId: string): EtapaChip[] =>
@@ -503,7 +504,7 @@ export default async function PedidoPage({
         ? "proxima"
         : situacaoDoPrazo(t.prazo, hoje);
     const candidatos = equipe.filter(
-      (m) => m.cargo_id === t.cargo_id || m.gestao,
+      (m) => (t.cargo_id !== null && m.cargo_ids.includes(t.cargo_id)) || m.gestao,
     );
     const aprovInterna = t.tipo === "aprovacao_interna";
     const aprovCliente = t.tipo === "aprovacao_cliente";
@@ -640,7 +641,7 @@ export default async function PedidoPage({
                 : "O cliente aprova ou pede ajuste."
               : minhaDepois
                 ? `A sua etapa, "${minhaDepois.titulo}", começa depois desta. Você será avisado.`
-                : atual.cargo_id === ativo.cargo.id
+                : (atual.cargo_id !== null && ativo.cargoIds.includes(atual.cargo_id))
                   ? atual.pessoa_id
                     ? "É do seu cargo, mas foi escalada para outra pessoa."
                     : "É do seu cargo e está sem responsável. Peça à gestão para escalar alguém."

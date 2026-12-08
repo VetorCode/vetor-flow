@@ -38,7 +38,7 @@ export default async function CargosPage() {
   const podeEditar = temPermissao(ativo.cargo.permissoes, "membros.gerenciar");
 
   const supabase = await criarClienteServidor();
-  const [{ data: cargos }, { data: membros }] = await Promise.all([
+  const [{ data: cargos }, { data: membros }, { data: extras }] = await Promise.all([
     supabase
       .from("cargos")
       .select("id, nome, tipo, chave, permissoes")
@@ -46,9 +46,14 @@ export default async function CargosPage() {
       .is("excluido_em", null)
       .order("tipo")
       .order("nome"),
-    supabase.from("membros").select("cargo_id").eq("agencia_id", ativo.agencia.id).eq("ativo", true),
+    supabase.from("membros").select("id, cargo_id").eq("agencia_id", ativo.agencia.id).eq("ativo", true),
+    supabase.from("membros_cargos").select("membro_id, cargo_id").eq("agencia_id", ativo.agencia.id).is("excluido_em", null),
   ]);
-  const qtd = (id: string) => (membros ?? []).filter((m) => m.cargo_id === id).length;
+  // conta quem tem o cargo como principal ou como extra (só de membros ativos)
+  const ativos = new Set((membros ?? []).map((m) => m.id as string));
+  const qtd = (id: string) =>
+    (membros ?? []).filter((m) => m.cargo_id === id).length +
+    (extras ?? []).filter((e) => e.cargo_id === id && ativos.has(e.membro_id as string)).length;
   const lista = (cargos ?? []) as Cargo[];
 
   return (

@@ -129,6 +129,35 @@ export async function mudarCargoMembro(_: EstadoAcao, form: FormData): Promise<E
   return pronto("Cargo alterado.");
 }
 
+/** Cargo extra: a pessoa soma as permissões e as etapas de mais um cargo. */
+export async function adicionarCargoExtra(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const membro = uuid.safeParse(form.get("membro_id"));
+  const cargo = uuid.safeParse(form.get("cargo_id"));
+  if (!membro.success || !cargo.success) return { erro: "Escolha o cargo extra." };
+  const { supabase, agencia } = await contexto();
+  const { error } = await supabase
+    .from("membros_cargos")
+    .insert({ agencia_id: agencia, membro_id: membro.data, cargo_id: cargo.data });
+  if (error) {
+    return { erro: error.code === "23505" ? "A pessoa já tem esse cargo." : traduzirErroBanco(error) };
+  }
+  return pronto("Cargo adicionado.");
+}
+
+export async function removerCargoExtra(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { erro: "Cargo inválido." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("membros_cargos")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: "Você não tem permissão para fazer isso." };
+  return pronto("Cargo removido.");
+}
+
 export async function alternarMembro(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
   const membro = uuid.safeParse(form.get("membro_id"));
   if (!membro.success) return { erro: "Membro inválido." };
