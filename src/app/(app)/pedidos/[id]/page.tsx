@@ -496,8 +496,8 @@ export default async function PedidoPage({
         voltar={`/pedidos/${pedido.id}`}
         titulo={`${peca.titulo}: ${t.titulo}`}
       >
-        <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_21rem] md:overflow-hidden">
-          <div className="flex min-h-0 flex-col gap-5 p-6 md:overflow-y-auto">
+        <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_21rem] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden">
+          <div className="flex min-h-0 flex-col gap-5 p-6 md:overflow-y-auto [&>*]:shrink-0">
             <header className="flex flex-col gap-1.5 pr-10">
               <p className="text-xs text-muted-foreground">
                 #{pedido.numero} · {cliente?.nome} · {peca.titulo}
