@@ -615,3 +615,74 @@ export async function removerComentario(_: EstadoAcao, form: FormData): Promise<
   if (!data?.length) return { erro: "Só quem escreveu (ou a gestão) pode remover o comentário." };
   return pronto(pedido.data, "Comentário removido.");
 }
+
+// ---------------------------------------------------------------------------
+// Comentários em cima da arte
+// ---------------------------------------------------------------------------
+
+const anotacaoSchema = z.object({
+  pedido_id: uuid,
+  versao_id: uuid,
+  x: z.number().min(0).max(100),
+  y: z.number().min(0).max(100),
+  texto: z
+    .string()
+    .trim()
+    .min(1, "Escreva o comentário.")
+    .max(2000, "Comentário longo demais (máximo 2.000 letras)."),
+});
+
+/** Marca um ponto da arte (x e y em %) com um comentário. */
+export async function anotarArte(
+  dados: z.input<typeof anotacaoSchema>,
+): Promise<EstadoAcao> {
+  const r = anotacaoSchema.safeParse(dados);
+  if (!r.success)
+    return { erro: r.error.issues[0]?.message ?? "Comentário inválido." };
+  const { pedido_id, ...nota } = r.data;
+  const { supabase, agencia } = await contexto();
+  const { error } = await supabase
+    .from("anotacoes")
+    .insert({ agencia_id: agencia, ...nota });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(pedido_id, "Comentário enviado.");
+}
+
+const decisaoAnotacao = z.object({
+  pedido_id: uuid,
+  id: uuid,
+  resolvida: z.boolean().optional(),
+});
+
+export async function resolverAnotacao(
+  dados: z.input<typeof decisaoAnotacao>,
+): Promise<EstadoAcao> {
+  const r = decisaoAnotacao.safeParse(dados);
+  if (!r.success) return { erro: "Comentário inválido." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("anotacoes")
+    .update({ resolvida_em: r.data.resolvida ? new Date().toISOString() : null })
+    .eq("id", r.data.id)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: "Comentário não encontrado." };
+  return pronto(r.data.pedido_id, "Comentário atualizado.");
+}
+
+export async function removerAnotacao(
+  dados: z.input<typeof decisaoAnotacao>,
+): Promise<EstadoAcao> {
+  const r = decisaoAnotacao.safeParse(dados);
+  if (!r.success) return { erro: "Comentário inválido." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("anotacoes")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", r.data.id)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length)
+    return { erro: "Só quem escreveu (ou a gestão) pode remover o comentário." };
+  return pronto(r.data.pedido_id, "Comentário removido.");
+}

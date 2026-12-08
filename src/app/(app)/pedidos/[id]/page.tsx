@@ -4,6 +4,10 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Check, Trash2 } from "lucide-react";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { GradeMiniaturas } from "@/components/visualizador";
+import {
+  AnotadorImagem,
+  type AnotacaoArte,
+} from "@/components/anotador-imagem";
 import { ModalRota } from "@/components/modal-rota";
 import { tipoDeArquivo, type ItemArquivo } from "@/lib/arquivos";
 import { assinarCaminhos } from "@/lib/supabase/urls-arquivos";
@@ -227,6 +231,19 @@ export default async function PedidoPage({
         )
         .is("excluido_em", null)
         .order("criado_em", { ascending: false })
+    : { data: [] };
+  const { data: anotacoesBd } = versoes.length
+    ? await supabase
+        .from("anotacoes")
+        .select(
+          "id, versao_id, x, y, texto, origem, criado_em, criado_por, resolvida_em",
+        )
+        .in(
+          "versao_id",
+          versoes.map((v) => v.id),
+        )
+        .is("excluido_em", null)
+        .order("criado_em")
     : { data: [] };
   // links assinados para as miniaturas (imagem, vídeo e PDF)
   const urls = await assinarCaminhos([
@@ -517,6 +534,22 @@ export default async function PedidoPage({
       clienteFicha?.rodadas_ajuste ?? 2,
     );
     const outras = dasVersoes.filter((v) => v.id !== paraAprovar?.id);
+    const anotacoesDaArte: AnotacaoArte[] = (anotacoesBd ?? [])
+      .filter((a) => a.versao_id === paraAprovar?.id)
+      .map((a) => ({
+        id: a.id as string,
+        x: Number(a.x),
+        y: Number(a.y),
+        texto: a.texto as string,
+        origem: a.origem as "equipe" | "cliente",
+        criado_em: a.criado_em as string,
+        resolvida: a.resolvida_em !== null,
+        autor:
+          a.origem === "cliente"
+            ? "Cliente"
+            : (a.criado_por && nomeDe(a.criado_por as string)) || "Equipe",
+        podeRemover: a.criado_por === pessoa.id || gestao,
+      }));
     const comentarios = (comentariosBd ?? [])
       .filter((c) => c.peca_id === peca.id)
       .map((c) => ({
@@ -815,10 +848,26 @@ export default async function PedidoPage({
                 {aprovCliente || revisaArquivo ? (
                   paraAprovar ? (
                     <>
-                      <GradeMiniaturas
-                        grande
-                        itens={[itemDaVersao(paraAprovar, false)]}
-                      />
+                      {tipoDeArquivo(
+                        paraAprovar.tipo_mime,
+                        paraAprovar.nome,
+                      ) === "imagem" && urls.get(paraAprovar.caminho) ? (
+                        <AnotadorImagem
+                          key={paraAprovar.id}
+                          url={urls.get(paraAprovar.caminho)!}
+                          nome={paraAprovar.nome}
+                          versaoId={paraAprovar.id}
+                          pedidoId={pedido.id}
+                          anotacoes={anotacoesDaArte}
+                          podeComentar
+                          podeResolver
+                        />
+                      ) : (
+                        <GradeMiniaturas
+                          grande
+                          itens={[itemDaVersao(paraAprovar, false)]}
+                        />
+                      )}
                       {paraAprovar.observacao && (
                         <p className="mt-2 text-sm text-muted-foreground">
                           {paraAprovar.observacao}

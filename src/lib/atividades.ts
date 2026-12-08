@@ -73,6 +73,7 @@ const NOMES_CAMPO: Record<string, string> = {
   conteudo: "conteúdo",
   entrega: "entrega",
   url: "link",
+  resolvida_em: "resolvido",
   prazo_triagem: "prazo da triagem",
   triagem_responsavel_id: "responsável pela triagem",
 };
@@ -116,6 +117,8 @@ const OBJETO: Record<string, (d: Record<string, unknown>) => string> = {
   cliente_equipe: () => "a equipe do cliente",
   peca_briefings: () => "o briefing da peça",
   referencias: (d) => `a referência ${d.titulo ?? ""}`.trim(),
+  anotacoes: () => "um comentário na arte",
+  comentarios: () => "um comentário da peça",
   versoes: (d) => `a versão V${d.numero ?? ""} (${d.nome ?? "arquivo"})`,
   convites: (d) => `o convite para ${d.email ?? ""}`.trim(),
 };
