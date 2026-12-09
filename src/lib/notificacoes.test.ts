@@ -16,4 +16,16 @@ describe("linkDaNotificacao", () => {
       linkDaNotificacao({ pedido_id: null, peca_id: null, tarefa_id: null }),
     ).toBe("/");
   });
+
+  it("o lembrete de data comemorativa abre as datas do cliente", () => {
+    expect(
+      linkDaNotificacao({
+        tipo: "data_comemorativa",
+        cliente_id: "c9",
+        pedido_id: null,
+        peca_id: null,
+        tarefa_id: null,
+      }),
+    ).toBe("/clientes/c9/datas");
+  });
 });

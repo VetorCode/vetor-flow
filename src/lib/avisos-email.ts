@@ -28,6 +28,7 @@ type Aviso = {
   pedido_id: string | null;
   peca_id: string | null;
   tarefa_id: string | null;
+  cliente_id: string | null;
 };
 
 function clienteDeServico() {
@@ -81,7 +82,7 @@ export async function enviarAvisosPendentes(): Promise<{ enviados: number }> {
     )
     .is("email_enviado_em", null)
     .select(
-      "id, pessoa_id, tipo, titulo, texto, pedido_id, peca_id, tarefa_id",
+      "id, pessoa_id, tipo, titulo, texto, pedido_id, peca_id, tarefa_id, cliente_id",
     );
   if (erroReserva) {
     console.error(

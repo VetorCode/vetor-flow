@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarHeart, ChevronLeft, ChevronRight } from "lucide-react";
+import { mapaDeDiasEspeciais } from "@/lib/feriados";
 import { CALENDARIO_POR, enderecoProducao, gradeDoMes, nomeDoMes, somarMeses, type CalendarioPor, type Filtros } from "@/lib/producao";
 import { cn } from "@/lib/utils";
 import type { PecaProducao } from "./dados";
+import type { DataDoCalendario } from "./datas";
 import { corDaEtapa } from "./comum";
 
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -24,8 +26,27 @@ function Chip({ p }: { p: PecaProducao }) {
   );
 }
 
-export function Calendario({ pecas, f, mes, hoje }: { pecas: PecaProducao[]; f: Filtros; mes: string; hoje: string }) {
+function ChipData({ d }: { d: DataDoCalendario }) {
+  return (
+    <Link
+      href={`/clientes/${d.clienteId}/datas`}
+      title={`Data comemorativa: ${d.titulo} · ${d.cliente}`}
+      className="flex items-center gap-1 truncate rounded bg-violet-100 px-1.5 py-0.5 text-[11px] leading-tight text-violet-900 hover:brightness-95"
+    >
+      <CalendarHeart className="size-3 shrink-0" aria-hidden />
+      <span className="truncate">
+        <span className="font-semibold">{d.cliente.split(" ")[0]}</span> · {d.titulo}
+      </span>
+    </Link>
+  );
+}
+
+export function Calendario({ pecas, datas, f, mes, hoje }: { pecas: PecaProducao[]; datas: DataDoCalendario[]; f: Filtros; mes: string; hoje: string }) {
   const semanas = gradeDoMes(mes);
+  const anos = [...new Set(semanas.flat().map((d) => Number(d.data.slice(0, 4))))];
+  const especiais = mapaDeDiasEspeciais(anos);
+  const datasPorDia = new Map<string, DataDoCalendario[]>();
+  for (const d of datas) datasPorDia.set(d.data, [...(datasPorDia.get(d.data) ?? []), d]);
   const porDia = new Map<string, PecaProducao[]>();
   const semData: PecaProducao[] = [];
   for (const p of pecas) {
@@ -76,15 +97,41 @@ export function Calendario({ pecas, f, mes, hoje }: { pecas: PecaProducao[]; f: 
         </div>
         {semanas.map((semana) => (
           <div key={semana[0].data} className="grid min-w-[760px] grid-cols-7 border-b last:border-0">
-            {semana.map((dia) => {
+            {semana.map((dia, coluna) => {
               const itens = porDia.get(dia.data) ?? [];
               const ehHoje = dia.data === hoje;
+              const fimDeSemana = coluna === 0 || coluna === 6;
+              const especial = especiais.get(dia.data);
+              const feriado = especial?.tipo === "feriado";
               return (
-                <div key={dia.data} className={cn("min-h-28 border-r p-1.5 last:border-r-0", !dia.doMes && "bg-muted/30")}>
-                  <div className={cn("mb-1 flex size-6 items-center justify-center rounded-full text-xs", ehHoje ? "bg-primary font-semibold text-primary-foreground" : dia.doMes ? "text-foreground" : "text-muted-foreground")}>
-                    {Number(dia.data.slice(8))}
+                <div
+                  key={dia.data}
+                  className={cn(
+                    "min-h-28 border-r p-1.5 last:border-r-0",
+                    fimDeSemana && "bg-slate-100/80",
+                    feriado && "bg-rose-50",
+                    !dia.doMes && "opacity-60",
+                  )}
+                >
+                  <div className="mb-1 flex items-start gap-1">
+                    <div className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs", ehHoje ? "bg-primary font-semibold text-primary-foreground" : feriado ? "font-semibold text-rose-700" : fimDeSemana ? "text-muted-foreground" : "text-foreground")}>
+                      {Number(dia.data.slice(8))}
+                    </div>
+                    {especial && (
+                      <span
+                        title={especial.tipo === "feriado" ? `Feriado nacional: ${especial.nome}` : `Ponto facultativo: ${especial.nome}`}
+                        className={cn("mt-0.5 truncate text-[10px] leading-tight font-medium", feriado ? "text-rose-700" : "text-amber-700")}
+                      >
+                        {especial.nome}
+                      </span>
+                    )}
                   </div>
                   <ul className="flex flex-col gap-1">
+                    {(datasPorDia.get(dia.data) ?? []).map((d) => (
+                      <li key={d.id}>
+                        <ChipData d={d} />
+                      </li>
+                    ))}
                     {itens.slice(0, POR_DIA).map((p) => (
                       <li key={p.id}>
                         <Chip p={p} />
@@ -127,6 +174,12 @@ export function Calendario({ pecas, f, mes, hoje }: { pecas: PecaProducao[]; f: 
           {semData.length > 40 && <p className="px-4 pb-3 text-xs text-muted-foreground">e mais {semData.length - 40}. Use os filtros para refinar.</p>}
         </section>
       )}
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5"><span className="inline-block size-3 rounded-sm border bg-slate-100" aria-hidden /> Fim de semana</span>
+        <span className="flex items-center gap-1.5"><span className="inline-block size-3 rounded-sm border border-rose-200 bg-rose-50" aria-hidden /> Feriado nacional</span>
+        <span className="flex items-center gap-1.5"><span className="font-medium text-amber-700">Nome em laranja</span> ponto facultativo (não pula prazo)</span>
+        <span className="flex items-center gap-1.5"><CalendarHeart className="size-3 text-violet-700" aria-hidden /> Data comemorativa do cliente</span>
+      </p>
       <p className="text-xs text-muted-foreground">
         Mostrando por {CALENDARIO_POR[f.cal].toLowerCase()}. {f.cal === "pub" ? "Publicações do mês na grade." : `Prazos de ${nomeDoMes(mes)} na grade.`}
       </p>

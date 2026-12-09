@@ -6,6 +6,7 @@ import { obterSessao } from "@/lib/sessao";
 import { temPermissao } from "@/lib/permissoes";
 import { lerFiltros } from "@/lib/producao";
 import { carregarProducao } from "./dados";
+import { carregarDatasDoMes } from "./datas";
 import { BarraProducao } from "./filtros";
 import { Calendario } from "./calendario";
 import { Kanban } from "./kanban";
@@ -19,7 +20,10 @@ export default async function ProducaoPage({ searchParams }: PageProps<"/produca
   const f = lerFiltros(await searchParams);
   const hojeMes = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()).slice(0, 7);
   const mes = f.mes ?? hojeMes;
-  const dados = await carregarProducao(f, mes);
+  const [dados, datas] = await Promise.all([
+    carregarProducao(f, mes),
+    f.vista === "calendario" ? carregarDatasDoMes(mes, f.cliente) : Promise.resolve([]),
+  ]);
   const podeCriar = temPermissao(ativo.cargo.permissoes, "pedidos.criar");
 
   return (
@@ -51,7 +55,7 @@ export default async function ProducaoPage({ searchParams }: PageProps<"/produca
 
       {f.vista === "tabela" && <Tabela pecas={dados.pecas} />}
       {f.vista === "kanban" && <Kanban pecas={dados.pecas} colunas={dados.colunas} />}
-      {f.vista === "calendario" && <Calendario pecas={dados.pecas} f={f} mes={mes} hoje={dados.hoje} />}
+      {f.vista === "calendario" && <Calendario pecas={dados.pecas} datas={datas} f={f} mes={mes} hoje={dados.hoje} />}
     </>
   );
 }

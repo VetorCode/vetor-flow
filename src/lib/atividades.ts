@@ -46,6 +46,10 @@ const NOMES_CAMPO: Record<string, string> = {
   franquia_acumulativa: "franquia acumulativa",
   quantidade: "quantidade",
   periodicidade: "periodicidade",
+  dia: "dia",
+  mes: "mês",
+  ano: "ano",
+  antecedencia_dias: "antecedência do lembrete",
   alerta_percentual: "alerta",
   regra_excedente: "regra de excedente",
   valor_unitario: "valor unitário",
@@ -105,6 +109,7 @@ export function camposAlterados(
 const OBJETO: Record<string, (d: Record<string, unknown>) => string> = {
   clientes: (d) => `o cliente ${d.nome ?? ""}`.trim(),
   contatos: (d) => `o contato ${d.nome ?? ""}`.trim(),
+  datas_comemorativas: (d) => `a data ${d.titulo ?? ""}`.trim(),
   cliente_marca: () => "a marca",
   arquivos_cliente: (d) => `o arquivo ${d.nome ?? ""}`.trim(),
   acessos_cliente: () => "um acesso ao portal",

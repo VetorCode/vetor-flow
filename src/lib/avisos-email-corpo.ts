@@ -9,6 +9,7 @@ type Aviso = {
   pedido_id: string | null;
   peca_id: string | null;
   tarefa_id: string | null;
+  cliente_id?: string | null;
 };
 
 export function escaparHtml(s: string) {
@@ -43,7 +44,7 @@ ${aviso.texto ? `<p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:
 /** Endereço completo do aviso (os clientes caem no portal; a equipe, na tarefa). */
 export function enderecoDoAviso(
   site: string,
-  aviso: Pick<Aviso, "tipo" | "pedido_id" | "peca_id" | "tarefa_id">,
+  aviso: Pick<Aviso, "tipo" | "pedido_id" | "peca_id" | "tarefa_id" | "cliente_id">,
 ) {
   return `${site.replace(/\/$/, "")}${linkDaNotificacao(aviso)}`;
 }

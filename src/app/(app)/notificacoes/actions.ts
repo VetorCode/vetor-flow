@@ -13,7 +13,7 @@ export async function abrirNotificacao(form: FormData) {
   const supabase = await criarClienteServidor();
   const { data } = await supabase
     .from("notificacoes")
-    .select("tipo, pedido_id, peca_id, tarefa_id, lida_em")
+    .select("tipo, pedido_id, peca_id, tarefa_id, cliente_id, lida_em")
     .eq("id", id.data)
     .maybeSingle();
   if (!data) redirect("/notificacoes");

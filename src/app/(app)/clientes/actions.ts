@@ -180,6 +180,64 @@ export async function removerContato(_: EstadoAcao, form: FormData): Promise<Est
 }
 
 // ---------------------------------------------------------------------------
+// Datas comemorativas do cliente
+// ---------------------------------------------------------------------------
+
+const dataComemorativaSchema = z.object({
+  titulo: z.string().trim().min(2, "Dê um nome à data (2 letras ou mais).").max(120, "Nome longo demais."),
+  dia: z.coerce.number().int().min(1, "Dia: de 1 a 31.").max(31, "Dia: de 1 a 31."),
+  mes: z.coerce.number().int().min(1, "Escolha o mês.").max(12, "Escolha o mês."),
+  ano: z.coerce.number().int().min(2020, "Ano inválido.").max(2100, "Ano inválido.").nullable(),
+  antecedencia_dias: z.coerce.number().int().min(0, "Antecedência inválida.").max(90, "Antecedência: até 90 dias."),
+  observacao: z.string().trim().max(500, "Observação: até 500 letras.").nullable(),
+});
+
+const DIAS_DO_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+export async function salvarDataComemorativa(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = form.get("id") ? uuid.safeParse(form.get("id")) : null;
+  const r = dataComemorativaSchema.safeParse({
+    titulo: form.get("titulo"),
+    dia: form.get("dia"),
+    mes: form.get("mes"),
+    ano: opcional(form.get("ano")),
+    antecedencia_dias: form.get("antecedencia_dias") ?? 21,
+    observacao: opcional(form.get("observacao")),
+  });
+  if (!cliente.success || (id && !id.success)) return { erro: "Dados inválidos." };
+  if (!r.success) return { erro: r.error.issues[0].message };
+  if (r.data.dia > DIAS_DO_MES[r.data.mes - 1]) return { erro: "Esse dia não existe nesse mês." };
+  const { supabase, agencia } = await contexto();
+  const { data, error } = id
+    ? await supabase.from("datas_comemorativas").update(r.data).eq("id", id.data).select("id")
+    : await supabase
+        .from("datas_comemorativas")
+        .insert({ agencia_id: agencia, cliente_id: cliente.data, ...r.data })
+        .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  revalidatePath("/producao");
+  return pronto(cliente.data, id ? "Data salva." : "Data adicionada.");
+}
+
+export async function removerDataComemorativa(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("datas_comemorativas")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  revalidatePath("/producao");
+  return pronto(cliente.data, "Data removida.");
+}
+
+// ---------------------------------------------------------------------------
 // Equipe do cliente
 // ---------------------------------------------------------------------------
 
