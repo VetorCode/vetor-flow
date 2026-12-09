@@ -28,7 +28,7 @@ export const ARTIGOS_GESTAO: Artigo[] = [
       {
         t: "p",
         texto:
-          "A capa mostra o logo e a cor da agência ao lado do logo e da cor do cliente. Cadastre os logos da agência (pode enviar várias versões, escolher qual usar e, se quiser, um ícone) em Configurações > Identidade. O logo e a cor do cliente vêm da ficha dele, nas abas Arquivos (categoria logo) e Marca.",
+          "A capa mostra o logo e a cor da agência ao lado do logo e da cor do cliente. Os arquivos ficam no kit de marca, que tem o mesmo padrão para a agência (Configurações > Identidade) e para cada cliente (ficha do cliente, aba Marca): logo principal, variação vertical, variação horizontal, ícone, logo negativo, logo positivo, logo em vetor (AI, Corel, EPS, SVG ou PDF) e manual da marca (PDF ou link). Os logos são em PNG. O relatório escolhe sozinho a versão certa para o fundo: negativo em capa escura, positivo em capa clara.",
       },
       { t: "titulo", texto: "Envio automático" },
       {

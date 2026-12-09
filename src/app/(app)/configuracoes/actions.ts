@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -590,24 +589,10 @@ export async function salvarPainel(
 }
 
 // ---------------------------------------------------------------------------
-// Identidade da agência: vários logos, um ícone e a cor, usados na capa dos relatórios
+// Cor da agência (capa dos relatórios). Os logos ficam no kit de marca (marca_arquivos).
 // ---------------------------------------------------------------------------
 
-const LOGO_MAX = 1_500_000;
-const MAX_LOGOS = 8;
-
-export type LogoAgencia = { id: string; caminho: string; nome: string };
-
-/** Confere o começo do arquivo: só PNG ou JPG de verdade entram. */
-async function tipoDaImagem(arquivo: File): Promise<"png" | "jpg" | null> {
-  const b = new Uint8Array(await arquivo.slice(0, 4).arrayBuffer());
-  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47)
-    return "png";
-  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
-  return null;
-}
-
-export async function salvarIdentidadeAgencia(
+export async function salvarCorAgencia(
   _: EstadoAcao,
   form: FormData,
 ): Promise<EstadoAcao> {
@@ -615,7 +600,6 @@ export async function salvarIdentidadeAgencia(
   if (cor && !/^#[0-9a-fA-F]{6}$/.test(cor))
     return { erro: "Cor inválida. Escolha uma cor no seletor." };
   const { supabase, agencia } = await contexto();
-
   const { data: atual, error: eLer } = await supabase
     .from("agencias")
     .select("marca")
@@ -623,79 +607,8 @@ export async function salvarIdentidadeAgencia(
     .single();
   if (eLer) return { erro: traduzirErroBanco(eLer) };
   const marca = { ...((atual?.marca ?? {}) as Record<string, unknown>) };
-
-  // logo único de antes vira o primeiro da lista
-  let logos = ((marca.logos as LogoAgencia[] | undefined) ?? []).slice();
-  if (marca.logo_caminho && typeof marca.logo_caminho === "string") {
-    logos.push({
-      id: randomUUID(),
-      caminho: marca.logo_caminho,
-      nome: "Logo",
-    });
-    delete marca.logo_caminho;
-  }
-
-  const remover = new Set(form.getAll("remover").map(String));
-  logos = logos.filter((l) => !remover.has(l.id));
-
-  async function enviar(arquivo: File): Promise<string | { erro: string }> {
-    if (arquivo.size > LOGO_MAX)
-      return { erro: `“${arquivo.name}” passou de 1,5 MB. Reduza a imagem.` };
-    const ext = await tipoDaImagem(arquivo);
-    if (!ext) return { erro: `“${arquivo.name}” precisa ser PNG ou JPG.` };
-    const caminho = `${agencia}/agencia/${randomUUID()}.${ext}`;
-    const { error } = await supabase.storage
-      .from("arquivos")
-      .upload(caminho, arquivo, {
-        contentType: ext === "png" ? "image/png" : "image/jpeg",
-      });
-    if (error)
-      return { erro: `Não consegui enviar “${arquivo.name}”. Tente de novo.` };
-    return caminho;
-  }
-
-  const novos = form
-    .getAll("logos")
-    .filter((f): f is File => f instanceof File && f.size > 0);
-  const icone0 = form.get("icone");
-  const totalBytes =
-    novos.reduce((t, f) => t + f.size, 0) +
-    (icone0 instanceof File ? icone0.size : 0);
-  if (totalBytes > 3_800_000)
-    return { erro: "Muitas imagens de uma vez. Envie até 3,8 MB por vez." };
-  if (logos.length + novos.length > MAX_LOGOS)
-    return { erro: `No máximo ${MAX_LOGOS} logos. Remova alguns antes.` };
-  for (const arquivo of novos) {
-    const r = await enviar(arquivo);
-    if (typeof r !== "string") return r;
-    logos.push({
-      id: randomUUID(),
-      caminho: r,
-      nome: arquivo.name.replace(/\.[^.]+$/, "").slice(0, 60) || "Logo",
-    });
-  }
-
-  const principal = String(form.get("principal") ?? "");
-  marca.logos = logos;
-  if (logos.length === 0) delete marca.logo_principal;
-  else
-    marca.logo_principal = logos.some((l) => l.id === principal)
-      ? principal
-      : logos.some((l) => l.id === marca.logo_principal)
-        ? marca.logo_principal
-        : logos[0].id;
-
-  const icone = form.get("icone");
-  if (form.get("remover_icone") === "on") delete marca.icone_caminho;
-  if (icone instanceof File && icone.size > 0) {
-    const r = await enviar(icone);
-    if (typeof r !== "string") return r;
-    marca.icone_caminho = r;
-  }
-
   if (cor) marca.cor_destaque = cor;
   else delete marca.cor_destaque;
-
   const { data, error } = await supabase
     .from("agencias")
     .update({ marca })
@@ -703,5 +616,5 @@ export async function salvarIdentidadeAgencia(
     .select("id");
   if (error) return { erro: traduzirErroBanco(error) };
   if (!data?.length) return { erro: "Você não tem permissão para fazer isso." };
-  return pronto("Identidade salva. Ela já vale nos próximos relatórios.");
+  return pronto("Cor salva. Ela já vale nos próximos relatórios.");
 }

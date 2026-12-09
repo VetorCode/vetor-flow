@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
+import { ordemDeLogo } from "@/lib/kit-marca";
 import {
   fundoParaLogo,
   luminanciaRGB,
@@ -93,81 +94,79 @@ export async function carregarIdentidade(
   banco: SupabaseClient,
   clienteId: string,
 ): Promise<Identidade> {
-  const [{ data: marca }, { data: arquivos }, { data: cli }] =
-    await Promise.all([
-      banco
-        .from("cliente_marca")
-        .select("cores")
-        .eq("cliente_id", clienteId)
-        .maybeSingle(),
-      banco
-        .from("arquivos_cliente")
-        .select("caminho, tipo_mime, tamanho")
-        .eq("cliente_id", clienteId)
-        .eq("categoria", "logo")
-        .is("excluido_em", null)
-        .order("criado_em", { ascending: false })
-        .limit(5),
-      banco
-        .from("clientes")
-        .select("agencia_id")
-        .eq("id", clienteId)
-        .maybeSingle(),
-    ]);
-
-  let logoCliente: string | null = null;
-  for (const a of arquivos ?? []) {
-    if (a.tamanho && Number(a.tamanho) > LIMITE) continue;
-    logoCliente = await baixarImagem(
-      banco,
-      a.caminho as string,
-      String(a.tipo_mime ?? ""),
-    );
-    if (logoCliente) break;
-  }
+  const [{ data: marca }, { data: cli }] = await Promise.all([
+    banco
+      .from("cliente_marca")
+      .select("cores")
+      .eq("cliente_id", clienteId)
+      .maybeSingle(),
+    banco
+      .from("clientes")
+      .select("agencia_id")
+      .eq("id", clienteId)
+      .maybeSingle(),
+  ]);
 
   let corAgencia: string | null = null;
+  let logoCliente: string | null = null;
   let logoAgencia: string | null = null;
   let iconeAgencia: string | null = null;
-  if (cli?.agencia_id) {
+
+  const paletaAgencia0 = async () => {
+    if (!cli?.agencia_id) return paletaDoCliente([null]);
     const { data: ag } = await banco
       .from("agencias")
       .select("marca")
       .eq("id", cli.agencia_id)
       .maybeSingle();
-    const m = (ag?.marca ?? {}) as {
-      cor_destaque?: string;
-      logo_caminho?: string;
-      logos?: { id: string; caminho: string }[];
-      logo_principal?: string;
-      icone_caminho?: string;
-    };
-    corAgencia = m.cor_destaque ?? null;
-    const pasta = `${cli.agencia_id}/`;
-    // o cliente do portal não lê a pasta da agência: o servidor lê só estas imagens
+    corAgencia =
+      ((ag?.marca ?? {}) as { cor_destaque?: string }).cor_destaque ?? null;
+    return paletaDoCliente([corAgencia]);
+  };
+  const paletaAgencia = await paletaAgencia0();
+  // as imagens ficam sobre a capa da agência: escura pede a versão negativa
+  const ordem = ordemDeLogo(paletaAgencia.sobreCapa === "#ffffff").filter(
+    (k) => k !== "icone",
+  );
+
+  if (cli?.agencia_id) {
+    // o cliente do portal não lê o kit da agência: o servidor lê só o kit desta agência e deste cliente
     const leitor = clienteDeServico() ?? banco;
-    const lista = m.logos?.length
-      ? m.logos
-      : m.logo_caminho
-        ? [{ id: "antigo", caminho: m.logo_caminho }]
-        : [];
-    const escolhido =
-      lista.find((l) => l.id === m.logo_principal) ?? lista[0] ?? null;
-    if (escolhido?.caminho.startsWith(pasta))
-      logoAgencia = await baixarImagem(
-        leitor,
-        escolhido.caminho,
-        mimeDoCaminho(escolhido.caminho),
+    const { data: linhas } = await leitor
+      .from("marca_arquivos")
+      .select("cliente_id, slot, caminho, tipo_mime")
+      .eq("agencia_id", cli.agencia_id)
+      .or(`cliente_id.is.null,cliente_id.eq.${clienteId}`)
+      .is("excluido_em", null)
+      .not("caminho", "is", null);
+    const kit = (dono: string | null) =>
+      new Map(
+        (linhas ?? [])
+          .filter((l) => (l.cliente_id ?? null) === dono)
+          .map((l) => [l.slot as string, l]),
       );
-    if (m.icone_caminho?.startsWith(pasta))
-      iconeAgencia = await baixarImagem(
-        leitor,
-        m.icone_caminho,
-        mimeDoCaminho(m.icone_caminho),
-      );
+    const escolher = async (
+      itens: Map<string, { caminho: unknown; tipo_mime: unknown }>,
+      chaves: string[],
+    ) => {
+      for (const k of chaves) {
+        const l = itens.get(k);
+        if (!l) continue;
+        const img = await baixarImagem(
+          leitor,
+          l.caminho as string,
+          String(l.tipo_mime ?? "") || mimeDoCaminho(l.caminho as string),
+        );
+        if (img) return img;
+      }
+      return null;
+    };
+    const kitAgencia = kit(null);
+    logoCliente = await escolher(kit(clienteId), ordem);
+    logoAgencia = await escolher(kitAgencia, ordem);
+    iconeAgencia = await escolher(kitAgencia, ["icone"]);
   }
 
-  const paletaAgencia = paletaDoCliente([corAgencia]);
   // as imagens ficam sobre a capa da agência
   const fundo = async (img: string | null) =>
     img

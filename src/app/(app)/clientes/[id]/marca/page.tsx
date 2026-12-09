@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
+import { KitDeMarca } from "@/components/kit-marca/kit-de-marca";
 import { Input } from "@/components/ui/input";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { salvarMarca } from "../../actions";
@@ -48,6 +49,20 @@ export default async function MarcaPage({
   const cores = (marca.cores as string[] | null) ?? [];
 
   return (
+    <div className="flex flex-col gap-6">
+      <section aria-labelledby="t-kit" className="flex flex-col gap-3">
+        <div>
+          <h2 id="t-kit" className="text-base font-semibold">
+            Kit de marca
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Os arquivos de identidade do cliente, no mesmo padrão da agência. Os
+            relatórios usam o logo e a cor daqui.
+          </p>
+        </div>
+        <KitDeMarca clienteId={cliente.id} podeEditar={podeEditar} />
+      </section>
+
     <FormAcao acao={salvarMarca} mostrarOk className="flex flex-col gap-6">
       <input type="hidden" name="cliente_id" value={cliente.id} />
       <fieldset disabled={!podeEditar} className="contents">
@@ -59,8 +74,7 @@ export default async function MarcaPage({
             Identidade visual
           </h2>
           <p className="mb-4 text-sm text-muted-foreground">
-            A equipe consulta aqui antes de criar. Logo e manual ficam em
-            Arquivos.
+            A equipe consulta aqui antes de criar.
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
@@ -141,5 +155,6 @@ export default async function MarcaPage({
         </div>
       )}
     </FormAcao>
+    </div>
   );
 }
