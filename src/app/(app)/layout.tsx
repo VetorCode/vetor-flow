@@ -30,11 +30,15 @@ async function Shell({ children }: { children: React.ReactNode }) {
   let servicos: ServicoMenu[] = [];
   if (sessao.ativo?.cargo.tipo === "equipe") {
     const supabase = await criarClienteServidor();
+    // só os serviços que algum cliente seu tem em contrato ativo
+    const { data: contratados } = await supabase.rpc("servicos_contratados");
+    const ids = ((contratados ?? []) as string[]).filter(Boolean);
     const { data: lista } = await supabase
       .from("servicos")
       .select("id, nome, icone, cor")
       .eq("agencia_id", sessao.ativo.agencia.id)
       .eq("ativo", true)
+      .in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"])
       .is("excluido_em", null)
       .order("ordem")
       .order("nome");

@@ -82,3 +82,13 @@ export function limitesDoSemestre(semestre: string) {
   const [a, s] = semestre.split("-").map(Number);
   return periodoDoPlano("semestral", a, s);
 }
+
+/** Limites de um bimestre "AAAA-B" (B de 1 a 6): 1 = jan e fev, 2 = mar e abr... */
+export function limitesDoBimestre(bimestre: string) {
+  const [a, b] = bimestre.split("-").map(Number);
+  const primeiro = (Math.min(6, Math.max(1, b)) - 1) * 2 + 1;
+  return {
+    inicio: `${a}-${dois(primeiro)}-01`,
+    fim: `${a}-${dois(primeiro + 1)}-${dois(ultimoDia(a, primeiro + 1))}`,
+  };
+}

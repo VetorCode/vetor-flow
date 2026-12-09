@@ -9,7 +9,7 @@ import {
   type StatusPeca,
 } from "@/lib/pedidos";
 import { colunasDoKanban, gradeDoMes, type Filtros } from "@/lib/producao";
-import { limitesDoSemestre } from "@/lib/planejamento";
+import { limitesDoBimestre, limitesDoSemestre } from "@/lib/planejamento";
 import { carregarMembrosEquipe } from "../clientes/dados";
 
 export type PecaProducao = {
@@ -95,18 +95,20 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
     consulta = consulta.ilike("titulo", `%${f.q.replace(/[\\%_]/g, "\\$&")}%`);
 
   // datas: no calendário por publicação, só o mês na tela (mais as peças sem data); na tabela, o mês escolhido
-  if (f.vista === "calendario" && f.cal === "pub") {
+  if (f.bimestre || f.semestre) {
+    const { inicio, fim } = f.bimestre
+      ? limitesDoBimestre(f.bimestre)
+      : limitesDoSemestre(f.semestre!);
+    consulta = consulta
+      .gte("data_publicacao", inicio)
+      .lte("data_publicacao", fim);
+  } else if (f.vista === "calendario" && f.cal === "pub") {
     const semanas = gradeDoMes(mesVisivel);
     const de = semanas[0][0].data;
     const ate = semanas[semanas.length - 1][6].data;
     consulta = consulta.or(
       `data_publicacao.is.null,and(data_publicacao.gte.${de},data_publicacao.lte.${ate})`,
     );
-  } else if (f.semestre) {
-    const { inicio, fim } = limitesDoSemestre(f.semestre);
-    consulta = consulta
-      .gte("data_publicacao", inicio)
-      .lte("data_publicacao", fim);
   } else if (f.vista === "tabela" && f.mes) {
     const [a, m] = f.mes.split("-").map(Number);
     const ultimo = new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);

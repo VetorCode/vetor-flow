@@ -44,11 +44,16 @@ export type Filtros = {
   plataforma: string | null;
   /** AAAA-1 ou AAAA-2: semestre da publicação. */
   semestre: string | null;
+  /** AAAA-1 a AAAA-6: bimestre da publicação. */
+  bimestre: string | null;
+  /** A pessoa escolheu a visão na URL (senão vale a padrão do serviço). */
+  vistaEscolhida: boolean;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 const SEMESTRE = /^\d{4}-[12]$/;
+const BIMESTRE = /^\d{4}-[1-6]$/;
 
 type Bruto = Record<string, string | string[] | undefined>;
 const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -68,6 +73,7 @@ export function lerFiltros(b: Bruto): Filtros {
   const tema = um(b.tema);
   const plataforma = um(b.plataforma)?.trim().slice(0, 40);
   const semestre = um(b.semestre);
+  const bimestre = um(b.bimestre);
   return {
     vista: vista && vista in VISTAS ? (vista as Vista) : "tabela",
     cliente: cliente && UUID.test(cliente) ? cliente : null,
@@ -92,6 +98,8 @@ export function lerFiltros(b: Bruto): Filtros {
     tema: tema && UUID.test(tema) ? tema : null,
     plataforma: plataforma ? plataforma : null,
     semestre: semestre && SEMESTRE.test(semestre) ? semestre : null,
+    bimestre: bimestre && BIMESTRE.test(bimestre) ? bimestre : null,
+    vistaEscolhida: !!vista && vista in VISTAS,
   };
 }
 
@@ -110,6 +118,8 @@ const PADRAO: Filtros = {
   tema: null,
   plataforma: null,
   semestre: null,
+  bimestre: null,
+  vistaEscolhida: false,
 };
 
 /** Endereço da página com os filtros atuais, trocando só o que mudou. Omite o que é padrão. */
@@ -120,6 +130,12 @@ export function enderecoProducao(
   const f = { ...atual, ...mudanca };
   const p = new URLSearchParams();
   for (const chave of Object.keys(PADRAO) as (keyof Filtros)[]) {
+    if (chave === "vistaEscolhida") continue;
+    // dentro de um serviço a visão padrão muda: a visão sempre vai explícita
+    if (chave === "vista" && f.servico) {
+      p.set("vista", f.vista);
+      continue;
+    }
     if (f[chave] !== PADRAO[chave] && f[chave] !== null && f[chave] !== "")
       p.set(chave, String(f[chave]));
   }
@@ -138,6 +154,7 @@ export function filtrosAtivos(f: Filtros) {
     f.tema,
     f.plataforma,
     f.semestre,
+    f.bimestre,
     f.q,
     f.status !== "abertas" ? f.status : null,
   ].filter(Boolean).length;

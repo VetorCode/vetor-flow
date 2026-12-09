@@ -48,7 +48,7 @@ export function aparenciaDoServico(
 }
 
 const ICONES_POR_NOME: [RegExp, string, string][] = [
-  [/social/, "smartphone", "#ec4899"],
+  [/social|marketing digital/, "smartphone", "#ec4899"],
   [/trafego|anuncio|midia paga/, "megaphone", "#2563eb"],
   [/motion|animac/, "clapperboard", "#f97316"],
   [/audiovisual|video|filme/, "video", "#dc2626"],
@@ -69,6 +69,10 @@ export type PerfilDeFiltros = {
   tema: boolean;
   /** filtro por plataforma (Instagram, LinkedIn, Meta Ads...) */
   plataforma: boolean;
+  /** filtro por bimestre de publicação */
+  bimestre: boolean;
+  /** visão com que a tela abre quando a pessoa não escolheu uma */
+  vistaPadrao: "tabela" | "kanban" | "calendario";
   /** texto de apoio sob o título */
   dica: string;
 };
@@ -78,50 +82,51 @@ const GERAL: PerfilDeFiltros = {
   semestre: false,
   tema: false,
   plataforma: false,
+  bimestre: false,
+  vistaPadrao: "tabela",
   dica: "As peças dos seus clientes, etapa por etapa.",
 };
 
 export function perfilDeFiltros(nomeDoServico: string | null): PerfilDeFiltros {
   if (!nomeDoServico) return GERAL;
   const n = semAcento(nomeDoServico);
-  if (/social/.test(n))
+  if (/social|marketing digital/.test(n))
     return {
       mesesRapidos: true,
       semestre: true,
+      bimestre: true,
       tema: true,
       plataforma: true,
+      vistaPadrao: "calendario",
       dica: "Calendário editorial do mês, por tema e por plataforma.",
     };
-  if (/trafego|anuncio|midia paga/.test(n))
-    return {
-      mesesRapidos: true,
-      semestre: false,
-      tema: false,
-      plataforma: true,
-      dica: "Criativos de anúncio por plataforma e mês de veiculação.",
-    };
-  if (/inbound|conteudo/.test(n))
+  if (/inbound|trafego|anuncio|midia paga/.test(n))
     return {
       mesesRapidos: true,
       semestre: true,
+      bimestre: true,
       tema: true,
-      plataforma: false,
-      dica: "Conteúdos por tema e mês de publicação.",
+      plataforma: true,
+      vistaPadrao: "calendario",
+      dica: "Conteúdos, páginas e anúncios por tema, plataforma e mês.",
     };
   if (/estrateg/.test(n))
     return {
-      mesesRapidos: false,
+      ...GERAL,
       semestre: true,
+      bimestre: true,
       tema: true,
-      plataforma: false,
-      dica: "Entregas de estratégia por semestre e tema.",
+      dica: "Pesquisas, estratégias e campanhas por semestre e tema.",
     };
   if (/audiovisual|video|filme|motion|animac/.test(n))
     return {
       ...GERAL,
       mesesRapidos: true,
+      vistaPadrao: "calendario",
       dica: "Roteiro, captação e edição, com as entregas do mês.",
     };
+  if (/branding|marca|design/.test(n))
+    return { ...GERAL, mesesRapidos: true, dica: "Peças e entregas de marca por mês." };
   return { ...GERAL, mesesRapidos: true };
 }
 

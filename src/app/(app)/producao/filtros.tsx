@@ -117,13 +117,14 @@ export function BarraProducao({
               ["Este mês", hojeMes],
               ["Próximo mês", proximoMes],
             ] as const).map(([nome, valor]) => {
-              const ligado = f.mes === valor && !f.semestre;
+              const ligado = f.mes === valor && !f.semestre && !f.bimestre;
               return (
                 <Link
                   key={valor}
                   href={enderecoProducao(f, {
                     mes: ligado ? null : valor,
                     semestre: null,
+                    bimestre: null,
                     ...(f.vista === "kanban" && !ligado
                       ? { vista: "calendario" as const }
                       : {}),
@@ -148,7 +149,12 @@ export function BarraProducao({
                   key={sm}
                   href={enderecoProducao(f, {
                     semestre: ligado ? null : sm,
+                    bimestre: null,
                     mes: null,
+                    // um período longo se lê melhor em lista
+                    ...(!ligado && f.vista !== "tabela"
+                      ? { vista: "tabela" as const }
+                      : {}),
                   })}
                   aria-pressed={ligado}
                   className={cn(
@@ -162,6 +168,34 @@ export function BarraProducao({
                   {sm.slice(0, 4) !== String(anoAtual)
                     ? ` ${sm.slice(0, 4)}`
                     : ""}
+                </Link>
+              );
+            })}
+          {perfil.bimestre &&
+            [1, 2, 3, 4, 5, 6].map((b) => {
+              const valor = `${anoAtual}-${b}`;
+              const ligado = f.bimestre === valor;
+              return (
+                <Link
+                  key={valor}
+                  href={enderecoProducao(f, {
+                    bimestre: ligado ? null : valor,
+                    semestre: null,
+                    mes: null,
+                    ...(!ligado && f.vista !== "tabela"
+                      ? { vista: "tabela" as const }
+                      : {}),
+                  })}
+                  aria-pressed={ligado}
+                  title={`${b}º bimestre de ${anoAtual}`}
+                  className={cn(
+                    "rounded-full border px-3 py-1.5 text-sm",
+                    ligado
+                      ? "border-primary bg-accent font-semibold text-accent-foreground"
+                      : "text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  {b}º bim.
                 </Link>
               );
             })}
@@ -184,6 +218,9 @@ export function BarraProducao({
         {f.servico && <input type="hidden" name="servico" value={f.servico} />}
         {f.semestre && (
           <input type="hidden" name="semestre" value={f.semestre} />
+        )}
+        {f.bimestre && (
+          <input type="hidden" name="bimestre" value={f.bimestre} />
         )}
         {f.vista === "calendario" && (
           <input type="hidden" name="mes" value={mes} />
@@ -380,7 +417,7 @@ export function BarraProducao({
           >
             Filtrar
           </button>
-          {(ativos > 0 || f.mes || f.semestre) && (
+          {(ativos > 0 || f.mes || f.semestre || f.bimestre) && (
             <Link
               href={enderecoProducao(f, {
                 cliente: null,
@@ -392,6 +429,7 @@ export function BarraProducao({
                 tema: null,
                 plataforma: null,
                 semestre: null,
+                bimestre: null,
                 q: "",
                 mes: f.vista === "calendario" ? f.mes : null,
               })}

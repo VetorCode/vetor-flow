@@ -28,13 +28,6 @@ export default async function ProducaoPage({
     .format(new Date())
     .slice(0, 7);
   const mes = f.mes ?? hojeMes;
-  const [dados, datas] = await Promise.all([
-    carregarProducao(f, mes),
-    f.vista === "calendario"
-      ? carregarDatasDoMes(mes, f.cliente)
-      : Promise.resolve([]),
-  ]);
-  const podeCriar = temPermissao(ativo.cargo.permissoes, "pedidos.criar");
   let servicoNome: string | null = null;
   let servicoIcone: string | null = null;
   let servicoCor: string | null = null;
@@ -54,6 +47,15 @@ export default async function ProducaoPage({
   const aparencia = servicoNome
     ? aparenciaDoServico(servicoNome, servicoIcone, servicoCor)
     : null;
+  // cada serviço abre na visão que faz sentido para ele (ex.: calendário no marketing digital)
+  if (!f.vistaEscolhida) f.vista = perfil.vistaPadrao;
+  const [dados, datas] = await Promise.all([
+    carregarProducao(f, mes),
+    f.vista === "calendario"
+      ? carregarDatasDoMes(mes, f.cliente)
+      : Promise.resolve([]),
+  ]);
+  const podeCriar = temPermissao(ativo.cargo.permissoes, "pedidos.criar");
 
   return (
     <>
