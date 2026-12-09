@@ -28,10 +28,10 @@ import {
   type Relatorio,
 } from "./index";
 import { paletaDoCliente, type Paleta } from "./cores";
-import { CapaPdf, ContracapaPdf } from "./pdf-capas";
+import { CapaPdf, ContracapaPdf, tamanhoDaPagina } from "./pdf-capas";
 
 /**
- * PDF do relatório. A mesma informação da tela, diagramada para papel A4,
+ * PDF do relatório. A mesma informação da tela, diagramada para papel (vertical A4, horizontal 16:9),
  * em pé (vertical) ou deitado (horizontal). Só roda no servidor.
  */
 
@@ -600,11 +600,7 @@ export function RelatorioPdf({
         imagens={imagensCapa}
       />
 
-      <Page
-        size="A4"
-        orientation={horizontal ? "landscape" : "portrait"}
-        style={s.pagina}
-      >
+      <Page size={tamanhoDaPagina(horizontal)} style={s.pagina}>
         <View style={s.cabecalho} fixed>
           <Text>
             {(r.agencia ?? "Vetor Flow").toUpperCase()} · RELATÓRIO MENSAL

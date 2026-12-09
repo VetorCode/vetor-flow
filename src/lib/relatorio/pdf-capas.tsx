@@ -129,9 +129,14 @@ function Formas({
   );
 }
 
+/** Vertical em A4; horizontal em 16:9 (842 × 474 pt), próprio para tela e projetor. */
+export function tamanhoDaPagina(horizontal: boolean): "A4" | [number, number] {
+  return horizontal ? [842, 474] : "A4";
+}
+
 export function CapaPdf({ r, horizontal, A, P, imagens }: Props) {
-  const L = horizontal ? 841 : 595;
-  const H = horizontal ? 594 : 841;
+  const L = horizontal ? 842 : 595;
+  const H = horizontal ? 474 : 841;
   const margem = horizontal ? 56 : 48;
   const cor = A.sobreCapa;
   const [ano, mes] = r.competencia.split("-");
@@ -140,8 +145,7 @@ export function CapaPdf({ r, horizontal, A, P, imagens }: Props) {
 
   return (
     <Page
-      size="A4"
-      orientation={horizontal ? "landscape" : "portrait"}
+      size={tamanhoDaPagina(horizontal)}
       style={{ backgroundColor: A.capa, fontFamily: "Inter", color: cor }}
     >
       <Formas L={L} H={H} A={A} P={P} variante="capa" />
@@ -275,16 +279,15 @@ export function CapaPdf({ r, horizontal, A, P, imagens }: Props) {
 }
 
 export function ContracapaPdf({ r, horizontal, A, P, imagens }: Props) {
-  const L = horizontal ? 841 : 595;
-  const H = horizontal ? 594 : 841;
+  const L = horizontal ? 842 : 595;
+  const H = horizontal ? 474 : 841;
   const margem = horizontal ? 56 : 48;
   const cor = A.sobreCapa;
   const logoVetorFlow = cor === "#ffffff" ? LOGO_CLARO : LOGO_ESCURO;
 
   return (
     <Page
-      size="A4"
-      orientation={horizontal ? "landscape" : "portrait"}
+      size={tamanhoDaPagina(horizontal)}
       style={{ backgroundColor: A.capa, fontFamily: "Inter", color: cor }}
     >
       <Formas L={L} H={H} A={A} P={P} variante="contracapa" />
