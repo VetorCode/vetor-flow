@@ -38,10 +38,17 @@ export type Filtros = {
   /** AAAA-MM: mês do calendário (e filtro de publicação na tabela). */
   mes: string | null;
   cal: CalendarioPor;
+  /** Tema editorial (linha editorial) de um plano do cliente. */
+  tema: string | null;
+  /** Canal/plataforma da peça (Instagram, LinkedIn, YouTube...). */
+  plataforma: string | null;
+  /** AAAA-1 ou AAAA-2: semestre da publicação. */
+  semestre: string | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
+const SEMESTRE = /^\d{4}-[12]$/;
 
 type Bruto = Record<string, string | string[] | undefined>;
 const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -58,6 +65,9 @@ export function lerFiltros(b: Bruto): Filtros {
   const servico = um(b.servico);
   const mes = um(b.mes);
   const etapa = um(b.etapa)?.trim().slice(0, 80);
+  const tema = um(b.tema);
+  const plataforma = um(b.plataforma)?.trim().slice(0, 40);
+  const semestre = um(b.semestre);
   return {
     vista: vista && vista in VISTAS ? (vista as Vista) : "tabela",
     cliente: cliente && UUID.test(cliente) ? cliente : null,
@@ -79,6 +89,9 @@ export function lerFiltros(b: Bruto): Filtros {
     q: (um(b.q) ?? "").trim().slice(0, 80),
     mes: mes && MES.test(mes) ? mes : null,
     cal: cal && cal in CALENDARIO_POR ? (cal as CalendarioPor) : "pub",
+    tema: tema && UUID.test(tema) ? tema : null,
+    plataforma: plataforma ? plataforma : null,
+    semestre: semestre && SEMESTRE.test(semestre) ? semestre : null,
   };
 }
 
@@ -94,6 +107,9 @@ const PADRAO: Filtros = {
   q: "",
   mes: null,
   cal: "pub",
+  tema: null,
+  plataforma: null,
+  semestre: null,
 };
 
 /** Endereço da página com os filtros atuais, trocando só o que mudou. Omite o que é padrão. */
@@ -119,6 +135,9 @@ export function filtrosAtivos(f: Filtros) {
     f.etapa,
     f.prioridade,
     f.formato,
+    f.tema,
+    f.plataforma,
+    f.semestre,
     f.q,
     f.status !== "abertas" ? f.status : null,
   ].filter(Boolean).length;

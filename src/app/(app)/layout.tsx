@@ -1,3 +1,4 @@
+import type { ServicoMenu } from "@/lib/servicos";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -26,18 +27,18 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
   // avisos não lidos (só a equipe recebe); o RLS já limita aos da própria pessoa
   let naoLidas = 0;
-  let servicos: { id: string; nome: string }[] = [];
+  let servicos: ServicoMenu[] = [];
   if (sessao.ativo?.cargo.tipo === "equipe") {
     const supabase = await criarClienteServidor();
     const { data: lista } = await supabase
       .from("servicos")
-      .select("id, nome")
+      .select("id, nome, icone, cor")
       .eq("agencia_id", sessao.ativo.agencia.id)
       .eq("ativo", true)
       .is("excluido_em", null)
       .order("ordem")
       .order("nome");
-    servicos = (lista ?? []) as { id: string; nome: string }[];
+    servicos = (lista ?? []) as ServicoMenu[];
     const { count } = await supabase
       .from("notificacoes")
       .select("id", { count: "exact", head: true })

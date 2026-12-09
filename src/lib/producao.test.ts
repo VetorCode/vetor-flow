@@ -16,9 +16,18 @@ describe("filtros da produção", () => {
     expect(f).toEqual({
       vista: "kanban", cliente: ID, responsavel: "eu", etapa: "Design", status: "atrasadas",
       prioridade: "urgente", formato: ID, q: "natal", mes: "2026-12", cal: "prazo", servico: null,
+      tema: null, plataforma: null, semestre: null,
     });
     const ruim = lerFiltros({ vista: "mapa", cliente: "x'; drop", responsavel: "todos", status: "?", prioridade: "máxima", mes: "2026-13", cal: "x" });
     expect(ruim).toMatchObject({ vista: "tabela", cliente: null, responsavel: null, status: "abertas", prioridade: null, mes: null, cal: "pub" });
+  });
+
+  it("filtra por tema, plataforma e semestre, descartando o inválido", () => {
+    const f = lerFiltros({ tema: ID, plataforma: "  Instagram ", semestre: "2027-1" });
+    expect(f).toMatchObject({ tema: ID, plataforma: "Instagram", semestre: "2027-1" });
+    expect(lerFiltros({ tema: "x", semestre: "2027-3" })).toMatchObject({ tema: null, semestre: null });
+    expect(enderecoProducao(f)).toBe(`/producao?tema=${ID}&plataforma=Instagram&semestre=2027-1`);
+    expect(filtrosAtivos(f)).toBe(3);
   });
 
   it("filtra por tipo de demanda e mantém o filtro no endereço", () => {

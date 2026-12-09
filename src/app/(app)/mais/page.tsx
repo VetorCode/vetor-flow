@@ -1,8 +1,8 @@
+import { aparenciaDoServico, type ServicoMenu } from "@/lib/servicos";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Bell,
-  Layers,
   Building2,
   FileText,
   Settings,
@@ -29,18 +29,18 @@ export default async function MaisPage() {
     temPermissao(permissoes, "configuracoes.editar");
 
   let naoLidas = 0;
-  let servicos: { id: string; nome: string }[] = [];
+  let servicos: ServicoMenu[] = [];
   if (equipe && ativo) {
     const supabase = await criarClienteServidor();
     const { data: lista } = await supabase
       .from("servicos")
-      .select("id, nome")
+      .select("id, nome, icone, cor")
       .eq("agencia_id", ativo.agencia.id)
       .eq("ativo", true)
       .is("excluido_em", null)
       .order("ordem")
       .order("nome");
-    servicos = (lista ?? []) as { id: string; nome: string }[];
+    servicos = (lista ?? []) as ServicoMenu[];
     const { count } = await supabase
       .from("notificacoes")
       .select("id", { count: "exact", head: true })
@@ -99,16 +99,24 @@ export default async function MaisPage() {
             Produção por tipo de demanda
           </h2>
           <div className="grid grid-cols-2 gap-3">
-            {servicos.map((sv) => (
-              <Link
-                key={sv.id}
-                href={`/producao?servico=${sv.id}`}
-                className="flex min-h-14 items-center gap-2 rounded-xl border bg-card px-3 text-sm font-medium active:bg-muted"
-              >
-                <Layers className="size-4 shrink-0" aria-hidden="true" />
-                {sv.nome}
-              </Link>
-            ))}
+            {servicos.map((sv) => {
+              const { Icone, cor } = aparenciaDoServico(sv.nome, sv.icone, sv.cor);
+              return (
+                <Link
+                  key={sv.id}
+                  href={`/producao?servico=${sv.id}`}
+                  className="flex min-h-14 items-center gap-2 rounded-xl border bg-card px-3 text-sm font-medium active:bg-muted"
+                >
+                  <span
+                    className="flex size-7 shrink-0 items-center justify-center rounded-md"
+                    style={{ backgroundColor: `${cor}1f`, color: cor }}
+                  >
+                    <Icone className="size-4" aria-hidden="true" />
+                  </span>
+                  {sv.nome}
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}

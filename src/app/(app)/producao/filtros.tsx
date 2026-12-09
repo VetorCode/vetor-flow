@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, Columns3, List, Search } from "lucide-react";
+import { somarMeses } from "@/lib/producao";
+import type { PerfilDeFiltros } from "@/lib/servicos";
 import { seletor } from "@/lib/estilos";
 import { PRIORIDADE } from "@/lib/pedidos";
 import {
@@ -26,11 +28,33 @@ export function BarraProducao({
   f,
   dados,
   mes,
+  hojeMes,
+  perfil,
 }: {
   f: Filtros;
   dados: Dados;
   mes: string;
+  hojeMes: string;
+  perfil: PerfilDeFiltros;
 }) {
+  const anoAtual = Number(hojeMes.slice(0, 4));
+  const semestreAtual = `${anoAtual}-${Number(hojeMes.slice(5)) <= 6 ? 1 : 2}`;
+  const semestres = [
+    `${anoAtual}-1`,
+    `${anoAtual}-2`,
+    `${anoAtual + 1}-1`,
+  ];
+  const temasVisiveis = dados.temas.filter(
+    (t) => !f.cliente || t.cliente_id === f.cliente,
+  );
+  const plataformas = [
+    ...new Set(
+      [...dados.pecas.map((p) => p.plataforma), f.plataforma].filter(
+        (x): x is string => !!x,
+      ),
+    ),
+  ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const proximoMes = somarMeses(hojeMes, 1);
   const ativos = filtrosAtivos(f);
   const campo = "flex min-w-36 flex-1 flex-col gap-1";
   const rotulo = "text-xs text-muted-foreground";
@@ -88,6 +112,67 @@ export function BarraProducao({
           >
             Atrasadas
           </Link>
+          {perfil.mesesRapidos &&
+            ([
+              ["Este mês", hojeMes],
+              ["Próximo mês", proximoMes],
+            ] as const).map(([nome, valor]) => {
+              const ligado = f.mes === valor && !f.semestre;
+              return (
+                <Link
+                  key={valor}
+                  href={enderecoProducao(f, {
+                    mes: ligado ? null : valor,
+                    semestre: null,
+                    ...(f.vista === "kanban" && !ligado
+                      ? { vista: "calendario" as const }
+                      : {}),
+                  })}
+                  aria-pressed={ligado}
+                  className={cn(
+                    "rounded-full border px-3 py-1.5 text-sm",
+                    ligado
+                      ? "border-primary bg-accent font-semibold text-accent-foreground"
+                      : "text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  {nome}
+                </Link>
+              );
+            })}
+          {perfil.semestre &&
+            semestres.map((sm) => {
+              const ligado = f.semestre === sm;
+              return (
+                <Link
+                  key={sm}
+                  href={enderecoProducao(f, {
+                    semestre: ligado ? null : sm,
+                    mes: null,
+                  })}
+                  aria-pressed={ligado}
+                  className={cn(
+                    "rounded-full border px-3 py-1.5 text-sm",
+                    ligado
+                      ? "border-primary bg-accent font-semibold text-accent-foreground"
+                      : "text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  {sm.slice(5)}º semestre{sm === semestreAtual ? " (atual)" : ""}
+                  {sm.slice(0, 4) !== String(anoAtual)
+                    ? ` ${sm.slice(0, 4)}`
+                    : ""}
+                </Link>
+              );
+            })}
+          {f.cliente && (
+            <Link
+              href={`/clientes/${f.cliente}/planejamento`}
+              className="rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
+            >
+              Planejamento do cliente
+            </Link>
+          )}
         </nav>
       </div>
 
@@ -96,6 +181,10 @@ export function BarraProducao({
         className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3"
       >
         <input type="hidden" name="vista" value={f.vista} />
+        {f.servico && <input type="hidden" name="servico" value={f.servico} />}
+        {f.semestre && (
+          <input type="hidden" name="semestre" value={f.semestre} />
+        )}
         {f.vista === "calendario" && (
           <input type="hidden" name="mes" value={mes} />
         )}
@@ -212,6 +301,46 @@ export function BarraProducao({
             ))}
           </select>
         </div>
+        {perfil.tema && (
+          <div className={campo}>
+            <label htmlFor="f-tema" className={rotulo}>
+              Tema (linha editorial)
+            </label>
+            <select
+              id="f-tema"
+              name="tema"
+              defaultValue={f.tema ?? ""}
+              className={cn(seletor, "h-9")}
+            >
+              <option value="">Todos</option>
+              {temasVisiveis.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.frente} · {t.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {perfil.plataforma && (
+          <div className={campo}>
+            <label htmlFor="f-plataforma" className={rotulo}>
+              Plataforma
+            </label>
+            <select
+              id="f-plataforma"
+              name="plataforma"
+              defaultValue={f.plataforma ?? ""}
+              className={cn(seletor, "h-9")}
+            >
+              <option value="">Todas</option>
+              {plataformas.map((x) => (
+                <option key={x} value={x}>
+                  {x}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className={campo}>
           <label htmlFor="f-prioridade" className={rotulo}>
             Prioridade
@@ -251,7 +380,7 @@ export function BarraProducao({
           >
             Filtrar
           </button>
-          {(ativos > 0 || f.mes) && (
+          {(ativos > 0 || f.mes || f.semestre) && (
             <Link
               href={enderecoProducao(f, {
                 cliente: null,
@@ -260,6 +389,9 @@ export function BarraProducao({
                 status: "abertas",
                 prioridade: null,
                 formato: null,
+                tema: null,
+                plataforma: null,
+                semestre: null,
                 q: "",
                 mes: f.vista === "calendario" ? f.mes : null,
               })}

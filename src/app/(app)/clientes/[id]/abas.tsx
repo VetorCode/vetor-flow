@@ -20,6 +20,7 @@ export function AbasCliente({
     { href: `${base}/equipe`, rotulo: "Equipe" },
     { href: `${base}/marca`, rotulo: "Marca" },
     { href: `${base}/contatos`, rotulo: "Contatos" },
+    { href: `${base}/planejamento`, rotulo: "Planejamento" },
     { href: `${base}/datas`, rotulo: "Datas" },
     { href: `${base}/acessos`, rotulo: "Acesso ao portal" },
     ...(contratos ? [{ href: `${base}/contratos`, rotulo: "Contratos" }] : []),

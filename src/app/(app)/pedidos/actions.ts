@@ -781,3 +781,24 @@ export async function removerAnotacao(
     };
   return pronto(r.data.pedido_id, "Comentário removido.");
 }
+
+/** Define (ou limpa) o tema editorial de uma peça. A regra de quem pode está no banco. */
+export async function definirTemaPeca(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const peca = uuid.safeParse(form.get("peca_id"));
+  const texto = opcional(form.get("tema_id"));
+  const tema = texto ? uuid.safeParse(texto) : null;
+  if (!pedido.success || !peca.success || (tema && !tema.success))
+    return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("definir_tema_peca", {
+    p_peca: peca.data,
+    p_tema: tema?.success ? tema.data : null,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/producao");
+  return pronto(pedido.data, "Tema da peça salvo.");
+}

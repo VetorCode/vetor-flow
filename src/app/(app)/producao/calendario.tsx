@@ -26,7 +26,8 @@ function Chip({ p }: { p: PecaProducao }) {
   return (
     <Link
       href={`/pedidos/${p.pedidoId}`}
-      title={`${p.titulo} · ${p.cliente} · ${p.etapa}`}
+      title={`${p.titulo} · ${p.cliente} · ${p.etapa}${p.tema ? ` · ${p.tema}` : ""}`}
+      style={p.temaCor ? { borderLeft: `3px solid ${p.temaCor}` } : undefined}
       className={cn(
         "block truncate rounded px-1.5 py-0.5 text-[11px] leading-tight hover:brightness-95",
         corDaEtapa(p.etapaTipo, p.status),

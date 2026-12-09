@@ -15,6 +15,7 @@ import { Marca } from "@/components/marca";
 import { MenuLateral } from "@/components/menu-lateral";
 import { NavLink } from "@/components/nav-link";
 import { NavServico } from "@/components/nav-servico";
+import type { ServicoMenu } from "@/lib/servicos";
 import { trocarAgencia } from "@/app/(app)/actions";
 import type { Sessao } from "@/lib/sessao";
 import { iniciais } from "@/lib/texto";
@@ -69,7 +70,7 @@ export function AppSidebar({
 }: {
   sessao: Sessao;
   naoLidas?: number;
-  servicos?: { id: string; nome: string }[];
+  servicos?: ServicoMenu[];
 }) {
   const { pessoa, ativo, vinculos } = sessao;
   const equipe = ativo?.cargo.tipo === "equipe";
@@ -162,7 +163,13 @@ export function AppSidebar({
               <ItemMenu item={i} />
               {i.rotulo === "Produção" &&
                 servicos.map((sv) => (
-                  <NavServico key={sv.id} id={sv.id} nome={sv.nome} />
+                  <NavServico
+                    key={sv.id}
+                    id={sv.id}
+                    nome={sv.nome}
+                    icone={sv.icone}
+                    cor={sv.cor}
+                  />
                 ))}
             </Fragment>
           ))}

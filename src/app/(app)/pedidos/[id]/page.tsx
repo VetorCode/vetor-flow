@@ -65,6 +65,7 @@ import { LinhaEtapas, type EtapaChip } from "../etapas";
 import { areaDaEtapa, etapaAtualDe, etapaRevisadaPor } from "@/lib/etapas";
 import type { Referencia } from "@/lib/referencias";
 import { BriefingDaPeca } from "./briefing-peca";
+import { TemaDaPeca, type TemaOpcao } from "./tema-peca";
 import { carregarMembrosEquipe } from "../../clientes/dados";
 
 export const metadata: Metadata = { title: "Pedido" };
@@ -88,6 +89,7 @@ type Peca = {
   status: StatusPeca;
   excedente: boolean;
   rodadas_ajuste_usadas: number;
+  tema_id: string | null;
 };
 type Versao = {
   id: string;
@@ -131,6 +133,7 @@ export default async function PedidoPage({
     notFound();
   const perms = ativo.cargo.permissoes;
   const podeTriar = temPermissao(perms, "pedidos.triar");
+  const podeVerTemas = ativo.cargo.tipo === "equipe";
   const gestao = temPermissao(perms, "tarefas.concluir_qualquer");
   const gerencia = temPermissao(perms, "configuracoes.editar");
 
@@ -160,7 +163,7 @@ export default async function PedidoPage({
     supabase
       .from("pecas")
       .select(
-        "id, titulo, formato_id, plataforma, data_publicacao, status, excedente, rodadas_ajuste_usadas",
+        "id, titulo, formato_id, plataforma, data_publicacao, status, excedente, rodadas_ajuste_usadas, tema_id",
       )
       .eq("pedido_id", id)
       .is("excluido_em", null)
@@ -275,6 +278,17 @@ export default async function PedidoPage({
       ? sp.peca
       : tarefas.find((x) => x.id === etapaPedida)?.peca_id;
   const pecaAberta = pecas.find((p) => p.id === pecaPedida);
+  let temasDoCliente: TemaOpcao[] = [];
+  if (pecaAberta && podeVerTemas) {
+    const { data: temasBd } = await supabase
+      .from("temas_editoriais")
+      .select("id, nome, frente, cor")
+      .eq("cliente_id", pedido.cliente_id)
+      .is("excluido_em", null)
+      .order("frente")
+      .order("ordem");
+    temasDoCliente = (temasBd ?? []) as TemaOpcao[];
+  }
   const briefingDe = new Map(
     (briefingsBd ?? []).map((b) => [b.peca_id as string, b as BriefingPeca]),
   );
@@ -742,6 +756,16 @@ export default async function PedidoPage({
             </header>
 
             {faixa}
+
+            {podeVerTemas && (
+              <TemaDaPeca
+                pedidoId={pedido.id}
+                pecaId={peca.id}
+                temaId={peca.tema_id}
+                temas={temasDoCliente}
+                podeEditar={podeTriar}
+              />
+            )}
 
             <LinhaEtapas
               etapas={chipsDe(peca.id)}

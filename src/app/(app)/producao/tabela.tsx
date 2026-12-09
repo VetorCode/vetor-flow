@@ -56,6 +56,18 @@ export function Tabela({ pecas }: { pecas: PecaProducao[] }) {
                   </span>
                   <ChipPrioridade p={p} />
                 </div>
+                {p.tema && (
+                  <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: p.temaCor ?? "#94a3b8" }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">
+                      {p.frente} · {p.tema}
+                    </span>
+                  </div>
+                )}
                 {p.motivoDevolucao && (
                   <div className="mt-0.5 truncate text-xs text-orange-700">
                     Devolvida: {p.motivoDevolucao}

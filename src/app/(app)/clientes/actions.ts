@@ -10,6 +10,7 @@ import { enviarLinkDeAcesso } from "@/lib/supabase/envio-link";
 import { origemDoSite } from "@/lib/site";
 import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
 import { nomeDeArquivoSeguro } from "@/lib/texto";
+import { periodoDoPlano } from "@/lib/planejamento";
 
 // Quem pode o quê é decidido pelo RLS. Aqui: validação, gravação e mensagens.
 
@@ -552,4 +553,188 @@ export async function removerArquivo(
   if (error) return { erro: traduzirErroBanco(error) };
   if (!data?.length) return { erro: SEM_PERMISSAO };
   return pronto(cliente.data, "Arquivo removido da ficha.");
+}
+
+// ---------------------------------------------------------------------------
+// Planejamento editorial (anual, semestral e mensal) e seus temas
+// ---------------------------------------------------------------------------
+
+const planoSchema = z.object({
+  nivel: z.enum(["anual", "semestral", "mensal"]),
+  ano: z.coerce.number().int().min(2020, "Ano inválido.").max(2100, "Ano inválido."),
+  parte: z.coerce.number().int().min(1).max(12),
+  titulo: z.string().trim().min(1, "Dê um título ao plano.").max(120, "Título: no máximo 120 caracteres."),
+  diretriz: z.string().trim().max(4000, "Diretriz: no máximo 4000 caracteres.").nullable(),
+});
+
+/** Cria um plano. O período vem do nível; o plano "pai" (ano ou semestre) é ligado sozinho. */
+export async function criarPlano(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const r = planoSchema.safeParse({
+    nivel: form.get("nivel"),
+    ano: form.get("ano"),
+    parte: form.get("parte") || 1,
+    titulo: form.get("titulo"),
+    diretriz: opcional(form.get("diretriz")),
+  });
+  if (!cliente.success) return { erro: "Cliente inválido." };
+  if (!r.success) return { erro: r.error.issues[0].message };
+  const { inicio, fim } = periodoDoPlano(r.data.nivel, r.data.ano, r.data.parte);
+  const { supabase, agencia } = await contexto();
+
+  const { data: existe } = await supabase
+    .from("planejamentos_editoriais")
+    .select("id")
+    .eq("cliente_id", cliente.data)
+    .eq("nivel", r.data.nivel)
+    .eq("inicio", inicio)
+    .is("excluido_em", null)
+    .limit(1);
+  if (existe?.length) return { erro: "Já existe um plano para esse período." };
+
+  // pai: o plano de nível acima que cobre este período
+  let paiId: string | null = null;
+  if (r.data.nivel !== "anual") {
+    const { data: candidatos } = await supabase
+      .from("planejamentos_editoriais")
+      .select("id, nivel, inicio, fim")
+      .eq("cliente_id", cliente.data)
+      .is("excluido_em", null)
+      .lte("inicio", inicio)
+      .gte("fim", fim);
+    const ordem = r.data.nivel === "mensal" ? ["semestral", "anual"] : ["anual"];
+    for (const n of ordem) {
+      const achado = (candidatos ?? []).find((c) => c.nivel === n);
+      if (achado) {
+        paiId = achado.id as string;
+        break;
+      }
+    }
+  }
+
+  const { data, error } = await supabase
+    .from("planejamentos_editoriais")
+    .insert({
+      agencia_id: agencia,
+      cliente_id: cliente.data,
+      nivel: r.data.nivel,
+      inicio,
+      fim,
+      titulo: r.data.titulo,
+      diretriz: r.data.diretriz,
+      pai_id: paiId,
+    })
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, "Plano criado.");
+}
+
+export async function salvarPlano(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  const titulo = z.string().trim().min(1, "Dê um título ao plano.").max(120).safeParse(form.get("titulo"));
+  const diretriz = z.string().trim().max(4000, "Diretriz: no máximo 4000 caracteres.").nullable().safeParse(opcional(form.get("diretriz")));
+  if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
+  if (!titulo.success) return { erro: titulo.error.issues[0].message };
+  if (!diretriz.success) return { erro: diretriz.error.issues[0].message };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("planejamentos_editoriais")
+    .update({ titulo: titulo.data, diretriz: diretriz.data })
+    .eq("id", id.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, "Plano salvo.");
+}
+
+/** Arquiva o plano e os temas dele (as peças que usavam um tema ficam com o tema, só some da lista). */
+export async function arquivarPlano(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const agora = new Date().toISOString();
+  const { data, error } = await supabase
+    .from("planejamentos_editoriais")
+    .update({ excluido_em: agora })
+    .eq("id", id.data)
+    .is("excluido_em", null)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  await supabase
+    .from("temas_editoriais")
+    .update({ excluido_em: agora })
+    .eq("planejamento_id", id.data)
+    .is("excluido_em", null);
+  revalidatePath("/producao");
+  return pronto(cliente.data, "Plano arquivado.");
+}
+
+const temaSchema = z.object({
+  frente: z.string().trim().min(1, "Informe a frente.").max(60, "Frente: no máximo 60 caracteres."),
+  nome: z.string().trim().min(1, "Dê um nome ao tema.").max(120, "Tema: no máximo 120 caracteres."),
+  descricao: z.string().trim().max(2000, "Descrição: no máximo 2000 caracteres.").nullable(),
+  cor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Cor inválida."),
+});
+
+export async function criarTema(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const plano = uuid.safeParse(form.get("planejamento_id"));
+  const r = temaSchema.safeParse({
+    frente: form.get("frente"),
+    nome: form.get("nome"),
+    descricao: opcional(form.get("descricao")),
+    cor: form.get("cor") || "#0e7c74",
+  });
+  if (!cliente.success || !plano.success) return { erro: "Dados inválidos." };
+  if (!r.success) return { erro: r.error.issues[0].message };
+  const { supabase, agencia } = await contexto();
+  const { data, error } = await supabase
+    .from("temas_editoriais")
+    .insert({
+      agencia_id: agencia,
+      cliente_id: cliente.data,
+      planejamento_id: plano.data,
+      ...r.data,
+    })
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  revalidatePath("/producao");
+  return pronto(cliente.data, "Tema adicionado.");
+}
+
+export async function arquivarTema(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("temas_editoriais")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .is("excluido_em", null)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  revalidatePath("/producao");
+  return pronto(cliente.data, "Tema removido.");
 }

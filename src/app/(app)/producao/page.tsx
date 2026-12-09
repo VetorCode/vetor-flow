@@ -6,6 +6,7 @@ import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { temPermissao } from "@/lib/permissoes";
 import { lerFiltros } from "@/lib/producao";
+import { aparenciaDoServico, perfilDeFiltros } from "@/lib/servicos";
 import { carregarProducao } from "./dados";
 import { carregarDatasDoMes } from "./datas";
 import { BarraProducao } from "./filtros";
@@ -35,22 +36,41 @@ export default async function ProducaoPage({
   ]);
   const podeCriar = temPermissao(ativo.cargo.permissoes, "pedidos.criar");
   let servicoNome: string | null = null;
+  let servicoIcone: string | null = null;
+  let servicoCor: string | null = null;
   if (f.servico) {
     const supabase = await criarClienteServidor();
     const { data: sv } = await supabase
       .from("servicos")
-      .select("nome")
+      .select("nome, icone, cor")
       .eq("agencia_id", ativo.agencia.id)
       .eq("id", f.servico)
       .maybeSingle();
     servicoNome = (sv?.nome as string | undefined) ?? null;
+    servicoIcone = (sv?.icone as string | null | undefined) ?? null;
+    servicoCor = (sv?.cor as string | null | undefined) ?? null;
   }
+  const perfil = perfilDeFiltros(servicoNome);
+  const aparencia = servicoNome
+    ? aparenciaDoServico(servicoNome, servicoIcone, servicoCor)
+    : null;
 
   return (
     <>
       <header className="flex flex-wrap items-center gap-3">
         <div className="flex-1">
-          <h1 className="text-[26px] font-bold tracking-tight">
+          <h1 className="flex items-center gap-2.5 text-[26px] font-bold tracking-tight">
+            {aparencia && (
+              <span
+                className="flex size-9 items-center justify-center rounded-lg"
+                style={{
+                  backgroundColor: `${aparencia.cor}1f`,
+                  color: aparencia.cor,
+                }}
+              >
+                <aparencia.Icone className="size-5" aria-hidden="true" />
+              </span>
+            )}
             {servicoNome ? `Produção · ${servicoNome}` : "Produção"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -73,7 +93,13 @@ export default async function ProducaoPage({
         )}
       </header>
 
-      <BarraProducao f={f} dados={dados} mes={mes} />
+      <BarraProducao
+        f={f}
+        dados={dados}
+        mes={mes}
+        hojeMes={hojeMes}
+        perfil={perfil}
+      />
 
       <p className="text-sm text-muted-foreground" role="status">
         {dados.pecas.length} {dados.pecas.length === 1 ? "peça" : "peças"}

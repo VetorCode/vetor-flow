@@ -2,14 +2,25 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Layers } from "lucide-react";
+import { aparenciaDoServico } from "@/lib/servicos";
 import { cn } from "@/lib/utils";
 
 /** Item do menu para um tipo de demanda (serviço): abre a Produção só com as peças dele. */
-export function NavServico({ id, nome }: { id: string; nome: string }) {
+export function NavServico({
+  id,
+  nome,
+  icone,
+  cor,
+}: {
+  id: string;
+  nome: string;
+  icone?: string | null;
+  cor?: string | null;
+}) {
   const caminho = usePathname();
   const servico = useSearchParams().get("servico");
   const ativo = caminho === "/producao" && servico === id;
+  const { Icone, cor: tom } = aparenciaDoServico(nome, icone, cor);
   return (
     <Link
       href={`/producao?servico=${id}`}
@@ -22,7 +33,12 @@ export function NavServico({ id, nome }: { id: string; nome: string }) {
           : "text-secondary-foreground hover:bg-muted",
       )}
     >
-      <Layers className="size-3.5 shrink-0" aria-hidden="true" />
+      <span
+        className="flex size-5 shrink-0 items-center justify-center rounded"
+        style={{ backgroundColor: `${tom}1f`, color: tom }}
+      >
+        <Icone className="size-3.5" aria-hidden="true" />
+      </span>
       <span className="truncate group-data-[modo=icones]/menu:hidden">
         {nome}
       </span>

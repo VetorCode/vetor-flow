@@ -9,6 +9,7 @@ import {
   type StatusPeca,
 } from "@/lib/pedidos";
 import { colunasDoKanban, gradeDoMes, type Filtros } from "@/lib/producao";
+import { limitesDoSemestre } from "@/lib/planejamento";
 import { carregarMembrosEquipe } from "../clientes/dados";
 
 export type PecaProducao = {
@@ -33,6 +34,10 @@ export type PecaProducao = {
   responsavelId: string | null;
   responsavel: string | null;
   motivoDevolucao: string | null;
+  temaId: string | null;
+  tema: string | null;
+  temaCor: string | null;
+  frente: string | null;
 };
 
 const LIMITE = 500;
@@ -67,7 +72,7 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
   let consulta = supabase
     .from("pecas")
     .select(
-      "id, titulo, status, excedente, plataforma, data_publicacao, pedido_id, cliente_id, formato_id",
+      "id, titulo, status, excedente, plataforma, data_publicacao, pedido_id, cliente_id, formato_id, tema_id",
     )
     .eq("agencia_id", agencia)
     .is("excluido_em", null)
@@ -84,6 +89,8 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
     consulta = idsDoServico.length
       ? consulta.in("formato_id", idsDoServico)
       : consulta.eq("id", "00000000-0000-0000-0000-000000000000");
+  if (f.tema) consulta = consulta.eq("tema_id", f.tema);
+  if (f.plataforma) consulta = consulta.eq("plataforma", f.plataforma);
   if (f.q)
     consulta = consulta.ilike("titulo", `%${f.q.replace(/[\\%_]/g, "\\$&")}%`);
 
@@ -95,6 +102,11 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
     consulta = consulta.or(
       `data_publicacao.is.null,and(data_publicacao.gte.${de},data_publicacao.lte.${ate})`,
     );
+  } else if (f.semestre) {
+    const { inicio, fim } = limitesDoSemestre(f.semestre);
+    consulta = consulta
+      .gte("data_publicacao", inicio)
+      .lte("data_publicacao", fim);
   } else if (f.vista === "tabela" && f.mes) {
     const [a, m] = f.mes.split("-").map(Number);
     const ultimo = new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
@@ -108,6 +120,7 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
     { data: clientes },
     { data: formatos },
     { data: etapasConfig },
+    { data: temasBd },
     membros,
   ] = await Promise.all([
     consulta,
@@ -129,8 +142,18 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
       .select("titulo, ordem")
       .eq("agencia_id", agencia)
       .is("excluido_em", null),
+    supabase
+      .from("temas_editoriais")
+      .select("id, nome, frente, cor, cliente_id")
+      .eq("agencia_id", agencia)
+      .is("excluido_em", null)
+      .order("frente")
+      .order("ordem"),
     carregarMembrosEquipe(agencia),
   ]);
+  const temas = new Map(
+    (temasBd ?? []).map((t) => [t.id as string, t]),
+  );
   const pecas = pecasBd ?? [];
 
   const pedidoIds = [...new Set(pecas.map((p) => p.pedido_id as string))];
@@ -203,6 +226,12 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
           ? "Cliente"
           : null,
       motivoDevolucao: (t?.motivo_devolucao as string | null) ?? null,
+      temaId: (p.tema_id as string | null) ?? null,
+      tema: (temas.get(p.tema_id as string)?.nome as string | undefined) ?? null,
+      temaCor:
+        (temas.get(p.tema_id as string)?.cor as string | undefined) ?? null,
+      frente:
+        (temas.get(p.tema_id as string)?.frente as string | undefined) ?? null,
     };
   });
 
@@ -257,6 +286,13 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
     todasEtapas,
     clientes: (clientes ?? []) as { id: string; nome: string }[],
     formatos: (formatos ?? []) as { id: string; nome: string }[],
+    temas: (temasBd ?? []) as {
+      id: string;
+      nome: string;
+      frente: string;
+      cor: string | null;
+      cliente_id: string;
+    }[],
     membros,
     limiteAtingido: pecas.length >= LIMITE,
     hoje,
