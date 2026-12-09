@@ -6,7 +6,6 @@ import {
   FileText,
   LayoutGrid,
   ListChecks,
-  LogOut,
   Plus,
   Settings,
 } from "lucide-react";
@@ -14,7 +13,6 @@ import Link from "next/link";
 import { Marca } from "@/components/marca";
 import { MenuLateral } from "@/components/menu-lateral";
 import { NavLink } from "@/components/nav-link";
-import { sair } from "@/app/login/actions";
 import { trocarAgencia } from "@/app/(app)/actions";
 import type { Sessao } from "@/lib/sessao";
 import { iniciais } from "@/lib/texto";
@@ -221,12 +219,12 @@ export function AppSidebar({
           </form>
         )}
 
-        <div className="flex items-center gap-2.5 px-1.5 group-data-[modo=icones]/menu:flex-col group-data-[modo=icones]/menu:px-0">
+        <div className="flex items-start gap-2.5 px-1.5 group-data-[modo=icones]/menu:flex-col group-data-[modo=icones]/menu:items-center group-data-[modo=icones]/menu:px-0">
           <Link
             href="/minha-conta/dados"
             aria-label="Meu perfil"
             title="Meu perfil"
-            className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-[13px] font-semibold text-blue-700"
+            className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-[13px] font-semibold text-blue-700"
           >
             {pessoa.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage
@@ -240,33 +238,26 @@ export function AppSidebar({
             )}
           </Link>
           <div className={`min-w-0 flex-1 ${TXT}`}>
-            <div className="truncate text-[13px] font-semibold">
+            <div className="text-[13px] leading-snug font-semibold break-words">
               {pessoa.nome}
             </div>
-            <div className="truncate text-xs text-muted-foreground">
-              {ativo
-                ? `${ativo.cargo.nome} · ${ativo.agencia.nome}`
-                : pessoa.email}
+            <div className="text-xs leading-snug break-words text-muted-foreground">
+              {ativo ? ativo.cargo.nome : pessoa.email}
             </div>
+            {ativo && (
+              <div className="text-xs leading-snug break-words text-muted-foreground">
+                {ativo.agencia.nome}
+              </div>
+            )}
           </div>
           <Link
             href="/minha-conta"
             aria-label="Minha conta"
-            title="Minha conta: dados, notificações e senha"
-            className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+            title="Minha conta: dados, notificações, senha e sair"
+            className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <Settings className="size-4" />
           </Link>
-          <form action={sair}>
-            <button
-              type="submit"
-              aria-label="Sair"
-              title="Sair"
-              className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <LogOut className="size-4" />
-            </button>
-          </form>
         </div>
       </div>
     </MenuLateral>

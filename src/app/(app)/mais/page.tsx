@@ -1,15 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  Bell,
-  Building2,
-  FileText,
-  LogOut,
-  Settings,
-  UserCog,
-} from "lucide-react";
+import { Bell, Building2, FileText, Settings, UserCog } from "lucide-react";
+import { BotaoSair } from "@/components/botao-sair";
 import { InstalarApp } from "@/components/instalar-app";
-import { sair } from "@/app/login/actions";
 import { trocarAgencia } from "@/app/(app)/actions";
 import { obterSessao } from "@/lib/sessao";
 import { temPermissao } from "@/lib/permissoes";
@@ -116,14 +109,7 @@ export default async function MaisPage() {
 
       <InstalarApp />
 
-      <form action={sair}>
-        <button
-          type="submit"
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border text-sm font-medium text-muted-foreground active:bg-muted"
-        >
-          <LogOut className="size-4" aria-hidden="true" /> Sair
-        </button>
-      </form>
+      <BotaoSair grande />
     </>
   );
 }
