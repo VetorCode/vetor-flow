@@ -9,6 +9,7 @@ const ABAS = [
   { href: "/configuracoes/cargos", rotulo: "Cargos" },
   { href: "/configuracoes/servicos", rotulo: "Serviços e formatos" },
   { href: "/configuracoes/unidades", rotulo: "Unidades" },
+  { href: "/configuracoes/painel", rotulo: "Painel" },
 ];
 
 export function AbasConfiguracoes() {

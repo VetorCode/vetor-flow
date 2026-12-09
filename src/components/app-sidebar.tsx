@@ -61,7 +61,7 @@ export function AppSidebar({ sessao, naoLidas = 0 }: { sessao: Sessao; naoLidas?
   const trabalho: Item[] = [
     { rotulo: "Minha semana", href: "/", icone: <CheckSquare className="size-4" /> },
     { rotulo: "Notificações", href: "/notificacoes", icone: <Bell className="size-4" />, selo: naoLidas },
-    { rotulo: "Painel", icone: <LayoutGrid className="size-4" /> },
+    { rotulo: "Painel", href: "/painel", icone: <LayoutGrid className="size-4" /> },
     { rotulo: "Pedidos", href: "/pedidos", icone: <ListChecks className="size-4" /> },
     { rotulo: "Produção", href: "/producao", icone: <CalendarDays className="size-4" /> },
   ];

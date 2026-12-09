@@ -7,6 +7,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { origemDoSite } from "@/lib/site";
 import { enviarLinkDeAcesso } from "@/lib/supabase/envio-link";
 import { ehPermissao } from "@/lib/permissoes";
+import { BLOCOS, PERFIS } from "@/lib/painel";
 import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
 
 // Todas as ações gravam na agência ativa. Quem pode o quê é decidido pelo RLS do banco;
@@ -370,4 +371,55 @@ export async function moverTarefa(_: EstadoAcao, form: FormData): Promise<Estado
     if (error) return { erro: traduzirErroBanco(error) };
   }
   return pronto("Ordem alterada.");
+}
+
+// ---------------------------------------------------------------------------
+// Painel: limites de alerta e blocos por perfil
+// ---------------------------------------------------------------------------
+
+const limite = (nome: string, max: number) =>
+  z.coerce
+    .number({ message: `${nome}: digite um número.` })
+    .int(`${nome}: use um número inteiro.`)
+    .min(1, `${nome}: o mínimo é 1.`)
+    .max(max, `${nome}: o máximo é ${max}.`);
+
+const painelSchema = z.object({
+  limite_refacoes: limite("Refações", 20),
+  dias_triagem_parada: limite("Dias de triagem parada", 30),
+  dias_aprovacao_parada: limite("Dias esperando o cliente", 30),
+  atrasos_criticos: limite("Atrasos críticos", 50),
+});
+
+export async function salvarPainel(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+  const r = painelSchema.safeParse({
+    limite_refacoes: form.get("limite_refacoes"),
+    dias_triagem_parada: form.get("dias_triagem_parada"),
+    dias_aprovacao_parada: form.get("dias_aprovacao_parada"),
+    atrasos_criticos: form.get("atrasos_criticos"),
+  });
+  if (!r.success) return { erro: primeiroErro(r) };
+
+  // o formulário manda uma caixa por perfil e bloco; caixa desmarcada não vem no envio
+  const blocos: Record<string, Record<string, boolean>> = {};
+  for (const perfil of PERFIS) {
+    for (const b of BLOCOS) {
+      if (!b.perfis.includes(perfil)) continue;
+      (blocos[perfil] ??= {})[b.chave] = form.has(`bloco:${perfil}:${b.chave}`);
+    }
+  }
+
+  const { supabase, agencia } = await contexto();
+  const { data: atual } = await supabase
+    .from("painel_configuracoes")
+    .select("id")
+    .eq("agencia_id", agencia)
+    .is("excluido_em", null)
+    .maybeSingle();
+  const { error } = atual
+    ? await supabase.from("painel_configuracoes").update({ ...r.data, blocos }).eq("id", atual.id)
+    : await supabase.from("painel_configuracoes").insert({ agencia_id: agencia, ...r.data, blocos });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/painel");
+  return pronto("Painel salvo.");
 }
