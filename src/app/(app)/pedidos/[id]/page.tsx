@@ -44,6 +44,7 @@ import { faltaEntregar, type BriefingPeca, type Entrega } from "@/lib/entregas";
 import { cn } from "@/lib/utils";
 import {
   atribuirTarefa,
+  reatribuirTriagem,
   cancelarPeca,
   cancelarPedido,
   concluirTarefa,
@@ -275,6 +276,7 @@ export default async function PedidoPage({
   );
 
   // contratos ativos e serviços/formatos, só para a triagem
+  let candidatosTriagem: { pessoa_id: string; nome: string }[] = [];
   let contratos: { id: string; titulo: string }[] = [];
   let servicos: {
     id: string;
@@ -282,6 +284,10 @@ export default async function PedidoPage({
     formatos: { id: string; nome: string }[];
   }[] = [];
   if (pedido.estado === "triagem" && podeTriar) {
+    const { data: quemTria } = await supabase.rpc("candidatos_triagem", {
+      p_pedido: pedido.id,
+    });
+    candidatosTriagem = (quemTria ?? []) as typeof candidatosTriagem;
     const [{ data: c }, { data: s }] = await Promise.all([
       supabase
         .from("contratos")
@@ -386,7 +392,7 @@ export default async function PedidoPage({
     if (t.tipo === "aprovacao_cliente") return false;
     return t.pessoa_id
       ? t.pessoa_id === pessoa.id
-      : (t.cargo_id !== null && ativo.cargoIds.includes(t.cargo_id));
+      : t.cargo_id !== null && ativo.cargoIds.includes(t.cargo_id);
   };
 
   // quem escreve o briefing (atendimento ou gestão) e o conteúdo (cargo da etapa ou gestão)
@@ -402,7 +408,8 @@ export default async function PedidoPage({
         (t) =>
           t.peca_id === p.id &&
           t.entrega === "briefing" &&
-          (t.cargo_id !== null && ativo.cargoIds.includes(t.cargo_id)),
+          t.cargo_id !== null &&
+          ativo.cargoIds.includes(t.cargo_id),
       ));
   const editaConteudo = (p: Peca) =>
     aberta(p) &&
@@ -411,7 +418,8 @@ export default async function PedidoPage({
         (t) =>
           t.peca_id === p.id &&
           t.entrega === "conteudo" &&
-          (t.cargo_id !== null && ativo.cargoIds.includes(t.cargo_id)),
+          t.cargo_id !== null &&
+          ativo.cargoIds.includes(t.cargo_id),
       ));
 
   const itemDaVersao = (v: Versao, descartavel: boolean): ItemArquivo => ({
@@ -454,7 +462,9 @@ export default async function PedidoPage({
   const ehMinha = (x: Tarefa) =>
     (x.status === "pendente" || x.status === "em_andamento") &&
     x.tipo !== "aprovacao_cliente" &&
-    (x.pessoa_id ? x.pessoa_id === pessoa.id : (x.cargo_id !== null && ativo.cargoIds.includes(x.cargo_id)));
+    (x.pessoa_id
+      ? x.pessoa_id === pessoa.id
+      : x.cargo_id !== null && ativo.cargoIds.includes(x.cargo_id));
   const cargoDe = (id: string | null) =>
     cargos?.find((c) => c.id === id)?.nome as string | undefined;
   const chipsDe = (pecaId: string): EtapaChip[] =>
@@ -504,7 +514,8 @@ export default async function PedidoPage({
         ? "proxima"
         : situacaoDoPrazo(t.prazo, hoje);
     const candidatos = equipe.filter(
-      (m) => (t.cargo_id !== null && m.cargo_ids.includes(t.cargo_id)) || m.gestao,
+      (m) =>
+        (t.cargo_id !== null && m.cargo_ids.includes(t.cargo_id)) || m.gestao,
     );
     const aprovInterna = t.tipo === "aprovacao_interna";
     const aprovCliente = t.tipo === "aprovacao_cliente";
@@ -641,7 +652,8 @@ export default async function PedidoPage({
                 : "O cliente aprova ou pede ajuste."
               : minhaDepois
                 ? `A sua etapa, "${minhaDepois.titulo}", começa depois desta. Você será avisado.`
-                : (atual.cargo_id !== null && ativo.cargoIds.includes(atual.cargo_id))
+                : atual.cargo_id !== null &&
+                    ativo.cargoIds.includes(atual.cargo_id)
                   ? atual.pessoa_id
                     ? "É do seu cargo, mas foi escalada para outra pessoa."
                     : "É do seu cargo e está sem responsável. Peça à gestão para escalar alguém."
@@ -1215,6 +1227,37 @@ export default async function PedidoPage({
           {pedido.prazo_triagem && `, até ${dataBr(pedido.prazo_triagem)}`}.
         </p>
       )}
+
+      {pedido.estado === "triagem" &&
+        podeTriar &&
+        candidatosTriagem.length > 0 && (
+          <FormAcao
+            acao={reatribuirTriagem}
+            mostrarOk
+            className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-5 py-3 text-sm"
+          >
+            <input type="hidden" name="pedido_id" value={pedido.id} />
+            <label htmlFor="triagem-pessoa" className="font-medium">
+              Passar a triagem para
+            </label>
+            <select
+              id="triagem-pessoa"
+              name="pessoa_id"
+              defaultValue={pedido.triagem_responsavel_id ?? ""}
+              className={cn(seletor, "h-9 min-w-48")}
+            >
+              <option value="">Responsável padrão do atendimento</option>
+              {candidatosTriagem.map((m) => (
+                <option key={m.pessoa_id} value={m.pessoa_id}>
+                  {m.nome}
+                </option>
+              ))}
+            </select>
+            <BotaoEnviar variante="ghost" className="h-9">
+              Passar
+            </BotaoEnviar>
+          </FormAcao>
+        )}
 
       {pedido.estado === "triagem" && podeTriar && (
         <section

@@ -268,6 +268,25 @@ export async function atribuirTarefa(
   );
 }
 
+/** Passa a triagem do pedido para outra pessoa (ou volta ao responsável padrão, se vier vazio). */
+export async function reatribuirTriagem(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const pessoaTexto = opcional(form.get("pessoa_id"));
+  const pessoa = pessoaTexto ? uuid.safeParse(pessoaTexto) : null;
+  if (!pedido.success || (pessoa && !pessoa.success))
+    return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("reatribuir_triagem", {
+    p_pedido: pedido.data,
+    p_pessoa: pessoa?.data ?? null,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(pedido.data, "Triagem passada.");
+}
+
 export async function devolverTarefa(
   _: EstadoAcao,
   form: FormData,
