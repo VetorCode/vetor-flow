@@ -34,7 +34,11 @@ import { paletaDoCliente, type Paleta } from "./cores";
  * em pé (vertical) ou deitado (horizontal). Só roda no servidor.
  */
 
-type MarcaPdf = { paleta: Paleta; logo: string | null };
+type MarcaPdf = {
+  paleta: Paleta;
+  logo: string | null;
+  icone?: string | null;
+};
 export type IdentidadePdf = { cliente: MarcaPdf; agencia: MarcaPdf };
 
 export type FormatoPdf = "vertical" | "horizontal";
@@ -477,7 +481,10 @@ export function RelatorioPdf({
   const P = identidade?.cliente.paleta ?? paletaDoCliente([]);
   const logo = identidade?.cliente.logo ?? null;
   const A = identidade?.agencia.paleta ?? paletaDoCliente([]);
+  const iconeAgencia = identidade?.agencia.icone ?? null;
   const logoAgencia = identidade?.agencia.logo ?? null;
+  // sem logo, o ícone da agência ocupa o lugar
+  const imagemAgencia = logoAgencia ?? iconeAgencia;
   const horizontal = formato === "horizontal";
   const larguraPagina = horizontal ? 842 : 595;
   const util = larguraPagina - 72;
@@ -516,7 +523,7 @@ export function RelatorioPdf({
             { backgroundColor: A.capa, color: A.sobreCapa, gap: 18 },
           ]}
         >
-          {logoAgencia || logo ? (
+          {imagemAgencia || logo ? (
             <View
               style={{
                 flexDirection: "row",
@@ -524,11 +531,11 @@ export function RelatorioPdf({
                 justifyContent: "space-between",
               }}
             >
-              {logoAgencia ? (
+              {imagemAgencia ? (
                 <View style={{ flex: 1 }}>
                   <View
                     style={{
-                      width: 130,
+                      width: logoAgencia ? 130 : 54,
                       height: 54,
                       backgroundColor: "#ffffff",
                       borderRadius: 8,
@@ -539,7 +546,7 @@ export function RelatorioPdf({
                   >
                     {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf, não é <img> */}
                     <Image
-                      src={logoAgencia}
+                      src={imagemAgencia}
                       style={{
                         width: "100%",
                         height: "100%",

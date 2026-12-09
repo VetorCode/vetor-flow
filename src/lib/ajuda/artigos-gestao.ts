@@ -24,6 +24,12 @@ export const ARTIGOS_GESTAO: Artigo[] = [
           "Para mandar ou arquivar, clique em Baixar PDF vertical ou Baixar PDF horizontal.",
         ],
       },
+      { t: "titulo", texto: "Logo e cor nos relatórios" },
+      {
+        t: "p",
+        texto:
+          "A capa mostra o logo e a cor da agência ao lado do logo e da cor do cliente. Cadastre os logos da agência (pode enviar várias versões, escolher qual usar e, se quiser, um ícone) em Configurações > Identidade. O logo e a cor do cliente vêm da ficha dele, nas abas Arquivos (categoria logo) e Marca.",
+      },
       { t: "titulo", texto: "Envio automático" },
       {
         t: "p",

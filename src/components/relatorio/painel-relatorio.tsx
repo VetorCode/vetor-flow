@@ -68,6 +68,8 @@ export function PainelRelatorio({
 }) {
   const P = identidade?.cliente.paleta;
   const A = identidade?.agencia.paleta;
+  const imagemAgencia =
+    identidade?.agencia.logo ?? identidade?.agencia.icone ?? null;
   const t = r.totais;
   const v = variacaoDoMes(r);
   const pctAprov = porcento(t.aprovadas, t.total);
@@ -104,12 +106,12 @@ export function PainelRelatorio({
           color: A?.sobreCapa ?? "#ffffff",
         }}
       >
-        {(identidade?.agencia.logo || identidade?.cliente.logo) && (
+        {(imagemAgencia || identidade?.cliente.logo) && (
           <div className="flex items-center justify-between gap-3">
-            {identidade?.agencia.logo ? (
+            {imagemAgencia ? (
               // eslint-disable-next-line @next/next/no-img-element -- logo da agência em data URL
               <img
-                src={identidade.agencia.logo}
+                src={imagemAgencia}
                 alt={`Logo de ${r.agencia ?? "a agência"}`}
                 className="h-12 max-w-40 rounded-lg bg-white object-contain p-1.5"
               />

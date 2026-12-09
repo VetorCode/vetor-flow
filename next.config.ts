@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
     "/api/cron/relatorios": PDF_ARQUIVOS,
   },
   partialPrefetching: true,
+  experimental: {
+    // logos da agência sobem pelo formulário (a Vercel aceita até 4,5 MB por envio)
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -10,7 +10,12 @@ import { paletaDoCliente, type Paleta } from "./cores";
  * mudanças na ficha ou nas configurações aparecem sozinhas.
  */
 
-export type MarcaVisual = { paleta: Paleta; logo: string | null };
+export type MarcaVisual = {
+  paleta: Paleta;
+  logo: string | null;
+  /** Só o símbolo da marca (quadrado), quando a agência enviou. */
+  icone?: string | null;
+};
 export type Identidade = {
   cliente: MarcaVisual;
   agencia: MarcaVisual;
@@ -89,6 +94,7 @@ export async function carregarIdentidade(
 
   let corAgencia: string | null = null;
   let logoAgencia: string | null = null;
+  let iconeAgencia: string | null = null;
   if (cli?.agencia_id) {
     const { data: ag } = await banco
       .from("agencias")
@@ -98,16 +104,33 @@ export async function carregarIdentidade(
     const m = (ag?.marca ?? {}) as {
       cor_destaque?: string;
       logo_caminho?: string;
+      logos?: { id: string; caminho: string }[];
+      logo_principal?: string;
+      icone_caminho?: string;
     };
     corAgencia = m.cor_destaque ?? null;
-    if (m.logo_caminho && m.logo_caminho.startsWith(`${cli.agencia_id}/`)) {
-      // o cliente do portal não lê a pasta da agência: o servidor lê só esta imagem
+    const pasta = `${cli.agencia_id}/`;
+    // o cliente do portal não lê a pasta da agência: o servidor lê só estas imagens
+    const leitor = clienteDeServico() ?? banco;
+    const lista = m.logos?.length
+      ? m.logos
+      : m.logo_caminho
+        ? [{ id: "antigo", caminho: m.logo_caminho }]
+        : [];
+    const escolhido =
+      lista.find((l) => l.id === m.logo_principal) ?? lista[0] ?? null;
+    if (escolhido?.caminho.startsWith(pasta))
       logoAgencia = await baixarImagem(
-        clienteDeServico() ?? banco,
-        m.logo_caminho,
-        mimeDoCaminho(m.logo_caminho),
+        leitor,
+        escolhido.caminho,
+        mimeDoCaminho(escolhido.caminho),
       );
-    }
+    if (m.icone_caminho?.startsWith(pasta))
+      iconeAgencia = await baixarImagem(
+        leitor,
+        m.icone_caminho,
+        mimeDoCaminho(m.icone_caminho),
+      );
   }
 
   return {
@@ -115,6 +138,10 @@ export async function carregarIdentidade(
       paleta: paletaDoCliente((marca?.cores as string[] | null) ?? []),
       logo: logoCliente,
     },
-    agencia: { paleta: paletaDoCliente([corAgencia]), logo: logoAgencia },
+    agencia: {
+      paleta: paletaDoCliente([corAgencia]),
+      logo: logoAgencia,
+      icone: iconeAgencia,
+    },
   };
 }
