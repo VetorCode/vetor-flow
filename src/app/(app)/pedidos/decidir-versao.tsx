@@ -17,11 +17,17 @@ export function DecidirVersao({
   comoCliente?: boolean;
 }) {
   const formulario = (
-    <FormAcao acao={decidirVersao} limparAoSalvar className="mt-2 flex flex-col gap-2">
+    <FormAcao
+      acao={decidirVersao}
+      limparAoSalvar
+      className="mt-2 flex flex-col gap-2"
+    >
       <input type="hidden" name="pedido_id" value={pedidoId} />
       <input type="hidden" name="id" value={versaoId} />
       <label htmlFor={`dec-${versaoId}`} className="text-xs font-medium">
-        {comoCliente ? "Seu comentário (obrigatório para pedir ajuste)" : "Comentário do cliente (obrigatório para pedir ajuste)"}
+        {comoCliente
+          ? "Seu comentário (obrigatório para pedir ajuste)"
+          : "Comentário do cliente (obrigatório para pedir ajuste)"}
       </label>
       <textarea
         id={`dec-${versaoId}`}
@@ -35,7 +41,12 @@ export function DecidirVersao({
         <BotaoEnviar name="decisao" value="aprovar" className="h-8">
           Aprovar
         </BotaoEnviar>
-        <BotaoEnviar name="decisao" value="ajuste" variante="outline" className="h-8">
+        <BotaoEnviar
+          name="decisao"
+          value="ajuste"
+          variante="outline"
+          className="h-8"
+        >
           Pedir ajuste
         </BotaoEnviar>
       </div>
@@ -44,7 +55,9 @@ export function DecidirVersao({
   if (comoCliente) return formulario;
   return (
     <details className="mt-2">
-      <summary className="cursor-pointer text-xs font-medium text-primary hover:underline">Decidir pelo cliente</summary>
+      <summary className="cursor-pointer text-xs font-medium text-primary hover:underline">
+        Decidir pelo cliente
+      </summary>
       {formulario}
     </details>
   );

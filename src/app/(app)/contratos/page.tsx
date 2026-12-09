@@ -37,17 +37,28 @@ type Linha = {
 
 export default async function ContratosGeralPage() {
   const { ativo } = await obterSessao();
-  if (!ativo || ativo.cargo.tipo !== "equipe" || !temPermissao(ativo.cargo.permissoes, "contratos.ver")) notFound();
+  if (
+    !ativo ||
+    ativo.cargo.tipo !== "equipe" ||
+    !temPermissao(ativo.cargo.permissoes, "contratos.ver")
+  )
+    notFound();
 
   const supabase = await criarClienteServidor();
   const [{ data: contratosBd }, { data: clientes }] = await Promise.all([
     supabase
       .from("contratos")
-      .select("id, cliente_id, titulo, status, vigencia_inicio, vigencia_fim, valor_mensal")
+      .select(
+        "id, cliente_id, titulo, status, vigencia_inicio, vigencia_fim, valor_mensal",
+      )
       .eq("agencia_id", ativo.agencia.id)
       .is("excluido_em", null)
       .order("vigencia_fim", { ascending: true, nullsFirst: false }),
-    supabase.from("clientes").select("id, nome").eq("agencia_id", ativo.agencia.id).is("excluido_em", null),
+    supabase
+      .from("clientes")
+      .select("id, nome")
+      .eq("agencia_id", ativo.agencia.id)
+      .is("excluido_em", null),
   ]);
   const contratos = (contratosBd ?? []) as Linha[];
   const atual = competenciaAtual();
@@ -77,20 +88,29 @@ export default async function ContratosGeralPage() {
       <header>
         <h1 className="text-[26px] font-bold tracking-tight">Contratos</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Franquia do mês, alertas e vigências de todos os clientes. Para criar ou editar, abra o cliente.
+          Franquia do mês, alertas e vigências de todos os clientes. Para criar
+          ou editar, abra o cliente.
         </p>
       </header>
 
-      <section aria-label="Contratos" className="overflow-hidden rounded-xl border bg-card">
+      <section
+        aria-label="Contratos"
+        className="overflow-hidden rounded-xl border bg-card"
+      >
         <ul>
           {linhas.map((l) => (
             <li key={l.id} className="border-b last:border-0">
-              <Link href={`/clientes/${l.cliente_id}/contratos`} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3.5 hover:bg-muted/50">
+              <Link
+                href={`/clientes/${l.cliente_id}/contratos`}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3.5 hover:bg-muted/50"
+              >
                 <div className="min-w-0 flex-1 basis-56">
                   <div className="truncate font-medium">{l.titulo}</div>
                   <div className="truncate text-xs text-muted-foreground">
-                    {l.cliente} · {dataBr(l.vigencia_inicio)} a {l.vigencia_fim ? dataBr(l.vigencia_fim) : "sem fim"}
-                    {l.valor_mensal !== null && ` · ${dinheiro(l.valor_mensal)}/mês`}
+                    {l.cliente} · {dataBr(l.vigencia_inicio)} a{" "}
+                    {l.vigencia_fim ? dataBr(l.vigencia_fim) : "sem fim"}
+                    {l.valor_mensal !== null &&
+                      ` · ${dinheiro(l.valor_mensal)}/mês`}
                   </div>
                 </div>
                 {l.dias !== null && l.dias <= 60 && (
@@ -101,7 +121,8 @@ export default async function ContratosGeralPage() {
                 )}
                 {l.excedentes > 0 && (
                   <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
-                    {l.excedentes} {l.excedentes === 1 ? "item" : "itens"} em excedente
+                    {l.excedentes} {l.excedentes === 1 ? "item" : "itens"} em
+                    excedente
                   </span>
                 )}
                 {l.emAlerta > 0 && (
@@ -109,13 +130,29 @@ export default async function ContratosGeralPage() {
                     {l.emAlerta} no alerta
                   </span>
                 )}
-                <span className="text-xs text-muted-foreground">{l.itens} {l.itens === 1 ? "item" : "itens"}</span>
-                <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", COR_STATUS[l.status])}>{STATUS_CONTRATO[l.status]}</span>
-                <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                <span className="text-xs text-muted-foreground">
+                  {l.itens} {l.itens === 1 ? "item" : "itens"}
+                </span>
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-xs font-medium",
+                    COR_STATUS[l.status],
+                  )}
+                >
+                  {STATUS_CONTRATO[l.status]}
+                </span>
+                <ChevronRight
+                  className="size-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
               </Link>
             </li>
           ))}
-          {!linhas.length && <li className="px-5 py-8 text-center text-sm text-muted-foreground">Nenhum contrato ainda. Crie o primeiro na ficha de um cliente.</li>}
+          {!linhas.length && (
+            <li className="px-5 py-8 text-center text-sm text-muted-foreground">
+              Nenhum contrato ainda. Crie o primeiro na ficha de um cliente.
+            </li>
+          )}
         </ul>
       </section>
     </>

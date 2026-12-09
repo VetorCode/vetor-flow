@@ -14,7 +14,12 @@ import { dataBr } from "@/lib/contratos";
 import { hojeIso, situacaoDoPrazo } from "@/lib/pedidos";
 import { temPermissao } from "@/lib/permissoes";
 import { cn } from "@/lib/utils";
-import { concluirTarefa } from "@/app/(app)/pedidos/actions";
+import {
+  concluirTarefa,
+  definirPrazoTarefa,
+  excluirTarefa,
+} from "@/app/(app)/pedidos/actions";
+import { MenuTarefa } from "@/components/menu-tarefa";
 import { InicioPortal } from "@/app/(app)/portal/inicio";
 
 async function AvisoSenha() {
@@ -301,6 +306,28 @@ async function MinhasTarefas() {
                         </FormAcao>
                       )}
                     </div>
+                  )}
+                  {t.pedidoId && t.tipo !== "triagem" && (
+                    <MenuTarefa
+                      pedidoId={t.pedidoId}
+                      pecaId={t.peca_id}
+                      tarefaId={t.id}
+                      titulo={t.titulo}
+                      prazo={t.prazo}
+                      podePrazo={
+                        temPermissao(
+                          ativo.cargo.permissoes,
+                          "configuracoes.editar",
+                        ) ||
+                        temPermissao(ativo.cargo.permissoes, "pedidos.triar")
+                      }
+                      podeExcluir={temPermissao(
+                        ativo.cargo.permissoes,
+                        "configuracoes.editar",
+                      )}
+                      definirPrazo={definirPrazoTarefa}
+                      excluir={excluirTarefa}
+                    />
                   )}
                 </li>
               ))}

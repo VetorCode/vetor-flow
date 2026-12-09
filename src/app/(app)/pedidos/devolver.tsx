@@ -3,7 +3,17 @@ import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { devolverTarefa } from "./actions";
 
 /** Botão que abre a caixa de motivo e devolve a peça para a etapa de trabalho anterior. */
-export function Devolver({ pedidoId, tarefaId, peca, rotulo = false }: { pedidoId: string; tarefaId: string; peca: string; rotulo?: boolean }) {
+export function Devolver({
+  pedidoId,
+  tarefaId,
+  peca,
+  rotulo = false,
+}: {
+  pedidoId: string;
+  tarefaId: string;
+  peca: string;
+  rotulo?: boolean;
+}) {
   return (
     <details className="relative">
       <summary

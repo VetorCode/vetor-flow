@@ -1,7 +1,13 @@
 import "server-only";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { hojeIso, situacaoDoPrazo, type Prioridade, type SituacaoPrazo, type StatusPeca } from "@/lib/pedidos";
+import {
+  hojeIso,
+  situacaoDoPrazo,
+  type Prioridade,
+  type SituacaoPrazo,
+  type StatusPeca,
+} from "@/lib/pedidos";
 import { colunasDoKanban, gradeDoMes, type Filtros } from "@/lib/producao";
 import { carregarMembrosEquipe } from "../clientes/dados";
 
@@ -34,7 +40,8 @@ const LIMITE = 500;
 /** Divide a lista em lotes para não estourar o tamanho do endereço da consulta. */
 function lotes<T>(itens: T[], tamanho = 80) {
   const r: T[][] = [];
-  for (let i = 0; i < itens.length; i += tamanho) r.push(itens.slice(i, i + tamanho));
+  for (let i = 0; i < itens.length; i += tamanho)
+    r.push(itens.slice(i, i + tamanho));
   return r;
 }
 
@@ -47,7 +54,9 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
 
   let consulta = supabase
     .from("pecas")
-    .select("id, titulo, status, excedente, plataforma, data_publicacao, pedido_id, cliente_id, formato_id")
+    .select(
+      "id, titulo, status, excedente, plataforma, data_publicacao, pedido_id, cliente_id, formato_id",
+    )
     .eq("agencia_id", agencia)
     .is("excluido_em", null)
     .order("data_publicacao", { ascending: true, nullsFirst: false })
@@ -59,25 +68,51 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
   else consulta = consulta.not("status", "in", "(concluida,cancelada)");
   if (f.cliente) consulta = consulta.eq("cliente_id", f.cliente);
   if (f.formato) consulta = consulta.eq("formato_id", f.formato);
-  if (f.q) consulta = consulta.ilike("titulo", `%${f.q.replace(/[\\%_]/g, "\\$&")}%`);
+  if (f.q)
+    consulta = consulta.ilike("titulo", `%${f.q.replace(/[\\%_]/g, "\\$&")}%`);
 
   // datas: no calendário por publicação, só o mês na tela (mais as peças sem data); na tabela, o mês escolhido
   if (f.vista === "calendario" && f.cal === "pub") {
     const semanas = gradeDoMes(mesVisivel);
     const de = semanas[0][0].data;
     const ate = semanas[semanas.length - 1][6].data;
-    consulta = consulta.or(`data_publicacao.is.null,and(data_publicacao.gte.${de},data_publicacao.lte.${ate})`);
+    consulta = consulta.or(
+      `data_publicacao.is.null,and(data_publicacao.gte.${de},data_publicacao.lte.${ate})`,
+    );
   } else if (f.vista === "tabela" && f.mes) {
     const [a, m] = f.mes.split("-").map(Number);
     const ultimo = new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
-    consulta = consulta.gte("data_publicacao", `${f.mes}-01`).lte("data_publicacao", ultimo);
+    consulta = consulta
+      .gte("data_publicacao", `${f.mes}-01`)
+      .lte("data_publicacao", ultimo);
   }
 
-  const [{ data: pecasBd }, { data: clientes }, { data: formatos }, { data: etapasConfig }, membros] = await Promise.all([
+  const [
+    { data: pecasBd },
+    { data: clientes },
+    { data: formatos },
+    { data: etapasConfig },
+    membros,
+  ] = await Promise.all([
     consulta,
-    supabase.from("clientes").select("id, nome").eq("agencia_id", agencia).is("excluido_em", null).order("nome"),
-    supabase.from("formatos").select("id, nome").eq("agencia_id", agencia).is("excluido_em", null).order("ordem").order("nome"),
-    supabase.from("formato_tarefas").select("titulo, ordem").eq("agencia_id", agencia).is("excluido_em", null),
+    supabase
+      .from("clientes")
+      .select("id, nome")
+      .eq("agencia_id", agencia)
+      .is("excluido_em", null)
+      .order("nome"),
+    supabase
+      .from("formatos")
+      .select("id, nome")
+      .eq("agencia_id", agencia)
+      .is("excluido_em", null)
+      .order("ordem")
+      .order("nome"),
+    supabase
+      .from("formato_tarefas")
+      .select("titulo, ordem")
+      .eq("agencia_id", agencia)
+      .is("excluido_em", null),
     carregarMembrosEquipe(agencia),
   ]);
   const pecas = pecasBd ?? [];
@@ -86,13 +121,19 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
   const [pedidosLotes, tarefasBd] = await Promise.all([
     Promise.all(
       lotes(pedidoIds).map((ids) =>
-        supabase.from("pedidos").select("id, numero, titulo, prioridade").in("id", ids).then((r) => r.data ?? []),
+        supabase
+          .from("pedidos")
+          .select("id, numero, titulo, prioridade")
+          .in("id", ids)
+          .then((r) => r.data ?? []),
       ),
     ),
     // etapa atual de cada peça aberta: a tarefa em andamento (RLS já limita aos clientes da equipe)
     supabase
       .from("tarefas")
-      .select("peca_id, titulo, tipo, prazo, pessoa_id, cargo_id, motivo_devolucao")
+      .select(
+        "peca_id, titulo, tipo, prazo, pessoa_id, cargo_id, motivo_devolucao",
+      )
       .eq("agencia_id", agencia)
       .eq("status", "em_andamento")
       .limit(2000)
@@ -100,15 +141,23 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
   ]);
   const pedidos = new Map(pedidosLotes.flat().map((p) => [p.id as string, p]));
   const atuais = new Map(tarefasBd.map((t) => [t.peca_id as string, t]));
-  const nomeCliente = new Map((clientes ?? []).map((c) => [c.id as string, c.nome as string]));
-  const nomeFormato = new Map((formatos ?? []).map((x) => [x.id as string, x.nome as string]));
+  const nomeCliente = new Map(
+    (clientes ?? []).map((c) => [c.id as string, c.nome as string]),
+  );
+  const nomeFormato = new Map(
+    (formatos ?? []).map((x) => [x.id as string, x.nome as string]),
+  );
   const nomePessoa = new Map(membros.map((m) => [m.pessoa_id, m.nome]));
 
   let lista: PecaProducao[] = pecas.map((p) => {
     const t = atuais.get(p.id as string);
     const pedido = pedidos.get(p.pedido_id as string);
     const status = p.status as StatusPeca;
-    const etapa = t ? (t.titulo as string) : status === "cancelada" ? "Cancelada" : "Concluída";
+    const etapa = t
+      ? (t.titulo as string)
+      : status === "cancelada"
+        ? "Cancelada"
+        : "Concluída";
     const responsavelId = (t?.pessoa_id as string | null) ?? null;
     return {
       id: p.id as string,
@@ -120,40 +169,69 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
       pedidoId: p.pedido_id as string,
       pedidoNumero: (pedido?.numero as number) ?? 0,
       pedidoTitulo: (pedido?.titulo as string) ?? "",
-      prioridade: ((pedido?.prioridade as Prioridade) ?? "normal") as Prioridade,
+      prioridade: ((pedido?.prioridade as Prioridade) ??
+        "normal") as Prioridade,
       clienteId: p.cliente_id as string,
       cliente: nomeCliente.get(p.cliente_id as string) ?? "—",
       formato: nomeFormato.get(p.formato_id as string) ?? "—",
       etapa,
       etapaTipo: (t?.tipo as PecaProducao["etapaTipo"]) ?? null,
       etapaPrazo: (t?.prazo as string | null) ?? null,
-      situacao: t ? situacaoDoPrazo((t.prazo as string | null) ?? null, hoje) : "sem_prazo",
+      situacao: t
+        ? situacaoDoPrazo((t.prazo as string | null) ?? null, hoje)
+        : "sem_prazo",
       responsavelId,
-      responsavel: responsavelId ? (nomePessoa.get(responsavelId) ?? "—") : t?.tipo === "aprovacao_cliente" ? "Cliente" : null,
+      responsavel: responsavelId
+        ? (nomePessoa.get(responsavelId) ?? "—")
+        : t?.tipo === "aprovacao_cliente"
+          ? "Cliente"
+          : null,
       motivoDevolucao: (t?.motivo_devolucao as string | null) ?? null,
     };
   });
 
   // filtros que dependem da etapa atual ou do pedido
-  if (f.status === "atrasadas") lista = lista.filter((p) => p.situacao === "atrasada");
+  if (f.status === "atrasadas")
+    lista = lista.filter((p) => p.situacao === "atrasada");
   if (f.etapa) lista = lista.filter((p) => p.etapa === f.etapa);
   if (f.prioridade) lista = lista.filter((p) => p.prioridade === f.prioridade);
-  if (f.responsavel === "sem") lista = lista.filter((p) => !p.responsavelId && p.etapaTipo !== "aprovacao_cliente" && p.etapaTipo !== null);
+  if (f.responsavel === "sem")
+    lista = lista.filter(
+      (p) =>
+        !p.responsavelId &&
+        p.etapaTipo !== "aprovacao_cliente" &&
+        p.etapaTipo !== null,
+    );
   else if (f.responsavel === "eu") {
     lista = lista.filter((p) => {
       const t = atuais.get(p.id);
-      return !!t && (t.pessoa_id === pessoa.id || (!t.pessoa_id && t.cargo_id === ativo.cargo.id && p.etapaTipo !== "aprovacao_cliente"));
+      return (
+        !!t &&
+        (t.pessoa_id === pessoa.id ||
+          (!t.pessoa_id &&
+            t.cargo_id === ativo.cargo.id &&
+            p.etapaTipo !== "aprovacao_cliente"))
+      );
     });
-  } else if (f.responsavel) lista = lista.filter((p) => p.responsavelId === f.responsavel);
+  } else if (f.responsavel)
+    lista = lista.filter((p) => p.responsavelId === f.responsavel);
 
-  const etapasEmUso = lista.map((p) => p.etapa).filter((e) => e !== "Concluída" && e !== "Cancelada");
+  const etapasEmUso = lista
+    .map((p) => p.etapa)
+    .filter((e) => e !== "Concluída" && e !== "Cancelada");
   const colunas = colunasDoKanban(
-    (etapasConfig ?? []).map((e) => ({ titulo: e.titulo as string, ordem: e.ordem as number })),
+    (etapasConfig ?? []).map((e) => ({
+      titulo: e.titulo as string,
+      ordem: e.ordem as number,
+    })),
     etapasEmUso,
   );
   // etapas para o filtro: as do fluxo, mais as antigas ainda em uso
   const todasEtapas = colunasDoKanban(
-    (etapasConfig ?? []).map((e) => ({ titulo: e.titulo as string, ordem: e.ordem as number })),
+    (etapasConfig ?? []).map((e) => ({
+      titulo: e.titulo as string,
+      ordem: e.ordem as number,
+    })),
     [...atuais.values()].map((t) => t.titulo as string),
   );
 

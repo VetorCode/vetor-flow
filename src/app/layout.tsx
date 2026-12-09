@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 
@@ -13,6 +13,16 @@ const inter = localFont({
 export const metadata: Metadata = {
   title: { default: "Vetor Flow", template: "%s · Vetor Flow" },
   description: "Pedido, produção, aprovação e entrega num só lugar.",
+  applicationName: "Vetor Flow",
+  appleWebApp: { capable: true, title: "Vetor Flow", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0e7c74",
+  viewportFit: "cover",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -10,9 +10,18 @@ import { EnviarArquivos } from "./enviar-arquivos";
 
 export const metadata: Metadata = { title: "Arquivos do cliente" };
 
-type Arquivo = { id: string; nome: string; categoria: CategoriaArquivo; tamanho: number | null; tipo_mime: string | null; criado_em: string };
+type Arquivo = {
+  id: string;
+  nome: string;
+  categoria: CategoriaArquivo;
+  tamanho: number | null;
+  tipo_mime: string | null;
+  criado_em: string;
+};
 
-export default async function ArquivosPage({ params }: PageProps<"/clientes/[id]/arquivos">) {
+export default async function ArquivosPage({
+  params,
+}: PageProps<"/clientes/[id]/arquivos">) {
   const { id } = await params;
   const { cliente, podeEditar } = await carregarCliente(id);
   const supabase = await criarClienteServidor();
@@ -30,35 +39,62 @@ export default async function ArquivosPage({ params }: PageProps<"/clientes/[id]
   return (
     <>
       {podeEditar && (
-        <section aria-labelledby="t-enviar" className="rounded-xl border bg-card p-5">
-          <h2 id="t-enviar" className="mb-4 text-base font-semibold">Enviar arquivos</h2>
+        <section
+          aria-labelledby="t-enviar"
+          className="rounded-xl border bg-card p-5"
+        >
+          <h2 id="t-enviar" className="mb-4 text-base font-semibold">
+            Enviar arquivos
+          </h2>
           <EnviarArquivos clienteId={cliente.id} />
         </section>
       )}
 
       {!grupos.length && (
         <p className="rounded-xl border bg-card px-5 py-8 text-center text-sm text-muted-foreground">
-          Nenhum arquivo ainda. Logo, manual de marca e fotos ficam aqui para a equipe toda.
+          Nenhum arquivo ainda. Logo, manual de marca e fotos ficam aqui para a
+          equipe toda.
         </p>
       )}
 
       {grupos.map(({ cat, itens }) => (
-        <section key={cat} aria-label={CATEGORIAS_ARQUIVO[cat]} className="overflow-hidden rounded-xl border bg-card">
+        <section
+          key={cat}
+          aria-label={CATEGORIAS_ARQUIVO[cat]}
+          className="overflow-hidden rounded-xl border bg-card"
+        >
           <h2 className="border-b px-5 py-3.5 text-base font-semibold">
-            {CATEGORIAS_ARQUIVO[cat]} <span className="text-sm font-normal text-muted-foreground">({itens.length})</span>
+            {CATEGORIAS_ARQUIVO[cat]}{" "}
+            <span className="text-sm font-normal text-muted-foreground">
+              ({itens.length})
+            </span>
           </h2>
           <ul>
             {itens.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 border-b px-5 py-3 last:border-0">
+              <li
+                key={a.id}
+                className="flex items-center gap-3 border-b px-5 py-3 last:border-0"
+              >
                 {a.tipo_mime?.startsWith("image/") ? (
-                  <ImageIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <ImageIcon
+                    className="size-5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <FileText
+                    className="size-5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{a.nome}</div>
                   <div className="text-xs text-muted-foreground">
-                    {[tamanhoLegivel(a.tamanho), new Date(a.criado_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })]
+                    {[
+                      tamanhoLegivel(a.tamanho),
+                      new Date(a.criado_em).toLocaleDateString("pt-BR", {
+                        timeZone: "America/Sao_Paulo",
+                      }),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </div>

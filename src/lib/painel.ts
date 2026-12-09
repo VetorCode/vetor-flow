@@ -171,3 +171,30 @@ export function resumirPorCliente(sinais: Sinal[]): ResumoCliente[] {
         b.pontos - a.pontos || a.cliente.localeCompare(b.cliente, "pt-BR"),
     );
 }
+
+export type FiltrosPainel = {
+  cliente: string | null;
+  /** 1 mostra tudo, 2 só alertas e críticos, 3 só críticos */
+  gravidade: 1 | 2 | 3;
+  /** janela, em dias, das refações e das próximas datas */
+  dias: 7 | 30 | 90;
+};
+
+export const PERIODOS = [7, 30, 90] as const;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Lê os filtros da URL; valor estranho volta ao padrão. */
+export function lerFiltrosPainel(
+  sp: Record<string, string | string[] | undefined>,
+): FiltrosPainel {
+  const um = (k: string) =>
+    typeof sp[k] === "string" ? (sp[k] as string) : "";
+  const g = Number(um("gravidade"));
+  const d = Number(um("dias"));
+  return {
+    cliente: UUID.test(um("cliente")) ? um("cliente") : null,
+    gravidade: g === 2 || g === 3 ? g : 1,
+    dias: d === 7 || d === 90 ? d : 30,
+  };
+}

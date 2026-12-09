@@ -37,13 +37,25 @@ function pronto(cliente: string, ok: string): EstadoAcao {
 // ---------------------------------------------------------------------------
 
 const dadosCliente = z.object({
-  nome: z.string().trim().min(2, "Nome: use pelo menos 2 letras.").max(120, "Nome longo demais."),
-  codigo: z.string().trim().max(20, "Código: no máximo 20 caracteres.").nullable(),
+  nome: z
+    .string()
+    .trim()
+    .min(2, "Nome: use pelo menos 2 letras.")
+    .max(120, "Nome longo demais."),
+  codigo: z
+    .string()
+    .trim()
+    .max(20, "Código: no máximo 20 caracteres.")
+    .nullable(),
   segmento: z.string().trim().max(80).nullable(),
   status: z.enum(["prospect", "ativo", "pausado", "encerrado"]),
   responsavel_id: uuid.nullable(),
   site: z.string().trim().max(200).nullable(),
-  rodadas_ajuste: z.coerce.number().int().min(0, "Rodadas: 0 ou mais.").max(20, "Rodadas: no máximo 20."),
+  rodadas_ajuste: z.coerce
+    .number()
+    .int()
+    .min(0, "Rodadas: 0 ou mais.")
+    .max(20, "Rodadas: no máximo 20."),
   cobra_rodada_extra: z.boolean(),
 });
 
@@ -60,7 +72,10 @@ function lerCliente(form: FormData) {
   });
 }
 
-export async function criarCliente(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function criarCliente(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const r = lerCliente(form);
   if (!r.success) return { erro: r.error.issues[0].message };
   const { supabase, agencia } = await contexto();
@@ -69,12 +84,21 @@ export async function criarCliente(_: EstadoAcao, form: FormData): Promise<Estad
     .insert({ agencia_id: agencia, ...r.data, redes: {} })
     .select("id")
     .single();
-  if (error) return { erro: error.code === "23505" ? "Já existe um cliente com esse código." : traduzirErroBanco(error) };
+  if (error)
+    return {
+      erro:
+        error.code === "23505"
+          ? "Já existe um cliente com esse código."
+          : traduzirErroBanco(error),
+    };
   revalidatePath("/clientes");
   redirect(`/clientes/${data.id}`);
 }
 
-export async function salvarCliente(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function salvarCliente(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const id = uuid.safeParse(form.get("id"));
   const r = lerCliente(form);
   if (!id.success) return { erro: "Cliente inválido." };
@@ -92,7 +116,13 @@ export async function salvarCliente(_: EstadoAcao, form: FormData): Promise<Esta
     .update({ ...r.data, redes })
     .eq("id", id.data)
     .select("id");
-  if (error) return { erro: error.code === "23505" ? "Já existe um cliente com esse código." : traduzirErroBanco(error) };
+  if (error)
+    return {
+      erro:
+        error.code === "23505"
+          ? "Já existe um cliente com esse código."
+          : traduzirErroBanco(error),
+    };
   if (!data?.length) return { erro: SEM_PERMISSAO };
   return pronto(id.data, "Dados salvos.");
 }
@@ -101,7 +131,10 @@ export async function salvarCliente(_: EstadoAcao, form: FormData): Promise<Esta
 // Marca
 // ---------------------------------------------------------------------------
 
-export async function salvarMarca(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function salvarMarca(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const cliente = uuid.safeParse(form.get("cliente_id"));
   if (!cliente.success) return { erro: "Cliente inválido." };
   const cores = String(form.get("cores") ?? "")
@@ -110,7 +143,8 @@ export async function salvarMarca(_: EstadoAcao, form: FormData): Promise<Estado
     .filter(Boolean)
     .map((c) => (c.startsWith("#") ? c : `#${c}`).toUpperCase());
   const invalida = cores.find((c) => !/^#[0-9A-F]{6}$/.test(c));
-  if (invalida) return { erro: `Cor inválida: ${invalida}. Use o formato #0E7C74.` };
+  if (invalida)
+    return { erro: `Cor inválida: ${invalida}. Use o formato #0E7C74.` };
   const campo = (n: string) => opcional(form.get(n))?.slice(0, 5000) ?? null;
 
   const { supabase } = await contexto();
@@ -138,13 +172,25 @@ export async function salvarMarca(_: EstadoAcao, form: FormData): Promise<Estado
 // ---------------------------------------------------------------------------
 
 const contatoSchema = z.object({
-  nome: z.string().trim().min(2, "Nome do contato: use pelo menos 2 letras.").max(120),
-  email: z.string().trim().toLowerCase().email("E-mail do contato inválido.").nullable(),
+  nome: z
+    .string()
+    .trim()
+    .min(2, "Nome do contato: use pelo menos 2 letras.")
+    .max(120),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("E-mail do contato inválido.")
+    .nullable(),
   telefone: z.string().trim().max(40).nullable(),
   cargo: z.string().trim().max(80).nullable(),
 });
 
-export async function salvarContato(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function salvarContato(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const cliente = uuid.safeParse(form.get("cliente_id"));
   const id = form.get("id") ? uuid.safeParse(form.get("id")) : null;
   const r = contatoSchema.safeParse({
@@ -153,18 +199,29 @@ export async function salvarContato(_: EstadoAcao, form: FormData): Promise<Esta
     telefone: opcional(form.get("telefone")),
     cargo: opcional(form.get("cargo")),
   });
-  if (!cliente.success || (id && !id.success)) return { erro: "Dados inválidos." };
+  if (!cliente.success || (id && !id.success))
+    return { erro: "Dados inválidos." };
   if (!r.success) return { erro: r.error.issues[0].message };
   const { supabase, agencia } = await contexto();
   const { data, error } = id
-    ? await supabase.from("contatos").update(r.data).eq("id", id.data).select("id")
-    : await supabase.from("contatos").insert({ agencia_id: agencia, cliente_id: cliente.data, ...r.data }).select("id");
+    ? await supabase
+        .from("contatos")
+        .update(r.data)
+        .eq("id", id.data)
+        .select("id")
+    : await supabase
+        .from("contatos")
+        .insert({ agencia_id: agencia, cliente_id: cliente.data, ...r.data })
+        .select("id");
   if (error) return { erro: traduzirErroBanco(error) };
   if (!data?.length) return { erro: SEM_PERMISSAO };
   return pronto(cliente.data, id ? "Contato salvo." : "Contato adicionado.");
 }
 
-export async function removerContato(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function removerContato(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const cliente = uuid.safeParse(form.get("cliente_id"));
   const id = uuid.safeParse(form.get("id"));
   if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
@@ -184,17 +241,45 @@ export async function removerContato(_: EstadoAcao, form: FormData): Promise<Est
 // ---------------------------------------------------------------------------
 
 const dataComemorativaSchema = z.object({
-  titulo: z.string().trim().min(2, "Dê um nome à data (2 letras ou mais).").max(120, "Nome longo demais."),
-  dia: z.coerce.number().int().min(1, "Dia: de 1 a 31.").max(31, "Dia: de 1 a 31."),
-  mes: z.coerce.number().int().min(1, "Escolha o mês.").max(12, "Escolha o mês."),
-  ano: z.coerce.number().int().min(2020, "Ano inválido.").max(2100, "Ano inválido.").nullable(),
-  antecedencia_dias: z.coerce.number().int().min(0, "Antecedência inválida.").max(90, "Antecedência: até 90 dias."),
-  observacao: z.string().trim().max(500, "Observação: até 500 letras.").nullable(),
+  titulo: z
+    .string()
+    .trim()
+    .min(2, "Dê um nome à data (2 letras ou mais).")
+    .max(120, "Nome longo demais."),
+  dia: z.coerce
+    .number()
+    .int()
+    .min(1, "Dia: de 1 a 31.")
+    .max(31, "Dia: de 1 a 31."),
+  mes: z.coerce
+    .number()
+    .int()
+    .min(1, "Escolha o mês.")
+    .max(12, "Escolha o mês."),
+  ano: z.coerce
+    .number()
+    .int()
+    .min(2020, "Ano inválido.")
+    .max(2100, "Ano inválido.")
+    .nullable(),
+  antecedencia_dias: z.coerce
+    .number()
+    .int()
+    .min(0, "Antecedência inválida.")
+    .max(90, "Antecedência: até 90 dias."),
+  observacao: z
+    .string()
+    .trim()
+    .max(500, "Observação: até 500 letras.")
+    .nullable(),
 });
 
 const DIAS_DO_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-export async function salvarDataComemorativa(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function salvarDataComemorativa(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const cliente = uuid.safeParse(form.get("cliente_id"));
   const id = form.get("id") ? uuid.safeParse(form.get("id")) : null;
   const r = dataComemorativaSchema.safeParse({
@@ -205,12 +290,18 @@ export async function salvarDataComemorativa(_: EstadoAcao, form: FormData): Pro
     antecedencia_dias: form.get("antecedencia_dias") ?? 21,
     observacao: opcional(form.get("observacao")),
   });
-  if (!cliente.success || (id && !id.success)) return { erro: "Dados inválidos." };
+  if (!cliente.success || (id && !id.success))
+    return { erro: "Dados inválidos." };
   if (!r.success) return { erro: r.error.issues[0].message };
-  if (r.data.dia > DIAS_DO_MES[r.data.mes - 1]) return { erro: "Esse dia não existe nesse mês." };
+  if (r.data.dia > DIAS_DO_MES[r.data.mes - 1])
+    return { erro: "Esse dia não existe nesse mês." };
   const { supabase, agencia } = await contexto();
   const { data, error } = id
-    ? await supabase.from("datas_comemorativas").update(r.data).eq("id", id.data).select("id")
+    ? await supabase
+        .from("datas_comemorativas")
+        .update(r.data)
+        .eq("id", id.data)
+        .select("id")
     : await supabase
         .from("datas_comemorativas")
         .insert({ agencia_id: agencia, cliente_id: cliente.data, ...r.data })
@@ -221,7 +312,10 @@ export async function salvarDataComemorativa(_: EstadoAcao, form: FormData): Pro
   return pronto(cliente.data, id ? "Data salva." : "Data adicionada.");
 }
 
-export async function removerDataComemorativa(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function removerDataComemorativa(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const cliente = uuid.safeParse(form.get("cliente_id"));
   const id = uuid.safeParse(form.get("id"));
   if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
@@ -241,25 +335,37 @@ export async function removerDataComemorativa(_: EstadoAcao, form: FormData): Pr
 // Equipe do cliente
 // ---------------------------------------------------------------------------
 
-export async function adicionarEquipe(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function adicionarEquipe(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const cliente = uuid.safeParse(form.get("cliente_id"));
   const pessoa = uuid.safeParse(form.get("pessoa_id"));
   if (!cliente.success) return { erro: "Cliente inválido." };
-  if (!pessoa.success) return { erro: "Escolha a pessoa que vai atender este cliente." };
+  if (!pessoa.success)
+    return { erro: "Escolha a pessoa que vai atender este cliente." };
   const { supabase, agencia } = await contexto();
   const { data, error } = await supabase
     .from("cliente_equipe")
-    .insert({ agencia_id: agencia, cliente_id: cliente.data, pessoa_id: pessoa.data })
+    .insert({
+      agencia_id: agencia,
+      cliente_id: cliente.data,
+      pessoa_id: pessoa.data,
+    })
     .select("id");
   if (error) {
-    if (error.code === "23505") return { erro: "Essa pessoa já está na equipe deste cliente." };
+    if (error.code === "23505")
+      return { erro: "Essa pessoa já está na equipe deste cliente." };
     return { erro: traduzirErroBanco(error) };
   }
   if (!data?.length) return { erro: SEM_PERMISSAO };
   return pronto(cliente.data, "Pessoa adicionada à equipe.");
 }
 
-export async function removerEquipe(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function removerEquipe(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const cliente = uuid.safeParse(form.get("cliente_id"));
   const id = uuid.safeParse(form.get("id"));
   if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
@@ -271,19 +377,40 @@ export async function removerEquipe(_: EstadoAcao, form: FormData): Promise<Esta
     .select("id");
   if (error) return { erro: traduzirErroBanco(error) };
   if (!data?.length) return { erro: SEM_PERMISSAO };
-  return pronto(cliente.data, "Pessoa removida da equipe. As tarefas já atribuídas a ela continuam com ela até serem reatribuídas.");
+  return pronto(
+    cliente.data,
+    "Pessoa removida da equipe. As tarefas já atribuídas a ela continuam com ela até serem reatribuídas.",
+  );
 }
 
 // ---------------------------------------------------------------------------
 // Acesso ao portal (contatos com login)
 // ---------------------------------------------------------------------------
 
-const FLAGS = ["pode_solicitar", "pode_comentar", "pode_aprovar", "pode_ver_contrato", "pode_ver_resultados"] as const;
-const lerFlags = (form: FormData) => Object.fromEntries(FLAGS.map((f) => [f, form.get(f) === "on"])) as Record<(typeof FLAGS)[number], boolean>;
+const FLAGS = [
+  "pode_solicitar",
+  "pode_comentar",
+  "pode_aprovar",
+  "pode_ver_contrato",
+  "pode_ver_resultados",
+] as const;
+const lerFlags = (form: FormData) =>
+  Object.fromEntries(FLAGS.map((f) => [f, form.get(f) === "on"])) as Record<
+    (typeof FLAGS)[number],
+    boolean
+  >;
 
-export async function convidarContato(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function convidarContato(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const cliente = uuid.safeParse(form.get("cliente_id"));
-  const email = z.string().trim().toLowerCase().email("Digite um e-mail válido.").safeParse(form.get("email"));
+  const email = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Digite um e-mail válido.")
+    .safeParse(form.get("email"));
   if (!cliente.success) return { erro: "Cliente inválido." };
   if (!email.success) return { erro: email.error.issues[0].message };
   const { supabase, agencia } = await contexto();
@@ -294,17 +421,29 @@ export async function convidarContato(_: EstadoAcao, form: FormData): Promise<Es
     .eq("agencia_id", agencia)
     .eq("chave", "cliente")
     .maybeSingle();
-  if (!cargo) return { erro: "O cargo Cliente não foi encontrado nas configurações da agência." };
+  if (!cargo)
+    return {
+      erro: "O cargo Cliente não foi encontrado nas configurações da agência.",
+    };
 
   const { data, error } = await supabase
     .from("convites")
-    .insert({ agencia_id: agencia, email: email.data, cargo_id: cargo.id, cliente_id: cliente.data, acesso: lerFlags(form) })
+    .insert({
+      agencia_id: agencia,
+      email: email.data,
+      cargo_id: cargo.id,
+      cliente_id: cliente.data,
+      acesso: lerFlags(form),
+    })
     .select("id")
     .single();
   if (error) return { erro: traduzirErroBanco(error) };
 
   const origem = await origemDoSite();
-  const envio = await enviarLinkDeAcesso(email.data, `${origem}/auth/callback?proximo=${encodeURIComponent(`/convite/${data.id}`)}`);
+  const envio = await enviarLinkDeAcesso(
+    email.data,
+    `${origem}/auth/callback?proximo=${encodeURIComponent(`/convite/${data.id}`)}`,
+  );
   revalidatePath(`/clientes/${cliente.data}`, "layout");
   return {
     ok: envio.ok
@@ -314,18 +453,28 @@ export async function convidarContato(_: EstadoAcao, form: FormData): Promise<Es
   };
 }
 
-export async function salvarAcesso(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function salvarAcesso(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const cliente = uuid.safeParse(form.get("cliente_id"));
   const id = uuid.safeParse(form.get("id"));
   if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
   const { supabase } = await contexto();
-  const { data, error } = await supabase.from("acessos_cliente").update(lerFlags(form)).eq("id", id.data).select("id");
+  const { data, error } = await supabase
+    .from("acessos_cliente")
+    .update(lerFlags(form))
+    .eq("id", id.data)
+    .select("id");
   if (error) return { erro: traduzirErroBanco(error) };
   if (!data?.length) return { erro: SEM_PERMISSAO };
   return pronto(cliente.data, "Permissões salvas.");
 }
 
-export async function removerAcesso(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function removerAcesso(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const cliente = uuid.safeParse(form.get("cliente_id"));
   const id = uuid.safeParse(form.get("id"));
   if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
@@ -347,12 +496,20 @@ export async function removerAcesso(_: EstadoAcao, form: FormData): Promise<Esta
 export type Upload = { erro?: string; caminho?: string; token?: string };
 
 /** Passo 1: reserva o caminho e devolve um token de envio direto ao Storage. */
-export async function prepararUpload(cliente: string, nomeArquivo: string): Promise<Upload> {
+export async function prepararUpload(
+  cliente: string,
+  nomeArquivo: string,
+): Promise<Upload> {
   if (!uuid.safeParse(cliente).success) return { erro: "Cliente inválido." };
   const { supabase, agencia } = await contexto();
   const caminho = `${agencia}/clientes/${cliente}/${randomUUID()}-${nomeDeArquivoSeguro(nomeArquivo)}`;
-  const { data, error } = await supabase.storage.from("arquivos").createSignedUploadUrl(caminho);
-  if (error || !data) return { erro: "Você não tem permissão para enviar arquivos deste cliente." };
+  const { data, error } = await supabase.storage
+    .from("arquivos")
+    .createSignedUploadUrl(caminho);
+  if (error || !data)
+    return {
+      erro: "Você não tem permissão para enviar arquivos deste cliente.",
+    };
   return { caminho, token: data.token };
 }
 
@@ -366,16 +523,23 @@ const registroSchema = z.object({
 });
 
 /** Passo 2: depois do envio, registra o arquivo na ficha. */
-export async function registrarArquivo(dados: z.input<typeof registroSchema>): Promise<EstadoAcao> {
+export async function registrarArquivo(
+  dados: z.input<typeof registroSchema>,
+): Promise<EstadoAcao> {
   const r = registroSchema.safeParse(dados);
   if (!r.success) return { erro: "Dados do arquivo inválidos." };
   const { supabase, agencia } = await contexto();
-  const { error } = await supabase.from("arquivos_cliente").insert({ agencia_id: agencia, ...r.data });
+  const { error } = await supabase
+    .from("arquivos_cliente")
+    .insert({ agencia_id: agencia, ...r.data });
   if (error) return { erro: traduzirErroBanco(error) };
   return pronto(r.data.cliente_id, "Arquivo enviado.");
 }
 
-export async function removerArquivo(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function removerArquivo(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const cliente = uuid.safeParse(form.get("cliente_id"));
   const id = uuid.safeParse(form.get("id"));
   if (!cliente.success || !id.success) return { erro: "Dados inválidos." };

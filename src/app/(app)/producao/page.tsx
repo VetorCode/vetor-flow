@@ -14,15 +14,23 @@ import { Tabela } from "./tabela";
 
 export const metadata: Metadata = { title: "Produção" };
 
-export default async function ProducaoPage({ searchParams }: PageProps<"/producao">) {
+export default async function ProducaoPage({
+  searchParams,
+}: PageProps<"/producao">) {
   const { ativo } = await obterSessao();
   if (!ativo || ativo.cargo.tipo !== "equipe") notFound();
   const f = lerFiltros(await searchParams);
-  const hojeMes = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()).slice(0, 7);
+  const hojeMes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+  })
+    .format(new Date())
+    .slice(0, 7);
   const mes = f.mes ?? hojeMes;
   const [dados, datas] = await Promise.all([
     carregarProducao(f, mes),
-    f.vista === "calendario" ? carregarDatasDoMes(mes, f.cliente) : Promise.resolve([]),
+    f.vista === "calendario"
+      ? carregarDatasDoMes(mes, f.cliente)
+      : Promise.resolve([]),
   ]);
   const podeCriar = temPermissao(ativo.cargo.permissoes, "pedidos.criar");
 
@@ -32,7 +40,13 @@ export default async function ProducaoPage({ searchParams }: PageProps<"/produca
         <div className="flex-1">
           <h1 className="text-[26px] font-bold tracking-tight">Produção</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            As peças dos seus clientes, etapa por etapa. <Link href="/pedidos" className="underline-offset-4 hover:underline">Ver pedidos</Link>
+            As peças dos seus clientes, etapa por etapa.{" "}
+            <Link
+              href="/pedidos"
+              className="underline-offset-4 hover:underline"
+            >
+              Ver pedidos
+            </Link>
           </p>
         </div>
         {podeCriar && (
@@ -49,13 +63,25 @@ export default async function ProducaoPage({ searchParams }: PageProps<"/produca
 
       <p className="text-sm text-muted-foreground" role="status">
         {dados.pecas.length} {dados.pecas.length === 1 ? "peça" : "peças"}
-        {dados.limiteAtingido && " (mostrando as primeiras 500: use os filtros para refinar)"}
-        {f.vista === "kanban" && " · a peça muda de coluna quando a etapa é concluída"}
+        {dados.limiteAtingido &&
+          " (mostrando as primeiras 500: use os filtros para refinar)"}
+        {f.vista === "kanban" &&
+          " · a peça muda de coluna quando a etapa é concluída"}
       </p>
 
       {f.vista === "tabela" && <Tabela pecas={dados.pecas} />}
-      {f.vista === "kanban" && <Kanban pecas={dados.pecas} colunas={dados.colunas} />}
-      {f.vista === "calendario" && <Calendario pecas={dados.pecas} datas={datas} f={f} mes={mes} hoje={dados.hoje} />}
+      {f.vista === "kanban" && (
+        <Kanban pecas={dados.pecas} colunas={dados.colunas} />
+      )}
+      {f.vista === "calendario" && (
+        <Calendario
+          pecas={dados.pecas}
+          datas={datas}
+          f={f}
+          mes={mes}
+          hoje={dados.hoje}
+        />
+      )}
     </>
   );
 }

@@ -5,7 +5,6 @@ import {
   CheckSquare,
   FileText,
   LayoutGrid,
-  KeyRound,
   ListChecks,
   LogOut,
   Plus,
@@ -13,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Marca } from "@/components/marca";
+import { MenuLateral } from "@/components/menu-lateral";
 import { NavLink } from "@/components/nav-link";
 import { sair } from "@/app/login/actions";
 import { trocarAgencia } from "@/app/(app)/actions";
@@ -20,27 +20,40 @@ import type { Sessao } from "@/lib/sessao";
 import { iniciais } from "@/lib/texto";
 import { temPermissao } from "@/lib/permissoes";
 
-type Item = { rotulo: string; href?: string; icone: React.ReactNode; selo?: number };
+/** Some quando o menu está só com ícones. */
+const TXT = "group-data-[modo=icones]/menu:hidden";
+
+type Item = {
+  rotulo: string;
+  href?: string;
+  icone: React.ReactNode;
+  selo?: number;
+};
 
 /** Itens marcados sem href entram nas próximas fases e aparecem desativados. */
 function ItemMenu({ item }: { item: Item }) {
-  const base = "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm";
+  const base =
+    "relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm group-data-[modo=icones]/menu:justify-center";
   if (!item.href) {
     return (
-      <span aria-disabled="true" title="Chega na fase 1" className={`${base} cursor-default text-muted-foreground/70`}>
+      <span
+        aria-disabled="true"
+        title="Chega na fase 1"
+        className={`${base} cursor-default text-muted-foreground/70`}
+      >
         {item.icone}
-        {item.rotulo}
+        <span className={TXT}>{item.rotulo}</span>
       </span>
     );
   }
   return (
-    <NavLink href={item.href} className={base}>
+    <NavLink href={item.href} className={base} title={item.rotulo}>
       {item.icone}
-      {item.rotulo}
+      <span className={TXT}>{item.rotulo}</span>
       {item.selo ? (
         <span
           aria-label={`${item.selo} não lidas`}
-          className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none font-semibold text-primary-foreground"
+          className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none font-semibold text-primary-foreground group-data-[modo=icones]/menu:absolute group-data-[modo=icones]/menu:top-0 group-data-[modo=icones]/menu:right-0 group-data-[modo=icones]/menu:ml-0"
         >
           {item.selo > 99 ? "99+" : item.selo}
         </span>
@@ -49,53 +62,111 @@ function ItemMenu({ item }: { item: Item }) {
   );
 }
 
-export function AppSidebar({ sessao, naoLidas = 0 }: { sessao: Sessao; naoLidas?: number }) {
+export function AppSidebar({
+  sessao,
+  naoLidas = 0,
+}: {
+  sessao: Sessao;
+  naoLidas?: number;
+}) {
   const { pessoa, ativo, vinculos } = sessao;
   const equipe = ativo?.cargo.tipo === "equipe";
-  const gerencia = temPermissao(ativo?.cargo.permissoes, "membros.gerenciar") ||
+  const gerencia =
+    temPermissao(ativo?.cargo.permissoes, "membros.gerenciar") ||
     temPermissao(ativo?.cargo.permissoes, "configuracoes.editar");
 
-  const podeCriarPedido = temPermissao(ativo?.cargo.permissoes, "pedidos.criar");
+  const podeCriarPedido = temPermissao(
+    ativo?.cargo.permissoes,
+    "pedidos.criar",
+  );
   const verContratos = temPermissao(ativo?.cargo.permissoes, "contratos.ver");
 
   const trabalho: Item[] = [
-    { rotulo: "Minha semana", href: "/", icone: <CheckSquare className="size-4" /> },
-    { rotulo: "Notificações", href: "/notificacoes", icone: <Bell className="size-4" />, selo: naoLidas },
-    { rotulo: "Painel", href: "/painel", icone: <LayoutGrid className="size-4" /> },
-    { rotulo: "Pedidos", href: "/pedidos", icone: <ListChecks className="size-4" /> },
-    { rotulo: "Produção", href: "/producao", icone: <CalendarDays className="size-4" /> },
+    {
+      rotulo: "Painel",
+      href: "/painel",
+      icone: <LayoutGrid className="size-4" />,
+    },
+    {
+      rotulo: "Minha semana",
+      href: "/",
+      icone: <CheckSquare className="size-4" />,
+    },
+    {
+      rotulo: "Notificações",
+      href: "/notificacoes",
+      icone: <Bell className="size-4" />,
+      selo: naoLidas,
+    },
+    {
+      rotulo: "Pedidos",
+      href: "/pedidos",
+      icone: <ListChecks className="size-4" />,
+    },
+    {
+      rotulo: "Produção",
+      href: "/producao",
+      icone: <CalendarDays className="size-4" />,
+    },
   ];
   const gestao: Item[] = [
-    { rotulo: "Clientes", href: "/clientes", icone: <Building2 className="size-4" /> },
+    {
+      rotulo: "Clientes",
+      href: "/clientes",
+      icone: <Building2 className="size-4" />,
+    },
     ...(verContratos
-      ? [{ rotulo: "Contratos", href: "/contratos", icone: <FileText className="size-4" /> }]
+      ? [
+          {
+            rotulo: "Contratos",
+            href: "/contratos",
+            icone: <FileText className="size-4" />,
+          },
+        ]
       : [{ rotulo: "Contratos", icone: <FileText className="size-4" /> }]),
-    ...(gerencia ? [{ rotulo: "Configurações", href: "/configuracoes", icone: <Settings className="size-4" /> }] : []),
+    ...(gerencia
+      ? [
+          {
+            rotulo: "Configurações",
+            href: "/configuracoes",
+            icone: <Settings className="size-4" />,
+          },
+        ]
+      : []),
   ];
 
   return (
-    <aside className="flex w-full shrink-0 flex-col gap-5 border-b bg-sidebar px-3.5 py-5 md:sticky md:top-0 md:h-dvh md:w-60 md:border-r md:border-b-0">
-      <div className="px-1.5">
+    <MenuLateral>
+      <div className={`px-1.5 ${TXT}`}>
         <Marca />
       </div>
 
       {equipe && podeCriarPedido && (
         <Link
           href="/pedidos/novo"
+          title="Novo pedido"
           className="flex h-10 items-center justify-center gap-2 rounded-md bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
         >
           <Plus className="size-4" />
-          Novo pedido
+          <span className={TXT}>Novo pedido</span>
         </Link>
       )}
 
       {equipe && (
         <nav aria-label="Principal" className="flex flex-col gap-0.5">
-          <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Trabalho</div>
+          <div
+            className={`px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase ${TXT}`}
+          >
+            Trabalho
+          </div>
           {trabalho.map((i) => (
             <ItemMenu key={i.rotulo} item={i} />
           ))}
-          <div className="px-2.5 pt-3.5 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Gestão</div>
+          <div
+            className={`px-2.5 pt-3.5 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase ${TXT}`}
+          >
+            Gestão
+          </div>
           {gestao.map((i) => (
             <ItemMenu key={i.rotulo} item={i} />
           ))}
@@ -104,17 +175,27 @@ export function AppSidebar({ sessao, naoLidas = 0 }: { sessao: Sessao; naoLidas?
 
       {!equipe && ativo && (
         <nav aria-label="Portal" className="flex flex-col gap-0.5">
-          <NavLink href="/" className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm">
+          <NavLink
+            href="/"
+            title="Aprovações"
+            className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm group-data-[modo=icones]/menu:justify-center"
+          >
             <CheckSquare className="size-4" />
-            Aprovações
+            <span className={TXT}>Aprovações</span>
           </NavLink>
         </nav>
       )}
 
       <div className="mt-auto flex flex-col gap-3 border-t pt-3">
         {vinculos.length > 1 && (
-          <form action={trocarAgencia} className="flex flex-col gap-1.5 px-1.5">
-            <label htmlFor="agencia" className="text-xs font-medium text-muted-foreground">
+          <form
+            action={trocarAgencia}
+            className={`flex flex-col gap-1.5 px-1.5 ${TXT}`}
+          >
+            <label
+              htmlFor="agencia"
+              className="text-xs font-medium text-muted-foreground"
+            >
               Agência
             </label>
             <div className="flex gap-1.5">
@@ -130,40 +211,51 @@ export function AppSidebar({ sessao, naoLidas = 0 }: { sessao: Sessao; naoLidas?
                   </option>
                 ))}
               </select>
-              <button type="submit" className="h-9 rounded-md border bg-card px-2.5 text-sm font-medium hover:bg-muted">
+              <button
+                type="submit"
+                className="h-9 rounded-md border bg-card px-2.5 text-sm font-medium hover:bg-muted"
+              >
                 Trocar
               </button>
             </div>
           </form>
         )}
 
-        <div className="flex items-center gap-2.5 px-1.5">
+        <div className="flex items-center gap-2.5 px-1.5 group-data-[modo=icones]/menu:flex-col group-data-[modo=icones]/menu:px-0">
           <Link
-            href="/conta/perfil"
+            href="/minha-conta/dados"
             aria-label="Meu perfil"
             title="Meu perfil"
             className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-[13px] font-semibold text-blue-700"
           >
             {pessoa.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage
-              <img src={pessoa.avatarUrl} alt="" className="size-full object-cover" />
+              <img
+                src={pessoa.avatarUrl}
+                alt=""
+                className="size-full object-cover"
+              />
             ) : (
               iniciais(pessoa.nome)
             )}
           </Link>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[13px] font-semibold">{pessoa.nome}</div>
+          <div className={`min-w-0 flex-1 ${TXT}`}>
+            <div className="truncate text-[13px] font-semibold">
+              {pessoa.nome}
+            </div>
             <div className="truncate text-xs text-muted-foreground">
-              {ativo ? `${ativo.cargo.nome} · ${ativo.agencia.nome}` : pessoa.email}
+              {ativo
+                ? `${ativo.cargo.nome} · ${ativo.agencia.nome}`
+                : pessoa.email}
             </div>
           </div>
           <Link
-            href="/conta/senha"
-            aria-label="Definir senha"
-            title="Definir senha"
+            href="/minha-conta"
+            aria-label="Minha conta"
+            title="Minha conta: dados, notificações e senha"
             className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <KeyRound className="size-4" />
+            <Settings className="size-4" />
           </Link>
           <form action={sair}>
             <button
@@ -177,6 +269,6 @@ export function AppSidebar({ sessao, naoLidas = 0 }: { sessao: Sessao; naoLidas?
           </form>
         </div>
       </div>
-    </aside>
+    </MenuLateral>
   );
 }

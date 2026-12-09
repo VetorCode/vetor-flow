@@ -4,7 +4,13 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export function CopiarLink({ link, compacto = false }: { link: string; compacto?: boolean }) {
+export function CopiarLink({
+  link,
+  compacto = false,
+}: {
+  link: string;
+  compacto?: boolean;
+}) {
   const [copiado, setCopiado] = useState(false);
 
   async function copiar() {

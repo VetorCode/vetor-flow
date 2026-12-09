@@ -4,7 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-export function AbasCliente({ id, historico, contratos }: { id: string; historico: boolean; contratos: boolean }) {
+export function AbasCliente({
+  id,
+  historico,
+  contratos,
+}: {
+  id: string;
+  historico: boolean;
+  contratos: boolean;
+}) {
   const caminho = usePathname();
   const base = `/clientes/${id}`;
   const abas = [
@@ -19,9 +27,13 @@ export function AbasCliente({ id, historico, contratos }: { id: string; historic
     ...(historico ? [{ href: `${base}/historico`, rotulo: "Histórico" }] : []),
   ];
   return (
-    <nav aria-label="Ficha do cliente" className="-mx-1 flex gap-1 overflow-x-auto border-b">
+    <nav
+      aria-label="Ficha do cliente"
+      className="-mx-1 flex gap-1 overflow-x-auto border-b"
+    >
       {abas.map((a) => {
-        const ativo = a.href === base ? caminho === base : caminho.startsWith(a.href);
+        const ativo =
+          a.href === base ? caminho === base : caminho.startsWith(a.href);
         return (
           <Link
             key={a.href}
@@ -29,7 +41,9 @@ export function AbasCliente({ id, historico, contratos }: { id: string; historic
             aria-current={ativo ? "page" : undefined}
             className={cn(
               "-mb-px border-b-2 px-3 py-2.5 text-sm whitespace-nowrap",
-              ativo ? "border-primary font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+              ativo
+                ? "border-primary font-semibold text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
             {a.rotulo}

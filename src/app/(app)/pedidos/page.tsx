@@ -6,7 +6,14 @@ import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { temPermissao } from "@/lib/permissoes";
 import { seletor } from "@/lib/estilos";
-import { COR_ESTADO_PEDIDO, ESTADO_PEDIDO, PRIORIDADE, hojeIso, type EstadoPedido, type Prioridade } from "@/lib/pedidos";
+import {
+  COR_ESTADO_PEDIDO,
+  ESTADO_PEDIDO,
+  PRIORIDADE,
+  hojeIso,
+  type EstadoPedido,
+  type Prioridade,
+} from "@/lib/pedidos";
 import { dataBr } from "@/lib/contratos";
 import { areaDaEtapa } from "@/lib/etapas";
 import { cn } from "@/lib/utils";
@@ -33,18 +40,25 @@ type Linha = {
   triagem_responsavel_id: string | null;
 };
 
-export default async function PedidosPage({ searchParams }: PageProps<"/pedidos">) {
+export default async function PedidosPage({
+  searchParams,
+}: PageProps<"/pedidos">) {
   const { ativo } = await obterSessao();
   if (!ativo || ativo.cargo.tipo !== "equipe") notFound();
   const podeCriar = temPermissao(ativo.cargo.permissoes, "pedidos.criar");
   const { filtro: filtroBruto, cliente: clienteBruto } = await searchParams;
   const filtro = FILTROS.find((f) => f.chave === filtroBruto) ?? FILTROS[0];
-  const cliente = typeof clienteBruto === "string" && /^[0-9a-f-]{36}$/i.test(clienteBruto) ? clienteBruto : null;
+  const cliente =
+    typeof clienteBruto === "string" && /^[0-9a-f-]{36}$/i.test(clienteBruto)
+      ? clienteBruto
+      : null;
 
   const supabase = await criarClienteServidor();
   let consulta = supabase
     .from("pedidos")
-    .select("id, numero, cliente_id, titulo, estado, prioridade, prazo_prometido, triagem_responsavel_id")
+    .select(
+      "id, numero, cliente_id, titulo, estado, prioridade, prazo_prometido, triagem_responsavel_id",
+    )
     .eq("agencia_id", ativo.agencia.id)
     .is("excluido_em", null)
     .in("estado", [...filtro.estados])
@@ -53,65 +67,118 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
   if (cliente) consulta = consulta.eq("cliente_id", cliente);
   const [{ data: pedidosBd }, { data: clientes }] = await Promise.all([
     consulta,
-    supabase.from("clientes").select("id, nome").eq("agencia_id", ativo.agencia.id).is("excluido_em", null).order("nome"),
+    supabase
+      .from("clientes")
+      .select("id, nome")
+      .eq("agencia_id", ativo.agencia.id)
+      .is("excluido_em", null)
+      .order("nome"),
   ]);
   const pedidos = (pedidosBd ?? []) as Linha[];
   const { data: pecas } = pedidos.length
-    ? await supabase.from("pecas").select("id, pedido_id, status").in("pedido_id", pedidos.map((p) => p.id)).is("excluido_em", null)
+    ? await supabase
+        .from("pecas")
+        .select("id, pedido_id, status")
+        .in(
+          "pedido_id",
+          pedidos.map((p) => p.id),
+        )
+        .is("excluido_em", null)
     : { data: [] };
   // onde cada pedido está agora: a etapa em andamento de cada peça e com quem
   const { data: andamentoBd } = pecas?.length
     ? await supabase
         .from("tarefas")
         .select("peca_id, tipo, entrega, cargo_id, pessoa_id, prazo")
-        .in("peca_id", pecas.map((x) => x.id))
+        .in(
+          "peca_id",
+          pecas.map((x) => x.id),
+        )
         .eq("status", "em_andamento")
     : { data: [] };
   const [membros, { data: cargos }] = await Promise.all([
     carregarMembrosEquipe(ativo.agencia.id),
-    supabase.from("cargos").select("id, nome").eq("agencia_id", ativo.agencia.id),
+    supabase
+      .from("cargos")
+      .select("id, nome")
+      .eq("agencia_id", ativo.agencia.id),
   ]);
   const hoje = hojeIso();
-  const TAG = "rounded px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase";
+  const TAG =
+    "rounded px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase";
   /** Tags de situação do pedido: área da etapa atual, atraso, cliente, ajuste, prioridade. */
   const tagsDe = (p: Linha): { texto: string; classe: string }[] => {
     const tags: { texto: string; classe: string }[] = [];
     const doPedido = (pecas ?? []).filter((x) => x.pedido_id === p.id);
     const ids = new Set(doPedido.map((x) => x.id));
-    const agora = (andamentoBd ?? []).filter((t) => ids.has(t.peca_id as string));
+    const agora = (andamentoBd ?? []).filter((t) =>
+      ids.has(t.peca_id as string),
+    );
     const areas = [
       ...new Set(
         agora.map((t) =>
           areaDaEtapa(
             t.tipo as "trabalho" | "aprovacao_interna" | "aprovacao_cliente",
             t.entrega as string,
-            cargos?.find((c) => c.id === t.cargo_id)?.nome as string | undefined,
+            cargos?.find((c) => c.id === t.cargo_id)?.nome as
+              string | undefined,
           ),
         ),
       ),
     ];
-    for (const a of areas.slice(0, 3)) tags.push({ texto: a, classe: "bg-slate-800 text-white" });
-    if (areas.length > 3) tags.push({ texto: `+${areas.length - 3}`, classe: "bg-slate-200 text-slate-700" });
+    for (const a of areas.slice(0, 3))
+      tags.push({ texto: a, classe: "bg-slate-800 text-white" });
+    if (areas.length > 3)
+      tags.push({
+        texto: `+${areas.length - 3}`,
+        classe: "bg-slate-200 text-slate-700",
+      });
     if (p.estado === "em_producao") {
-      if (doPedido.some((x) => x.status === "aprovacao_cliente")) tags.push({ texto: "Aguardando cliente", classe: "bg-amber-100 text-amber-800" });
-      if (doPedido.some((x) => x.status === "em_ajuste")) tags.push({ texto: "Em ajuste", classe: "bg-orange-100 text-orange-700" });
-      if (agora.some((t) => t.prazo && (t.prazo as string) < hoje)) tags.push({ texto: "Atrasado", classe: "bg-red-100 text-red-700" });
-      else if (p.prazo_prometido && p.prazo_prometido < hoje) tags.push({ texto: "Prazo vencido", classe: "bg-red-100 text-red-700" });
+      if (doPedido.some((x) => x.status === "aprovacao_cliente"))
+        tags.push({
+          texto: "Aguardando cliente",
+          classe: "bg-amber-100 text-amber-800",
+        });
+      if (doPedido.some((x) => x.status === "em_ajuste"))
+        tags.push({
+          texto: "Em ajuste",
+          classe: "bg-orange-100 text-orange-700",
+        });
+      if (agora.some((t) => t.prazo && (t.prazo as string) < hoje))
+        tags.push({ texto: "Atrasado", classe: "bg-red-100 text-red-700" });
+      else if (p.prazo_prometido && p.prazo_prometido < hoje)
+        tags.push({
+          texto: "Prazo vencido",
+          classe: "bg-red-100 text-red-700",
+        });
     }
-    if (p.prioridade === "urgente" || p.prioridade === "alta") tags.push({ texto: PRIORIDADE[p.prioridade], classe: "bg-red-50 text-red-700" });
+    if (p.prioridade === "urgente" || p.prioridade === "alta")
+      tags.push({
+        texto: PRIORIDADE[p.prioridade],
+        classe: "bg-red-50 text-red-700",
+      });
     return tags;
   };
   const ondeEsta = (p: Linha): string[] => {
     if (p.estado === "triagem") {
-      const quem = membros.find((m) => m.pessoa_id === p.triagem_responsavel_id)?.nome;
+      const quem = membros.find(
+        (m) => m.pessoa_id === p.triagem_responsavel_id,
+      )?.nome;
       return [`Triagem${quem ? ` · ${quem}` : " · sem responsável"}`];
     }
-    const idsPecas = new Set((pecas ?? []).filter((x) => x.pedido_id === p.id).map((x) => x.id));
+    const idsPecas = new Set(
+      (pecas ?? []).filter((x) => x.pedido_id === p.id).map((x) => x.id),
+    );
     const rotulos = (andamentoBd ?? [])
       .filter((t) => idsPecas.has(t.peca_id as string))
       .map((t) => {
-        const cargo = cargos?.find((c) => c.id === t.cargo_id)?.nome as string | undefined;
-        const area = areaDaEtapa(t.tipo as "trabalho" | "aprovacao_interna" | "aprovacao_cliente", t.entrega as string, cargo);
+        const cargo = cargos?.find((c) => c.id === t.cargo_id)?.nome as
+          string | undefined;
+        const area = areaDaEtapa(
+          t.tipo as "trabalho" | "aprovacao_interna" | "aprovacao_cliente",
+          t.entrega as string,
+          cargo,
+        );
         if (t.tipo === "aprovacao_cliente") return area;
         const quem = membros.find((m) => m.pessoa_id === t.pessoa_id)?.nome;
         return `${area}${quem ? ` · ${quem}` : ""}`;
@@ -119,18 +186,23 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
     return [...new Set(rotulos)];
   };
 
-  const href = (f: string, c: string | null) => `/pedidos?filtro=${f}${c ? `&cliente=${c}` : ""}`;
+  const href = (f: string, c: string | null) =>
+    `/pedidos?filtro=${f}${c ? `&cliente=${c}` : ""}`;
 
   return (
     <>
       <header className="flex flex-wrap items-center gap-3">
         <div className="flex-1">
           <h1 className="text-[26px] font-bold tracking-tight">Pedidos</h1>
-          <p className="mt-1 text-sm text-muted-foreground">O que está entrando, em produção e entregue, de todos os clientes.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            O que está entrando, em produção e entregue, de todos os clientes.
+          </p>
         </div>
         {podeCriar && (
           <Link
-            href={cliente ? `/pedidos/novo?cliente=${cliente}` : "/pedidos/novo"}
+            href={
+              cliente ? `/pedidos/novo?cliente=${cliente}` : "/pedidos/novo"
+            }
             className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary/90"
           >
             <Plus className="size-4" /> Novo pedido
@@ -139,7 +211,10 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
       </header>
 
       <div className="flex flex-wrap items-center gap-3">
-        <nav aria-label="Filtrar por estado" className="flex flex-1 flex-wrap gap-1">
+        <nav
+          aria-label="Filtrar por estado"
+          className="flex flex-1 flex-wrap gap-1"
+        >
           {FILTROS.map((f) => (
             <Link
               key={f.chave}
@@ -147,7 +222,9 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
               aria-current={f.chave === filtro.chave ? "page" : undefined}
               className={cn(
                 "rounded-full px-3 py-1.5 text-sm",
-                f.chave === filtro.chave ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground hover:bg-muted",
+                f.chave === filtro.chave
+                  ? "bg-primary font-semibold text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted",
               )}
             >
               {f.rotulo}
@@ -159,7 +236,12 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
           <label htmlFor="cliente" className="sr-only">
             Cliente
           </label>
-          <select id="cliente" name="cliente" defaultValue={cliente ?? ""} className={cn(seletor, "h-9 w-56")}>
+          <select
+            id="cliente"
+            name="cliente"
+            defaultValue={cliente ?? ""}
+            className={cn(seletor, "h-9 w-56")}
+          >
             <option value="">Todos os clientes</option>
             {(clientes ?? []).map((c) => (
               <option key={c.id} value={c.id}>
@@ -167,60 +249,94 @@ export default async function PedidosPage({ searchParams }: PageProps<"/pedidos"
               </option>
             ))}
           </select>
-          <button type="submit" className="h-9 rounded-md border px-3 text-sm font-semibold hover:bg-muted">
+          <button
+            type="submit"
+            className="h-9 rounded-md border px-3 text-sm font-semibold hover:bg-muted"
+          >
             Filtrar
           </button>
         </form>
       </div>
 
-      <section aria-label="Pedidos" className="overflow-hidden rounded-xl border bg-card">
+      <section
+        aria-label="Pedidos"
+        className="overflow-hidden rounded-xl border bg-card"
+      >
         <ul>
           {pedidos.map((p) => {
             const doPedido = (pecas ?? []).filter((x) => x.pedido_id === p.id);
-            const feitas = doPedido.filter((x) => x.status === "concluida").length;
-            const validas = doPedido.filter((x) => x.status !== "cancelada").length;
+            const feitas = doPedido.filter(
+              (x) => x.status === "concluida",
+            ).length;
+            const validas = doPedido.filter(
+              (x) => x.status !== "cancelada",
+            ).length;
             return (
               <li key={p.id} className="border-b last:border-0">
-                <Link href={`/pedidos/${p.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3.5 hover:bg-muted/50">
-                  <span className="w-12 text-sm font-semibold text-muted-foreground">#{p.numero}</span>
+                <Link
+                  href={`/pedidos/${p.id}`}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3.5 hover:bg-muted/50"
+                >
+                  <span className="w-12 text-sm font-semibold text-muted-foreground">
+                    #{p.numero}
+                  </span>
                   <div className="min-w-0 flex-1 basis-56">
                     <div className="truncate font-medium">{p.titulo}</div>
                     <div className="truncate text-xs text-muted-foreground">
-                      {clientes?.find((c) => c.id === p.cliente_id)?.nome ?? "—"}
-                      {p.prazo_prometido && ` · prazo ${dataBr(p.prazo_prometido)}`}
+                      {clientes?.find((c) => c.id === p.cliente_id)?.nome ??
+                        "—"}
+                      {p.prazo_prometido &&
+                        ` · prazo ${dataBr(p.prazo_prometido)}`}
                     </div>
                     {ondeEsta(p).length > 0 && (
                       <div className="mt-1 flex flex-wrap gap-1">
                         {ondeEsta(p)
                           .slice(0, 4)
                           .map((r) => (
-                            <span key={r} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                            <span
+                              key={r}
+                              className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700"
+                            >
                               {r}
                             </span>
                           ))}
-                        {ondeEsta(p).length > 4 && <span className="text-[11px] text-muted-foreground">+{ondeEsta(p).length - 4}</span>}
+                        {ondeEsta(p).length > 4 && (
+                          <span className="text-[11px] text-muted-foreground">
+                            +{ondeEsta(p).length - 4}
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
-                  
-                  <span className="text-xs text-muted-foreground">{validas ? `${feitas}/${validas} peças` : "sem peças"}</span>
+
+                  <span className="text-xs text-muted-foreground">
+                    {validas ? `${feitas}/${validas} peças` : "sem peças"}
+                  </span>
                   <span className="flex flex-wrap items-center justify-end gap-1.5">
                     {tagsDe(p).map((t) => (
                       <span key={t.texto} className={cn(TAG, t.classe)}>
                         {t.texto}
                       </span>
                     ))}
-                    <span className={cn(TAG, COR_ESTADO_PEDIDO[p.estado])}>{ESTADO_PEDIDO[p.estado]}</span>
+                    <span className={cn(TAG, COR_ESTADO_PEDIDO[p.estado])}>
+                      {ESTADO_PEDIDO[p.estado]}
+                    </span>
                   </span>
-                  <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                  <ChevronRight
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </Link>
               </li>
             );
           })}
           {!pedidos.length && (
             <li className="px-5 py-8 text-center text-sm text-muted-foreground">
-              Nenhum pedido {filtro.chave === "abertos" ? "aberto" : "neste filtro"}.
-              {podeCriar && filtro.chave === "abertos" ? " Crie o primeiro com o botão acima." : ""}
+              Nenhum pedido{" "}
+              {filtro.chave === "abertos" ? "aberto" : "neste filtro"}.
+              {podeCriar && filtro.chave === "abertos"
+                ? " Crie o primeiro com o botão acima."
+                : ""}
             </li>
           )}
         </ul>

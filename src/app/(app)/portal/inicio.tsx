@@ -2,7 +2,14 @@ import Link from "next/link";
 import { ChevronRight, Plus } from "lucide-react";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { dataBr } from "@/lib/contratos";
-import { COR_ESTADO_PEDIDO, ROTULO_FASE, STATUS_PECA, faseDoCliente, type EstadoPedido, type StatusPeca } from "@/lib/pedidos";
+import {
+  COR_ESTADO_PEDIDO,
+  ROTULO_FASE,
+  STATUS_PECA,
+  faseDoCliente,
+  type EstadoPedido,
+  type StatusPeca,
+} from "@/lib/pedidos";
 import { GRUPOS_PORTAL, agruparPecas, type GrupoPortal } from "@/lib/portal";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +21,12 @@ type PecaPortal = {
   data_publicacao: string | null;
   status: StatusPeca;
 };
-type PedidoPortal = { id: string; numero: number; titulo: string; estado: EstadoPedido };
+type PedidoPortal = {
+  id: string;
+  numero: number;
+  titulo: string;
+  estado: EstadoPedido;
+};
 
 const COR_GRUPO: Record<GrupoPortal, string> = {
   aprovar: "bg-amber-50 text-amber-800",
@@ -25,22 +37,28 @@ const COR_GRUPO: Record<GrupoPortal, string> = {
 /** Início do portal: o que espera aprovação do cliente, o que está em ajuste e o andamento dos pedidos. */
 export async function InicioPortal() {
   const supabase = await criarClienteServidor();
-  const [{ data: pecasBd }, { data: pedidosBd }, { data: acessosBd }] = await Promise.all([
-    supabase
-      .from("pecas")
-      .select("id, pedido_id, titulo, plataforma, data_publicacao, status")
-      .is("excluido_em", null)
-      .order("data_publicacao", { nullsFirst: false })
-      .limit(300),
-    supabase
-      .from("pedidos")
-      .select("id, numero, titulo, estado")
-      .is("excluido_em", null)
-      .in("estado", ["triagem", "em_producao"])
-      .order("numero", { ascending: false })
-      .limit(100),
-    supabase.from("acessos_cliente").select("id").eq("pode_solicitar", true).is("excluido_em", null).limit(1),
-  ]);
+  const [{ data: pecasBd }, { data: pedidosBd }, { data: acessosBd }] =
+    await Promise.all([
+      supabase
+        .from("pecas")
+        .select("id, pedido_id, titulo, plataforma, data_publicacao, status")
+        .is("excluido_em", null)
+        .order("data_publicacao", { nullsFirst: false })
+        .limit(300),
+      supabase
+        .from("pedidos")
+        .select("id, numero, titulo, estado")
+        .is("excluido_em", null)
+        .in("estado", ["triagem", "em_producao"])
+        .order("numero", { ascending: false })
+        .limit(100),
+      supabase
+        .from("acessos_cliente")
+        .select("id")
+        .eq("pode_solicitar", true)
+        .is("excluido_em", null)
+        .limit(1),
+    ]);
   const podeSolicitar = (acessosBd?.length ?? 0) > 0;
   const pecas = (pecasBd ?? []) as PecaPortal[];
   const pedidos = (pedidosBd ?? []) as PedidoPortal[];
@@ -59,12 +77,24 @@ export async function InicioPortal() {
         </Link>
       )}
       {(["aprovar", "ajuste"] as const).map((g) => (
-        <section key={g} aria-labelledby={`g-${g}`} className="flex flex-col gap-2">
+        <section
+          key={g}
+          aria-labelledby={`g-${g}`}
+          className="flex flex-col gap-2"
+        >
           <h2 id={`g-${g}`} className="text-base font-semibold">
             {GRUPOS_PORTAL[g].titulo}
-            {grupos[g].length > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">{grupos[g].length}</span>}
+            {grupos[g].length > 0 && (
+              <span className="ml-2 text-sm font-normal text-muted-foreground">
+                {grupos[g].length}
+              </span>
+            )}
           </h2>
-          <ListaPecas pecas={grupos[g]} grupo={g} vazio={GRUPOS_PORTAL[g].vazio} />
+          <ListaPecas
+            pecas={grupos[g]}
+            grupo={g}
+            vazio={GRUPOS_PORTAL[g].vazio}
+          />
         </section>
       ))}
 
@@ -75,18 +105,35 @@ export async function InicioPortal() {
         {pedidos.length ? (
           <ul className="overflow-hidden rounded-xl border bg-card">
             {pedidos.map((p) => {
-              const fase = faseDoCliente(p.estado, pecas.filter((x) => x.pedido_id === p.id).map((x) => x.status));
+              const fase = faseDoCliente(
+                p.estado,
+                pecas.filter((x) => x.pedido_id === p.id).map((x) => x.status),
+              );
               return (
-                <li key={p.id} className="flex items-center gap-3 border-b px-4 py-3 text-sm last:border-0">
+                <li
+                  key={p.id}
+                  className="flex items-center gap-3 border-b px-4 py-3 text-sm last:border-0"
+                >
                   <span className="text-muted-foreground">#{p.numero}</span>
-                  <span className="min-w-0 flex-1 truncate font-medium">{p.titulo}</span>
-                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", COR_ESTADO_PEDIDO[p.estado])}>{ROTULO_FASE[fase]}</span>
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {p.titulo}
+                  </span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                      COR_ESTADO_PEDIDO[p.estado],
+                    )}
+                  >
+                    {ROTULO_FASE[fase]}
+                  </span>
                 </li>
               );
             })}
           </ul>
         ) : (
-          <p className="rounded-xl border bg-card px-4 py-5 text-sm text-muted-foreground">Nenhum pedido em andamento.</p>
+          <p className="rounded-xl border bg-card px-4 py-5 text-sm text-muted-foreground">
+            Nenhum pedido em andamento.
+          </p>
         )}
       </section>
 
@@ -94,7 +141,12 @@ export async function InicioPortal() {
         <h2 id="g-aprovadas" className="text-base font-semibold">
           {GRUPOS_PORTAL.aprovadas.titulo}
         </h2>
-        <ListaPecas pecas={grupos.aprovadas} grupo="aprovadas" vazio={GRUPOS_PORTAL.aprovadas.vazio} pedidoDe={nomePedido} />
+        <ListaPecas
+          pecas={grupos.aprovadas}
+          grupo="aprovadas"
+          vazio={GRUPOS_PORTAL.aprovadas.vazio}
+          pedidoDe={nomePedido}
+        />
       </section>
     </>
   );
@@ -110,26 +162,47 @@ export async function InicioPortal() {
     vazio: string;
     pedidoDe?: (id: string) => PedidoPortal | undefined;
   }) {
-    if (!pecas.length) return <p className="rounded-xl border bg-card px-4 py-5 text-sm text-muted-foreground">{vazio}</p>;
+    if (!pecas.length)
+      return (
+        <p className="rounded-xl border bg-card px-4 py-5 text-sm text-muted-foreground">
+          {vazio}
+        </p>
+      );
     return (
       <ul className="overflow-hidden rounded-xl border bg-card">
         {pecas.map((p) => {
           const pedido = (pedidoDe ?? nomePedido)(p.pedido_id);
           return (
             <li key={p.id} className="border-b last:border-0">
-              <Link href={`/portal/pecas/${p.id}`} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted/50">
+              <Link
+                href={`/portal/pecas/${p.id}`}
+                className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted/50"
+              >
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{p.titulo}</div>
                   <div className="truncate text-xs text-muted-foreground">
-                    {[pedido && `Pedido #${pedido.numero}`, p.plataforma, p.data_publicacao && `publica em ${dataBr(p.data_publicacao)}`]
+                    {[
+                      pedido && `Pedido #${pedido.numero}`,
+                      p.plataforma,
+                      p.data_publicacao &&
+                        `publica em ${dataBr(p.data_publicacao)}`,
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </div>
                 </div>
-                <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", COR_GRUPO[grupo])}>
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                    COR_GRUPO[grupo],
+                  )}
+                >
                   {grupo === "aprovar" ? "Revisar" : STATUS_PECA[p.status]}
                 </span>
-                <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                <ChevronRight
+                  className="size-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
               </Link>
             </li>
           );

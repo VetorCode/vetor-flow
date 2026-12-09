@@ -11,11 +11,14 @@ import {
   ROTULO_PERFIL,
   ROTULO_RISCO,
   ROTULO_SINAL,
+  lerFiltrosPainel,
   resumirPorCliente,
   type NivelRisco,
 } from "@/lib/painel";
 import { cn } from "@/lib/utils";
 import { carregarPainel } from "./dados";
+import { FiltrosDoPainel } from "./filtros";
+import { criarClienteServidor } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Painel" };
 
@@ -50,10 +53,26 @@ function Bloco({
   );
 }
 
-async function Conteudo() {
+async function Conteudo({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const filtros = lerFiltrosPainel(await searchParams);
   const { ativo } = await obterSessao();
   if (!ativo || ativo.cargo.tipo !== "equipe") notFound();
-  const p = await carregarPainel(ativo.agencia.id, ativo.cargo.permissoes);
+  const supabase = await criarClienteServidor();
+  const [p, { data: listaClientes }] = await Promise.all([
+    carregarPainel(ativo.agencia.id, ativo.cargo.permissoes, filtros),
+    supabase
+      .from("clientes")
+      .select("id, nome")
+      .eq("agencia_id", ativo.agencia.id)
+      .in("status", ["ativo", "prospect"])
+      .is("excluido_em", null)
+      .order("nome")
+      .limit(500),
+  ]);
   const podeConfigurar = temPermissao(
     ativo.cargo.permissoes,
     "configuracoes.editar",
@@ -85,6 +104,11 @@ async function Conteudo() {
           </Link>
         )}
       </header>
+
+      <FiltrosDoPainel
+        clientes={(listaClientes ?? []) as { id: string; nome: string }[]}
+        filtros={filtros}
+      />
 
       {nenhum && (
         <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
@@ -222,7 +246,7 @@ async function Conteudo() {
 
         {p.ligado.devolucoes && (
           <Bloco
-            titulo="Refações e devoluções (30 dias)"
+            titulo={`Refações e devoluções (${filtros.dias} dias)`}
             vazio="Nenhuma peça voltou para ajuste neste período."
           >
             {p.devolucoes.length > 0 && (
@@ -286,14 +310,14 @@ async function Conteudo() {
   );
 }
 
-export default function PainelPage() {
+export default function PainelPage({ searchParams }: PageProps<"/painel">) {
   return (
     <Suspense
       fallback={
         <p className="text-sm text-muted-foreground">Carregando o painel…</p>
       }
     >
-      <Conteudo />
+      <Conteudo searchParams={searchParams} />
     </Suspense>
   );
 }

@@ -1,0 +1,129 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  Bell,
+  Building2,
+  FileText,
+  LogOut,
+  Settings,
+  UserCog,
+} from "lucide-react";
+import { InstalarApp } from "@/components/instalar-app";
+import { sair } from "@/app/login/actions";
+import { trocarAgencia } from "@/app/(app)/actions";
+import { obterSessao } from "@/lib/sessao";
+import { temPermissao } from "@/lib/permissoes";
+import { criarClienteServidor } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Mais" };
+
+const botao =
+  "flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border bg-card p-3 text-center text-sm font-medium active:bg-muted";
+
+export default async function MaisPage() {
+  const { pessoa, ativo, vinculos } = await obterSessao();
+  const equipe = ativo?.cargo.tipo === "equipe";
+  const permissoes = ativo?.cargo.permissoes;
+  const gerencia =
+    temPermissao(permissoes, "membros.gerenciar") ||
+    temPermissao(permissoes, "configuracoes.editar");
+
+  let naoLidas = 0;
+  if (equipe) {
+    const supabase = await criarClienteServidor();
+    const { count } = await supabase
+      .from("notificacoes")
+      .select("id", { count: "exact", head: true })
+      .is("lida_em", null)
+      .is("excluido_em", null);
+    naoLidas = count ?? 0;
+  }
+
+  return (
+    <>
+      <header>
+        <h1 className="text-[26px] font-bold tracking-tight">Mais</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {pessoa.nome}
+          {ativo ? ` · ${ativo.cargo.nome} em ${ativo.agencia.nome}` : ""}
+        </p>
+      </header>
+
+      <div className="grid grid-cols-2 gap-3">
+        {equipe && (
+          <Link href="/notificacoes" className={botao}>
+            <span className="relative">
+              <Bell className="size-6" aria-hidden="true" />
+              {naoLidas ? (
+                <span className="absolute -top-1.5 -right-3 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-semibold text-primary-foreground">
+                  {naoLidas}
+                </span>
+              ) : null}
+            </span>
+            Notificações
+          </Link>
+        )}
+        {equipe && (
+          <Link href="/clientes" className={botao}>
+            <Building2 className="size-6" aria-hidden="true" /> Clientes
+          </Link>
+        )}
+        {equipe && temPermissao(permissoes, "contratos.ver") && (
+          <Link href="/contratos" className={botao}>
+            <FileText className="size-6" aria-hidden="true" /> Contratos
+          </Link>
+        )}
+        {equipe && gerencia && (
+          <Link href="/configuracoes" className={botao}>
+            <Settings className="size-6" aria-hidden="true" /> Configurações
+          </Link>
+        )}
+        <Link href="/minha-conta" className={botao}>
+          <UserCog className="size-6" aria-hidden="true" /> Minha conta
+        </Link>
+      </div>
+
+      {vinculos.length > 1 && (
+        <form
+          action={trocarAgencia}
+          className="flex flex-col gap-2 rounded-xl border bg-card p-4"
+        >
+          <label htmlFor="agencia-mais" className="text-sm font-medium">
+            Agência
+          </label>
+          <div className="flex gap-2">
+            <select
+              id="agencia-mais"
+              name="agencia"
+              defaultValue={ativo?.agencia.id}
+              className="h-11 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm"
+            >
+              {vinculos.map((v) => (
+                <option key={v.agencia.id} value={v.agencia.id}>
+                  {v.agencia.nome}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="h-11 rounded-md border px-4 text-sm font-medium active:bg-muted"
+            >
+              Trocar
+            </button>
+          </div>
+        </form>
+      )}
+
+      <InstalarApp />
+
+      <form action={sair}>
+        <button
+          type="submit"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border text-sm font-medium text-muted-foreground active:bg-muted"
+        >
+          <LogOut className="size-4" aria-hidden="true" /> Sair
+        </button>
+      </form>
+    </>
+  );
+}

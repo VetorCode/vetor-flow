@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   blocoLigado,
+  lerFiltrosPainel,
   normalizarBlocos,
   perfilDasPermissoes,
   resumirPorCliente,
@@ -58,5 +59,31 @@ describe("painel", () => {
       ["A", "medio", 3],
     ]);
     expect(r[0].sinais[0].gravidade).toBe(3);
+  });
+
+  it("lê os filtros da URL e ignora valores estranhos", () => {
+    expect(lerFiltrosPainel({})).toEqual({
+      cliente: null,
+      gravidade: 1,
+      dias: 30,
+    });
+    expect(
+      lerFiltrosPainel({
+        cliente: "3f2b8c1e-1111-4222-8333-444455556666",
+        gravidade: "3",
+        dias: "90",
+      }),
+    ).toEqual({
+      cliente: "3f2b8c1e-1111-4222-8333-444455556666",
+      gravidade: 3,
+      dias: 90,
+    });
+    expect(
+      lerFiltrosPainel({ cliente: "x'; drop", gravidade: "9", dias: "5" }),
+    ).toEqual({
+      cliente: null,
+      gravidade: 1,
+      dias: 30,
+    });
   });
 });

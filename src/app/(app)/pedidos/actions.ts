@@ -101,17 +101,15 @@ export async function criarPedido(
     .single();
   if (error) return { erro: traduzirErroBanco(error) };
   if (links.validos.length) {
-    const { error: erroLinks } = await supabase
-      .from("referencias")
-      .insert(
-        links.validos.map((url) => ({
-          agencia_id: agencia,
-          pedido_id: data.id,
-          tipo: "link",
-          titulo: tituloDoLink(url),
-          url,
-        })),
-      );
+    const { error: erroLinks } = await supabase.from("referencias").insert(
+      links.validos.map((url) => ({
+        agencia_id: agencia,
+        pedido_id: data.id,
+        tipo: "link",
+        titulo: tituloDoLink(url),
+        url,
+      })),
+    );
     if (erroLinks) {
       revalidatePath("/pedidos");
       return {
@@ -244,6 +242,42 @@ export async function concluirTarefa(
   });
   if (error) return { erro: traduzirErroBanco(error) };
   return pronto(pedido.data, "Tarefa concluída.");
+}
+
+/** Exclui uma tarefa em aberto (só dono e gestão; a regra está no banco). */
+export async function excluirTarefa(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!pedido.success || !id.success) return { erro: "Tarefa inválida." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("excluir_tarefa", { p_tarefa: id.data });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(pedido.data, "Tarefa excluída.");
+}
+
+/** Muda (ou limpa) o prazo de uma tarefa em aberto. */
+export async function definirPrazoTarefa(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const id = uuid.safeParse(form.get("id"));
+  const texto = opcional(form.get("prazo"));
+  const prazo = texto
+    ? z.string().date("Prazo inválido.").safeParse(texto)
+    : null;
+  if (!pedido.success || !id.success) return { erro: "Tarefa inválida." };
+  if (prazo && !prazo.success) return { erro: "Prazo inválido." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("definir_prazo_tarefa", {
+    p_tarefa: id.data,
+    p_prazo: prazo?.data ?? null,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(pedido.data, prazo ? "Prazo atualizado." : "Prazo removido.");
 }
 
 export async function atribuirTarefa(
@@ -546,13 +580,11 @@ export async function registrarVersao(
     };
   const { pedido_id, ...versao } = r.data;
   const { supabase, agencia } = await contexto();
-  const { error } = await supabase
-    .from("versoes")
-    .insert({
-      agencia_id: agencia,
-      ...versao,
-      observacao: versao.observacao || null,
-    });
+  const { error } = await supabase.from("versoes").insert({
+    agencia_id: agencia,
+    ...versao,
+    observacao: versao.observacao || null,
+  });
   if (error) return { erro: traduzirErroBanco(error) };
   return pronto(pedido_id, "Versão enviada.");
 }
@@ -613,28 +645,52 @@ export async function decidirVersao(
 // Comentários da peça
 // ---------------------------------------------------------------------------
 
-export async function comentar(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function comentar(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const pedido = uuid.safeParse(form.get("pedido_id"));
   const peca = uuid.safeParse(form.get("peca_id"));
   const tarefa = opcional(form.get("tarefa_id"));
   const texto = String(form.get("texto") ?? "").trim();
-  if (!pedido.success || !peca.success || (tarefa && !uuid.safeParse(tarefa).success)) return { erro: "Comentário inválido." };
+  if (
+    !pedido.success ||
+    !peca.success ||
+    (tarefa && !uuid.safeParse(tarefa).success)
+  )
+    return { erro: "Comentário inválido." };
   if (!texto) return { erro: "Escreva o comentário." };
-  if (texto.length > 4000) return { erro: "Comentário longo demais (máximo 4.000 letras)." };
+  if (texto.length > 4000)
+    return { erro: "Comentário longo demais (máximo 4.000 letras)." };
   const { supabase, agencia } = await contexto();
-  const { error } = await supabase.from("comentarios").insert({ agencia_id: agencia, peca_id: peca.data, tarefa_id: tarefa, texto });
+  const { error } = await supabase.from("comentarios").insert({
+    agencia_id: agencia,
+    peca_id: peca.data,
+    tarefa_id: tarefa,
+    texto,
+  });
   if (error) return { erro: traduzirErroBanco(error) };
   return pronto(pedido.data, "Comentário enviado.");
 }
 
-export async function removerComentario(_: EstadoAcao, form: FormData): Promise<EstadoAcao> {
+export async function removerComentario(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
   const pedido = uuid.safeParse(form.get("pedido_id"));
   const id = uuid.safeParse(form.get("id"));
   if (!pedido.success || !id.success) return { erro: "Comentário inválido." };
   const { supabase } = await contexto();
-  const { data, error } = await supabase.from("comentarios").update({ excluido_em: new Date().toISOString() }).eq("id", id.data).select("id");
+  const { data, error } = await supabase
+    .from("comentarios")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .select("id");
   if (error) return { erro: traduzirErroBanco(error) };
-  if (!data?.length) return { erro: "Só quem escreveu (ou a gestão) pode remover o comentário." };
+  if (!data?.length)
+    return {
+      erro: "Só quem escreveu (ou a gestão) pode remover o comentário.",
+    };
   return pronto(pedido.data, "Comentário removido.");
 }
 
@@ -684,7 +740,9 @@ export async function resolverAnotacao(
   const { supabase } = await contexto();
   const { data, error } = await supabase
     .from("anotacoes")
-    .update({ resolvida_em: r.data.resolvida ? new Date().toISOString() : null })
+    .update({
+      resolvida_em: r.data.resolvida ? new Date().toISOString() : null,
+    })
     .eq("id", r.data.id)
     .select("id");
   if (error) return { erro: traduzirErroBanco(error) };
@@ -705,6 +763,8 @@ export async function removerAnotacao(
     .select("id");
   if (error) return { erro: traduzirErroBanco(error) };
   if (!data?.length)
-    return { erro: "Só quem escreveu (ou a gestão) pode remover o comentário." };
+    return {
+      erro: "Só quem escreveu (ou a gestão) pode remover o comentário.",
+    };
   return pronto(r.data.pedido_id, "Comentário removido.");
 }

@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
+import { BarraInferior } from "@/components/barra-inferior";
+import { TopoMobile } from "@/components/topo-mobile";
+import { temPermissao } from "@/lib/permissoes";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -35,10 +38,25 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
+      <TopoMobile
+        equipe={sessao.ativo?.cargo.tipo === "equipe"}
+        naoLidas={naoLidas}
+      />
       <AppSidebar sessao={sessao} naoLidas={naoLidas} />
-      <main className="min-w-0 flex-1 px-5 py-7 md:px-9">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-6">{children}</div>
+      <main className="min-w-0 flex-1 px-4 pt-5 pb-28 md:px-9 md:py-7">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-6">
+          {children}
+        </div>
       </main>
+      <BarraInferior
+        equipe={sessao.ativo?.cargo.tipo === "equipe"}
+        podeCriarPedido={temPermissao(
+          sessao.ativo?.cargo.permissoes,
+          "pedidos.criar",
+        )}
+        podeSolicitar
+        naoLidas={naoLidas}
+      />
     </div>
   );
 }

@@ -65,7 +65,14 @@ export function BotaoEnviar({
 } & Omit<React.ComponentProps<"button">, "type">) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" variant={variante} size={tamanho} className={cn(className)} {...props} disabled={pending || disabled}>
+    <Button
+      type="submit"
+      variant={variante}
+      size={tamanho}
+      className={cn(className)}
+      {...props}
+      disabled={pending || disabled}
+    >
       {pending ? "Salvando…" : children}
     </Button>
   );

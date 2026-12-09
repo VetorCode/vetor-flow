@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check, Trash2 } from "lucide-react";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
+import { MenuTarefa } from "@/components/menu-tarefa";
 import { GradeMiniaturas } from "@/components/visualizador";
 import {
   AnotadorImagem,
@@ -44,6 +45,8 @@ import { faltaEntregar, type BriefingPeca, type Entrega } from "@/lib/entregas";
 import { cn } from "@/lib/utils";
 import {
   atribuirTarefa,
+  excluirTarefa,
+  definirPrazoTarefa,
   reatribuirTriagem,
   cancelarPeca,
   cancelarPedido,
@@ -129,6 +132,7 @@ export default async function PedidoPage({
   const perms = ativo.cargo.permissoes;
   const podeTriar = temPermissao(perms, "pedidos.triar");
   const gestao = temPermissao(perms, "tarefas.concluir_qualquer");
+  const gerencia = temPermissao(perms, "configuracoes.editar");
 
   const supabase = await criarClienteServidor();
   const { data: pedidoBd } = await supabase
@@ -750,11 +754,32 @@ export default async function PedidoPage({
                 {TIPO_TAREFA[t.tipo]}
                 {cargoNome && ` · ${cargoNome}`}
               </span>
+              <div className="ml-auto">
+                <MenuTarefa
+                  pedidoId={pedido.id}
+                  pecaId={peca.id}
+                  tarefaId={t.id}
+                  titulo={t.titulo}
+                  prazo={t.prazo}
+                  podePrazo={
+                    (gerencia || podeTriar) &&
+                    (t.status === "pendente" || t.status === "em_andamento")
+                  }
+                  podeExcluir={
+                    gerencia &&
+                    (t.status === "pendente" || t.status === "em_andamento") &&
+                    peca.status !== "cancelada" &&
+                    peca.status !== "concluida"
+                  }
+                  definirPrazo={definirPrazoTarefa}
+                  excluir={excluirTarefa}
+                />
+              </div>
               {atual && atual.id !== t.id && (
                 <Link
                   href={hrefEtapa(peca.id, atual.id)}
                   scroll={false}
-                  className="ml-auto text-xs font-medium text-primary hover:underline"
+                  className="text-xs font-medium text-primary hover:underline"
                 >
                   Ir para a etapa atual ({atual.titulo})
                 </Link>

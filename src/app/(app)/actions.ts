@@ -12,7 +12,9 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 export async function trocarAgencia(form: FormData) {
   const agencia = z.string().uuid().parse(form.get("agencia"));
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.rpc("trocar_agencia", { p_agencia: agencia });
+  const { error } = await supabase.rpc("trocar_agencia", {
+    p_agencia: agencia,
+  });
   if (error) throw new Error("Não foi possível trocar de agência.");
   await supabase.auth.refreshSession();
   revalidatePath("/", "layout");

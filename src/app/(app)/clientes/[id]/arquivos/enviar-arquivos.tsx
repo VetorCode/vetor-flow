@@ -21,7 +21,10 @@ export function EnviarArquivos({ clienteId }: { clienteId: string }) {
   const router = useRouter();
   const entrada = useRef<HTMLInputElement>(null);
   const [categoria, setCategoria] = useState("logo");
-  const [status, setStatus] = useState<{ tipo: "erro" | "ok" | "andamento"; texto: string } | null>(null);
+  const [status, setStatus] = useState<{
+    tipo: "erro" | "ok" | "andamento";
+    texto: string;
+  } | null>(null);
 
   async function enviar(arquivos: FileList | null) {
     if (!arquivos?.length) return;
@@ -35,14 +38,22 @@ export function EnviarArquivos({ clienteId }: { clienteId: string }) {
       setStatus({ tipo: "andamento", texto: `Enviando ${arquivo.name}…` });
       const reserva = await prepararUpload(clienteId, arquivo.name);
       if (reserva.erro || !reserva.caminho || !reserva.token) {
-        setStatus({ tipo: "erro", texto: reserva.erro ?? "Não foi possível enviar." });
+        setStatus({
+          tipo: "erro",
+          texto: reserva.erro ?? "Não foi possível enviar.",
+        });
         return;
       }
       const { error } = await supabase.storage
         .from("arquivos")
-        .uploadToSignedUrl(reserva.caminho, reserva.token, arquivo, { contentType: arquivo.type || undefined });
+        .uploadToSignedUrl(reserva.caminho, reserva.token, arquivo, {
+          contentType: arquivo.type || undefined,
+        });
       if (error) {
-        setStatus({ tipo: "erro", texto: `${arquivo.name}: o envio falhou. Tente de novo.` });
+        setStatus({
+          tipo: "erro",
+          texto: `${arquivo.name}: o envio falhou. Tente de novo.`,
+        });
         return;
       }
       const r = await registrarArquivo({
@@ -60,7 +71,14 @@ export function EnviarArquivos({ clienteId }: { clienteId: string }) {
       enviados++;
     }
     if (entrada.current) entrada.current.value = "";
-    if (enviados) setStatus({ tipo: "ok", texto: enviados === 1 ? "Arquivo enviado." : `${enviados} arquivos enviados.` });
+    if (enviados)
+      setStatus({
+        tipo: "ok",
+        texto:
+          enviados === 1
+            ? "Arquivo enviado."
+            : `${enviados} arquivos enviados.`,
+      });
     router.refresh();
   }
 
@@ -68,10 +86,19 @@ export function EnviarArquivos({ clienteId }: { clienteId: string }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex w-52 flex-col gap-1.5">
-          <label htmlFor="categoria" className="text-sm font-medium">Categoria</label>
-          <select id="categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)} className={seletor}>
+          <label htmlFor="categoria" className="text-sm font-medium">
+            Categoria
+          </label>
+          <select
+            id="categoria"
+            value={categoria}
+            onChange={(e) => setCategoria(e.target.value)}
+            className={seletor}
+          >
             {Object.entries(CATEGORIAS_ARQUIVO).map(([v, r]) => (
-              <option key={v} value={v}>{r}</option>
+              <option key={v} value={v}>
+                {r}
+              </option>
             ))}
           </select>
         </div>
@@ -83,16 +110,27 @@ export function EnviarArquivos({ clienteId }: { clienteId: string }) {
           className="sr-only"
           onChange={(e) => enviar(e.target.files)}
         />
-        <Button type="button" onClick={() => entrada.current?.click()} disabled={status?.tipo === "andamento"}>
+        <Button
+          type="button"
+          onClick={() => entrada.current?.click()}
+          disabled={status?.tipo === "andamento"}
+        >
           <Upload />
           {status?.tipo === "andamento" ? "Enviando…" : "Escolher arquivos"}
         </Button>
-        <span className="pb-2 text-xs text-muted-foreground">Até 50 MB por arquivo.</span>
+        <span className="pb-2 text-xs text-muted-foreground">
+          Até 50 MB por arquivo.
+        </span>
       </div>
       {status && (
         <p
           role={status.tipo === "erro" ? "alert" : "status"}
-          className={cn("text-sm", status.tipo === "erro" ? "text-destructive" : "text-accent-foreground")}
+          className={cn(
+            "text-sm",
+            status.tipo === "erro"
+              ? "text-destructive"
+              : "text-accent-foreground",
+          )}
         >
           {status.texto}
         </p>

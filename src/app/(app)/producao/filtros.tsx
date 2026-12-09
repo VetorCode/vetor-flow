@@ -22,7 +22,15 @@ const ICONES: Record<Vista, React.ReactNode> = {
 };
 
 /** Alternador de visão e barra de filtros. Tudo vai na URL: dá para copiar, voltar e favoritar. */
-export function BarraProducao({ f, dados, mes }: { f: Filtros; dados: Dados; mes: string }) {
+export function BarraProducao({
+  f,
+  dados,
+  mes,
+}: {
+  f: Filtros;
+  dados: Dados;
+  mes: string;
+}) {
   const ativos = filtrosAtivos(f);
   const campo = "flex min-w-36 flex-1 flex-col gap-1";
   const rotulo = "text-xs text-muted-foreground";
@@ -30,7 +38,10 @@ export function BarraProducao({ f, dados, mes }: { f: Filtros; dados: Dados; mes
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <nav aria-label="Forma de ver" className="flex gap-1 rounded-lg border bg-card p-1">
+        <nav
+          aria-label="Forma de ver"
+          className="flex gap-1 rounded-lg border bg-card p-1"
+        >
           {(Object.keys(VISTAS) as Vista[]).map((v) => (
             <Link
               key={v}
@@ -38,7 +49,9 @@ export function BarraProducao({ f, dados, mes }: { f: Filtros; dados: Dados; mes
               aria-current={f.vista === v ? "page" : undefined}
               className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm",
-                f.vista === v ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground hover:bg-muted",
+                f.vista === v
+                  ? "bg-primary font-semibold text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted",
               )}
             >
               {ICONES[v]}
@@ -48,32 +61,56 @@ export function BarraProducao({ f, dados, mes }: { f: Filtros; dados: Dados; mes
         </nav>
         <nav aria-label="Atalhos" className="flex flex-wrap gap-1">
           <Link
-            href={enderecoProducao(f, { responsavel: f.responsavel === "eu" ? null : "eu" })}
+            href={enderecoProducao(f, {
+              responsavel: f.responsavel === "eu" ? null : "eu",
+            })}
             aria-pressed={f.responsavel === "eu"}
-            className={cn("rounded-full border px-3 py-1.5 text-sm", f.responsavel === "eu" ? "border-primary bg-accent font-semibold text-accent-foreground" : "text-muted-foreground hover:bg-muted")}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-sm",
+              f.responsavel === "eu"
+                ? "border-primary bg-accent font-semibold text-accent-foreground"
+                : "text-muted-foreground hover:bg-muted",
+            )}
           >
             Minhas
           </Link>
           <Link
-            href={enderecoProducao(f, { status: f.status === "atrasadas" ? "abertas" : "atrasadas" })}
+            href={enderecoProducao(f, {
+              status: f.status === "atrasadas" ? "abertas" : "atrasadas",
+            })}
             aria-pressed={f.status === "atrasadas"}
-            className={cn("rounded-full border px-3 py-1.5 text-sm", f.status === "atrasadas" ? "border-destructive bg-red-50 font-semibold text-destructive" : "text-muted-foreground hover:bg-muted")}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-sm",
+              f.status === "atrasadas"
+                ? "border-destructive bg-red-50 font-semibold text-destructive"
+                : "text-muted-foreground hover:bg-muted",
+            )}
           >
             Atrasadas
           </Link>
         </nav>
       </div>
 
-      <form action="/producao" className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3">
+      <form
+        action="/producao"
+        className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3"
+      >
         <input type="hidden" name="vista" value={f.vista} />
-        {f.vista === "calendario" && <input type="hidden" name="mes" value={mes} />}
-        {f.vista === "calendario" && <input type="hidden" name="cal" value={f.cal} />}
+        {f.vista === "calendario" && (
+          <input type="hidden" name="mes" value={mes} />
+        )}
+        {f.vista === "calendario" && (
+          <input type="hidden" name="cal" value={f.cal} />
+        )}
         <div className="flex min-w-44 flex-[2] flex-col gap-1">
           <label htmlFor="f-q" className={rotulo}>
             Buscar peça
           </label>
           <div className="relative">
-            <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden="true" />
+            <Search
+              className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
             <input
               id="f-q"
               name="q"
@@ -88,7 +125,12 @@ export function BarraProducao({ f, dados, mes }: { f: Filtros; dados: Dados; mes
           <label htmlFor="f-cliente" className={rotulo}>
             Cliente
           </label>
-          <select id="f-cliente" name="cliente" defaultValue={f.cliente ?? ""} className={cn(seletor, "h-9")}>
+          <select
+            id="f-cliente"
+            name="cliente"
+            defaultValue={f.cliente ?? ""}
+            className={cn(seletor, "h-9")}
+          >
             <option value="">Todos</option>
             {dados.clientes.map((c) => (
               <option key={c.id} value={c.id}>
@@ -101,7 +143,12 @@ export function BarraProducao({ f, dados, mes }: { f: Filtros; dados: Dados; mes
           <label htmlFor="f-resp" className={rotulo}>
             Responsável
           </label>
-          <select id="f-resp" name="responsavel" defaultValue={f.responsavel ?? ""} className={cn(seletor, "h-9")}>
+          <select
+            id="f-resp"
+            name="responsavel"
+            defaultValue={f.responsavel ?? ""}
+            className={cn(seletor, "h-9")}
+          >
             <option value="">Todos</option>
             <option value="eu">Eu</option>
             <option value="sem">Sem responsável</option>
@@ -116,7 +163,12 @@ export function BarraProducao({ f, dados, mes }: { f: Filtros; dados: Dados; mes
           <label htmlFor="f-etapa" className={rotulo}>
             Etapa
           </label>
-          <select id="f-etapa" name="etapa" defaultValue={f.etapa ?? ""} className={cn(seletor, "h-9")}>
+          <select
+            id="f-etapa"
+            name="etapa"
+            defaultValue={f.etapa ?? ""}
+            className={cn(seletor, "h-9")}
+          >
             <option value="">Todas</option>
             {dados.todasEtapas.map((e) => (
               <option key={e} value={e}>
@@ -129,7 +181,12 @@ export function BarraProducao({ f, dados, mes }: { f: Filtros; dados: Dados; mes
           <label htmlFor="f-status" className={rotulo}>
             Situação
           </label>
-          <select id="f-status" name="status" defaultValue={f.status} className={cn(seletor, "h-9")}>
+          <select
+            id="f-status"
+            name="status"
+            defaultValue={f.status}
+            className={cn(seletor, "h-9")}
+          >
             {Object.entries(STATUS_FILTRO).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -141,7 +198,12 @@ export function BarraProducao({ f, dados, mes }: { f: Filtros; dados: Dados; mes
           <label htmlFor="f-formato" className={rotulo}>
             Formato
           </label>
-          <select id="f-formato" name="formato" defaultValue={f.formato ?? ""} className={cn(seletor, "h-9")}>
+          <select
+            id="f-formato"
+            name="formato"
+            defaultValue={f.formato ?? ""}
+            className={cn(seletor, "h-9")}
+          >
             <option value="">Todos</option>
             {dados.formatos.map((x) => (
               <option key={x.id} value={x.id}>
@@ -154,7 +216,12 @@ export function BarraProducao({ f, dados, mes }: { f: Filtros; dados: Dados; mes
           <label htmlFor="f-prioridade" className={rotulo}>
             Prioridade
           </label>
-          <select id="f-prioridade" name="prioridade" defaultValue={f.prioridade ?? ""} className={cn(seletor, "h-9")}>
+          <select
+            id="f-prioridade"
+            name="prioridade"
+            defaultValue={f.prioridade ?? ""}
+            className={cn(seletor, "h-9")}
+          >
             <option value="">Todas</option>
             {Object.entries(PRIORIDADE).map(([k, v]) => (
               <option key={k} value={k}>
@@ -178,12 +245,24 @@ export function BarraProducao({ f, dados, mes }: { f: Filtros; dados: Dados; mes
           </div>
         )}
         <div className="flex items-center gap-2">
-          <button type="submit" className="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-strong">
+          <button
+            type="submit"
+            className="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-strong"
+          >
             Filtrar
           </button>
           {(ativos > 0 || f.mes) && (
             <Link
-              href={enderecoProducao(f, { cliente: null, responsavel: null, etapa: null, status: "abertas", prioridade: null, formato: null, q: "", mes: f.vista === "calendario" ? f.mes : null })}
+              href={enderecoProducao(f, {
+                cliente: null,
+                responsavel: null,
+                etapa: null,
+                status: "abertas",
+                prioridade: null,
+                formato: null,
+                q: "",
+                mes: f.vista === "calendario" ? f.mes : null,
+              })}
               className="text-sm text-muted-foreground underline-offset-4 hover:underline"
             >
               Limpar{ativos > 0 ? ` (${ativos})` : ""}

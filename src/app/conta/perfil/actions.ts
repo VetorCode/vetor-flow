@@ -89,6 +89,7 @@ export async function salvarPerfil(
 
   const e2 = await gravarDados(supabase, eu, {
     cpf: cpf || null,
+    avisos_por_email: form.get("avisos_por_email") === "on",
     perfil_completo_em: agora,
   });
   if (e2) {

@@ -6,6 +6,7 @@ import {
   normalizarBlocos,
   perfilDasPermissoes,
   type Blocos,
+  type FiltrosPainel,
   type Perfil,
   type Sinal,
 } from "@/lib/painel";
@@ -51,6 +52,7 @@ function maisDias(iso: string, dias: number) {
 export async function carregarPainel(
   agenciaId: string,
   permissoes: readonly Permissao[],
+  filtros: FiltrosPainel,
 ): Promise<Painel> {
   const supabase = await criarClienteServidor();
   const perfil = perfilDasPermissoes(permissoes);
@@ -81,19 +83,25 @@ export async function carregarPainel(
           .rpc("sinais_dos_clientes")
           .then((r) => (r.data ?? []) as Sinal[])
       : Promise.resolve([] as Sinal[]),
-    ligado.carga ? carregarCarga(agenciaId, hoje) : Promise.resolve([]),
-    ligado.fluxo ? carregarFluxo(agenciaId) : Promise.resolve([]),
-    ligado.devolucoes
-      ? carregarDevolucoes(agenciaId, hoje)
+    ligado.carga
+      ? carregarCarga(agenciaId, hoje, filtros)
       : Promise.resolve([]),
-    ligado.datas ? carregarDatas(hoje) : Promise.resolve([]),
+    ligado.fluxo ? carregarFluxo(agenciaId, filtros) : Promise.resolve([]),
+    ligado.devolucoes
+      ? carregarDevolucoes(agenciaId, hoje, filtros)
+      : Promise.resolve([]),
+    ligado.datas ? carregarDatas(hoje, filtros) : Promise.resolve([]),
   ]);
   return { perfil, ligado, sinais, carga, fluxo, devolucoes, datas };
 }
 
-async function carregarCarga(agenciaId: string, hoje: string) {
+async function carregarCarga(
+  agenciaId: string,
+  hoje: string,
+  f: FiltrosPainel,
+) {
   const supabase = await criarClienteServidor();
-  const { data } = await supabase
+  let q = supabase
     .from("tarefas")
     .select("pessoa_id, prazo")
     .eq("agencia_id", agenciaId)
@@ -101,6 +109,8 @@ async function carregarCarga(agenciaId: string, hoje: string) {
     .neq("tipo", "aprovacao_cliente")
     .is("excluido_em", null)
     .limit(2000);
+  if (f.cliente) q = q.eq("cliente_id", f.cliente);
+  const { data } = await q;
   const por = new Map<string | null, { abertas: number; atrasadas: number }>();
   for (const t of data ?? []) {
     const k = (t.pessoa_id as string | null) ?? null;
@@ -124,32 +134,40 @@ async function carregarCarga(agenciaId: string, hoje: string) {
     .sort((a, b) => b.atrasadas - a.atrasadas || b.abertas - a.abertas);
 }
 
-async function carregarFluxo(agenciaId: string) {
+async function carregarFluxo(agenciaId: string, f: FiltrosPainel) {
   const supabase = await criarClienteServidor();
   return Promise.all(
     ETAPAS.map(async (status) => {
-      const { count } = await supabase
+      let q = supabase
         .from("pecas")
         .select("id", { count: "exact", head: true })
         .eq("agencia_id", agenciaId)
         .eq("status", status)
         .is("excluido_em", null);
+      if (f.cliente) q = q.eq("cliente_id", f.cliente);
+      const { count } = await q;
       return { status, rotulo: STATUS_PECA[status], total: count ?? 0 };
     }),
   );
 }
 
-async function carregarDevolucoes(agenciaId: string, hoje: string) {
+async function carregarDevolucoes(
+  agenciaId: string,
+  hoje: string,
+  f: FiltrosPainel,
+) {
   const supabase = await criarClienteServidor();
-  const { data } = await supabase
+  let q = supabase
     .from("pecas")
     .select("cliente_id, rodadas_ajuste_usadas")
     .eq("agencia_id", agenciaId)
     .gt("rodadas_ajuste_usadas", 0)
-    .gte("atualizado_em", `${maisDias(hoje, -30)}T00:00:00Z`)
+    .gte("atualizado_em", `${maisDias(hoje, -f.dias)}T00:00:00Z`)
     .neq("status", "cancelada")
     .is("excluido_em", null)
     .limit(2000);
+  if (f.cliente) q = q.eq("cliente_id", f.cliente);
+  const { data } = await q;
   const por = new Map<string, { rodadas: number; pecas: number }>();
   for (const p of data ?? []) {
     const k = p.cliente_id as string;
@@ -175,17 +193,19 @@ async function carregarDevolucoes(agenciaId: string, hoje: string) {
     .slice(0, 8);
 }
 
-async function carregarDatas(hoje: string) {
+async function carregarDatas(hoje: string, f: FiltrosPainel) {
   const supabase = await criarClienteServidor();
-  const { data } = await supabase
+  let q = supabase
     .from("datas_comemorativas")
     .select("id, cliente_id, titulo, dia, mes, ano, antecedencia_dias")
     .is("excluido_em", null)
     .limit(1000);
+  if (f.cliente) q = q.eq("cliente_id", f.cliente);
+  const { data } = await q;
   const nesta = datasNoPeriodo(
     (data ?? []) as (DataComemorativa & { cliente_id: string })[],
     hoje,
-    maisDias(hoje, 30),
+    maisDias(hoje, f.dias),
   );
   if (!nesta.length) return [];
   const ids = [...new Set(nesta.map((d) => d.cliente_id))];

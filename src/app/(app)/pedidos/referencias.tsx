@@ -36,12 +36,17 @@ export function PainelReferencias({
       url: r.caminho ? (urls.get(r.caminho) ?? null) : null,
       baixar: `/pedidos/${pedidoId}/referencias/${r.id}`,
       tipo: tipoDeArquivo(r.tipo_mime, r.titulo),
-      detalhe: [tamanhoLegivel(r.tamanho), dataBr(r.criado_em.slice(0, 10))].filter(Boolean).join(" · "),
+      detalhe: [tamanhoLegivel(r.tamanho), dataBr(r.criado_em.slice(0, 10))]
+        .filter(Boolean)
+        .join(" · "),
       extra: podeAdicionar ? (
         <FormAcao acao={removerReferencia}>
           <input type="hidden" name="pedido_id" value={pedidoId} />
           <input type="hidden" name="id" value={r.id} />
-          <button type="submit" className="text-[11px] text-muted-foreground hover:text-destructive hover:underline">
+          <button
+            type="submit"
+            className="text-[11px] text-muted-foreground hover:text-destructive hover:underline"
+          >
             Remover
           </button>
         </FormAcao>
@@ -56,7 +61,10 @@ export function PainelReferencias({
           {links.length > 0 && (
             <ul className="flex flex-col gap-1.5">
               {links.map((r) => (
-                <li key={r.id} className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
+                <li
+                  key={r.id}
+                  className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm"
+                >
                   <a
                     href={r.url ?? "#"}
                     target="_blank"
@@ -66,10 +74,14 @@ export function PainelReferencias({
                     <ExternalLink className="size-3.5 shrink-0" />
                     <span className="truncate">{r.titulo}</span>
                     {r.url && r.titulo !== tituloDoLink(r.url) && (
-                      <span className="shrink-0 text-xs text-muted-foreground">{tituloDoLink(r.url)}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {tituloDoLink(r.url)}
+                      </span>
                     )}
                   </a>
-                  <span className="shrink-0 text-xs text-muted-foreground">{dataBr(r.criado_em.slice(0, 10))}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {dataBr(r.criado_em.slice(0, 10))}
+                  </span>
                   {podeAdicionar && (
                     <FormAcao acao={removerReferencia}>
                       <input type="hidden" name="pedido_id" value={pedidoId} />
