@@ -26,6 +26,7 @@ export type ItemContrato = {
   contrato_id: string;
   formato_id: string | null;
   servico_id: string | null;
+  marca_id: string | null;
   quantidade: number;
   periodicidade: keyof typeof PERIODICIDADES;
   alerta_percentual: number;

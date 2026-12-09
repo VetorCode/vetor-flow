@@ -90,6 +90,7 @@ type Peca = {
   excedente: boolean;
   rodadas_ajuste_usadas: number;
   tema_id: string | null;
+  marca_id: string | null;
 };
 type Versao = {
   id: string;
@@ -163,7 +164,7 @@ export default async function PedidoPage({
     supabase
       .from("pecas")
       .select(
-        "id, titulo, formato_id, plataforma, data_publicacao, status, excedente, rodadas_ajuste_usadas, tema_id",
+        "id, titulo, formato_id, plataforma, data_publicacao, status, excedente, rodadas_ajuste_usadas, tema_id, marca_id",
       )
       .eq("pedido_id", id)
       .is("excluido_em", null)
@@ -331,6 +332,17 @@ export default async function PedidoPage({
         .map((f) => ({ id: f.id as string, nome: f.nome as string })),
     }));
   }
+  const { data: marcasBd } = await supabase
+    .from("marcas")
+    .select("id, nome, cor")
+    .eq("cliente_id", pedido.cliente_id)
+    .is("excluido_em", null)
+    .order("nome");
+  const marcas = (marcasBd ?? []) as {
+    id: string;
+    nome: string;
+    cor: string | null;
+  }[];
   const { data: contrato } = pedido.contrato_id
     ? await supabase
         .from("contratos")
@@ -757,6 +769,20 @@ export default async function PedidoPage({
 
             {faixa}
 
+            {peca.marca_id && (
+              <p className="flex items-center gap-2 text-sm">
+                <span
+                  className="size-2.5 rounded-full"
+                  style={{
+                    backgroundColor:
+                      marcas.find((m) => m.id === peca.marca_id)?.cor ??
+                      "#94a3b8",
+                  }}
+                  aria-hidden="true"
+                />
+                Marca: {marcas.find((m) => m.id === peca.marca_id)?.nome}
+              </p>
+            )}
             {podeVerTemas && (
               <TemaDaPeca
                 pedidoId={pedido.id}
@@ -1339,6 +1365,7 @@ export default async function PedidoPage({
             pedidoId={pedido.id}
             contratos={contratos}
             servicos={servicos}
+            marcas={marcas}
             linkContratos={`/clientes/${pedido.cliente_id}/contratos`}
           />
         </section>

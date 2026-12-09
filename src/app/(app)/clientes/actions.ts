@@ -738,3 +738,61 @@ export async function arquivarTema(
   revalidatePath("/producao");
   return pronto(cliente.data, "Tema removido.");
 }
+
+// ---------------------------------------------------------------------------
+// Marcas do cliente (ex.: Araguaia, VIG Sementes, Baia Nutrição)
+// ---------------------------------------------------------------------------
+
+const marcaDoClienteSchema = z.object({
+  nome: z
+    .string()
+    .trim()
+    .min(1, "Dê um nome à marca.")
+    .max(80, "Nome longo demais."),
+  cor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Cor inválida."),
+});
+
+export async function criarMarcaDoCliente(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const r = marcaDoClienteSchema.safeParse({
+    nome: form.get("nome"),
+    cor: form.get("cor") || "#0e7c74",
+  });
+  if (!cliente.success) return { erro: "Cliente inválido." };
+  if (!r.success) return { erro: r.error.issues[0].message };
+  const { supabase, agencia } = await contexto();
+  const { data, error } = await supabase
+    .from("marcas")
+    .insert({ agencia_id: agencia, cliente_id: cliente.data, ...r.data })
+    .select("id");
+  if (error) {
+    if (error.code === "23505")
+      return { erro: "Este cliente já tem uma marca com esse nome." };
+    return { erro: traduzirErroBanco(error) };
+  }
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, "Marca adicionada.");
+}
+
+export async function arquivarMarcaDoCliente(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Marca inválida." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("marcas")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .eq("cliente_id", cliente.data)
+    .is("excluido_em", null)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, "Marca arquivada.");
+}

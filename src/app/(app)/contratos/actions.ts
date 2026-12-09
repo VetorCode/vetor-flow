@@ -207,10 +207,14 @@ export async function adicionarItem(
   }
   const r = lerItem(form);
   if (!r.success) return { erro: r.erro };
+  const marcaBruta = String(form.get("marca_id") ?? "");
+  const marca = marcaBruta ? uuid.safeParse(marcaBruta) : null;
+  if (marca && !marca.success) return { erro: "Marca inválida." };
   const { supabase, agencia } = await contexto();
   const { error } = await supabase.from("contrato_itens").insert({
     agencia_id: agencia,
     contrato_id: contrato.data,
+    marca_id: marca?.data ?? null,
     formato_id: tipo === "formato" ? ref : null,
     servico_id: tipo === "servico" ? ref : null,
     ...r.dados,

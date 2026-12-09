@@ -28,6 +28,7 @@ import {
 } from "../../../contratos/actions";
 import { carregarCliente } from "../../dados";
 import { BarraFranquia } from "./barra-franquia";
+import { MarcasDoCliente, type MarcaDoCliente } from "./marcas-do-cliente";
 import {
   CamposContrato,
   CamposItem,
@@ -50,6 +51,7 @@ export default async function ContratosPage({
   const { id } = await params;
   const {
     cliente,
+    podeEditar,
     podeVerContratos,
     podeEditarContratos,
     podeAutorizarExcedente,
@@ -92,7 +94,7 @@ export default async function ContratosPage({
     ? await supabase
         .from("contrato_itens")
         .select(
-          "id, contrato_id, formato_id, servico_id, quantidade, periodicidade, alerta_percentual, regra_excedente, valor_unitario",
+          "id, contrato_id, formato_id, servico_id, marca_id, quantidade, periodicidade, alerta_percentual, regra_excedente, valor_unitario",
         )
         .in(
           "contrato_id",
@@ -116,6 +118,16 @@ export default async function ContratosPage({
     : { data: [] };
   const saldos = (saldosBd ?? []) as Saldo[];
 
+  const { data: marcasBd } = await supabase
+    .from("marcas")
+    .select("id, nome, cor")
+    .eq("cliente_id", cliente.id)
+    .is("excluido_em", null)
+    .order("nome");
+  const marcas = (marcasBd ?? []) as MarcaDoCliente[];
+  const marcaDe = (i: ItemContrato) =>
+    marcas.find((m) => m.id === i.marca_id)?.nome;
+
   const nomeDoItem = (i: ItemContrato) => {
     if (i.formato_id) {
       const f = formatos.find((x) => x.id === i.formato_id);
@@ -129,6 +141,11 @@ export default async function ContratosPage({
 
   return (
     <>
+      <MarcasDoCliente
+        clienteId={cliente.id}
+        marcas={marcas}
+        podeEditar={podeEditar}
+      />
       <p className="text-sm text-muted-foreground">
         O saldo é calculado a partir dos lançamentos de cada peça (reserva,
         entrega e estorno). Ninguém digita o saldo à mão.
@@ -215,6 +232,11 @@ export default async function ContratosPage({
                   <li key={i.id} className="border-b px-5 py-4 last:border-0">
                     <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <h3 className="font-medium">{nome}</h3>
+                      {marcaDe(i) && (
+                        <span className="rounded-full border px-2 py-0.5 text-xs font-medium">
+                          {marcaDe(i)}
+                        </span>
+                      )}
                       <span className="text-xs text-muted-foreground">
                         {i.quantidade} · {PERIODICIDADES[i.periodicidade]} ·
                         aviso em {i.alerta_percentual}% · excedente:{" "}
@@ -413,6 +435,29 @@ export default async function ContratosPage({
                         ))}
                       </select>
                     </div>
+                    {marcas.length > 0 && (
+                      <div className="flex max-w-md flex-col gap-1.5">
+                        <label
+                          htmlFor={`marca-${c.id}`}
+                          className="text-sm font-medium"
+                        >
+                          Marca
+                        </label>
+                        <select
+                          id={`marca-${c.id}`}
+                          name="marca_id"
+                          defaultValue=""
+                          className={seletor}
+                        >
+                          <option value="">Cliente todo (sem marca)</option>
+                          {marcas.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.nome}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                     <CamposItem prefixo={`novo-${c.id}`} />
                     <div>
                       <BotaoEnviar>Adicionar item</BotaoEnviar>

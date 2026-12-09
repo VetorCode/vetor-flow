@@ -145,6 +145,7 @@ export async function salvarPedido(
 
 const linhaTriagem = z.object({
   formato_id: uuid,
+  marca_id: uuid.optional(),
   quantidade: z
     .number()
     .int()

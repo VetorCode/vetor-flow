@@ -15,9 +15,11 @@ type Servico = {
   formatos: { id: string; nome: string }[];
 };
 type Contrato = { id: string; titulo: string };
+type Marca = { id: string; nome: string };
 type Linha = {
   chave: number;
   formato_id: string;
+  marca_id: string;
   quantidade: number;
   titulo: string;
   plataforma: string;
@@ -28,6 +30,7 @@ let proxima = 1;
 const nova = (): Linha => ({
   chave: proxima++,
   formato_id: "",
+  marca_id: "",
   quantidade: 1,
   titulo: "",
   plataforma: "",
@@ -39,11 +42,13 @@ export function Triagem({
   pedidoId,
   contratos,
   servicos,
+  marcas,
   linkContratos,
 }: {
   pedidoId: string;
   contratos: Contrato[];
   servicos: Servico[];
+  marcas: Marca[];
   linkContratos: string;
 }) {
   const [estado, acao, enviando] = useActionState<EstadoAcao, FormData>(
@@ -77,6 +82,7 @@ export function Triagem({
     .filter((l) => l.formato_id)
     .map((l) => ({
       formato_id: l.formato_id,
+      ...(l.marca_id && { marca_id: l.marca_id }),
       quantidade: l.quantidade,
       ...(l.titulo.trim() && { titulo: l.titulo.trim() }),
       ...(l.plataforma.trim() && { plataforma: l.plataforma.trim() }),
@@ -117,7 +123,12 @@ export function Triagem({
         {linhas.map((l, i) => (
           <div
             key={l.chave}
-            className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2 lg:grid-cols-[2fr_6rem_1.4fr_1fr_1fr_auto] lg:items-end"
+            className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2 lg:items-end"
+            style={{
+              gridTemplateColumns: marcas.length
+                ? "1.4fr 1.2fr 6rem 1.2fr 1fr 1fr auto"
+                : "2fr 6rem 1.4fr 1fr 1fr auto",
+            }}
           >
             <div className="flex flex-col gap-1">
               <label
@@ -145,6 +156,30 @@ export function Triagem({
                 ))}
               </select>
             </div>
+            {marcas.length > 0 && (
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor={`m-${l.chave}`}
+                  className="text-xs text-muted-foreground"
+                >
+                  Marca
+                </label>
+                <select
+                  id={`m-${l.chave}`}
+                  value={l.marca_id}
+                  onChange={(e) => mudar(l.chave, "marca_id", e.target.value)}
+                  className={seletor}
+                  required={i === 0}
+                >
+                  <option value="">Escolha…</option>
+                  {marcas.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="flex flex-col gap-1">
               <label
                 htmlFor={`q-${l.chave}`}

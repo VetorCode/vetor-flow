@@ -90,6 +90,7 @@ export function hojeIso(agora = new Date()) {
 /** Linha da triagem enviada ao banco. */
 export type LinhaTriagem = {
   formato_id: string;
+  marca_id?: string;
   quantidade: number;
   titulo?: string;
   plataforma?: string;
