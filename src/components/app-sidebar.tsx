@@ -4,6 +4,7 @@ import {
   Building2,
   CheckSquare,
   CircleHelp,
+  FileBarChart2,
   FileText,
   LayoutGrid,
   ListChecks,
@@ -84,6 +85,9 @@ export function AppSidebar({
     "pedidos.criar",
   );
   const verContratos = temPermissao(ativo?.cargo.permissoes, "contratos.ver");
+  const verRelatorios =
+    temPermissao(ativo?.cargo.permissoes, "relatorios.ver") ||
+    temPermissao(ativo?.cargo.permissoes, "clientes.editar");
 
   const trabalho: Item[] = [
     {
@@ -128,6 +132,15 @@ export function AppSidebar({
           },
         ]
       : [{ rotulo: "Contratos", icone: <FileText className="size-4" /> }]),
+    ...(verRelatorios
+      ? [
+          {
+            rotulo: "Relatórios",
+            href: "/relatorios",
+            icone: <FileBarChart2 className="size-4" />,
+          },
+        ]
+      : []),
     ...(gerencia
       ? [
           {
@@ -202,6 +215,13 @@ export function AppSidebar({
             <CheckSquare className="size-4" />
             <span className={TXT}>Aprovações</span>
           </NavLink>
+          <ItemMenu
+            item={{
+              rotulo: "Relatórios",
+              href: "/relatorios",
+              icone: <FileBarChart2 className="size-4" />,
+            }}
+          />
           <ItemMenu
             item={{
               rotulo: "Ajuda",

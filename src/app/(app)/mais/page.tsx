@@ -5,6 +5,7 @@ import {
   Bell,
   Building2,
   CircleHelp,
+  FileBarChart2,
   FileText,
   Settings,
   UserCog,
@@ -85,6 +86,13 @@ export default async function MaisPage() {
         {equipe && temPermissao(permissoes, "contratos.ver") && (
           <Link href="/contratos" className={botao}>
             <FileText className="size-6" aria-hidden="true" /> Contratos
+          </Link>
+        )}
+        {(!equipe ||
+          temPermissao(permissoes, "relatorios.ver") ||
+          temPermissao(permissoes, "clientes.editar")) && (
+          <Link href="/relatorios" className={botao}>
+            <FileBarChart2 className="size-6" aria-hidden="true" /> Relatórios
           </Link>
         )}
         {equipe && gerencia && (

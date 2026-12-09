@@ -129,3 +129,27 @@
     animation: none;
   }
 }
+
+/*
+ * Relatório do cliente: cores dos gráficos. Categorias em ordem fixa (paleta validada para
+ * daltonismo); a cor da marca é a de uma série só; o resto é cinza do tema.
+ */
+.relatorio {
+  --rel-marca: #0e7c74;
+  --rel-s1: #257de0;
+  --rel-s2: #f47230;
+  --rel-s3: #00b894;
+  --rel-s4: #f2a600;
+  --rel-s5: #ee7fac;
+  --rel-bom: #0aac23;
+  --rel-aviso: #fbb315;
+  --rel-grave: #dc3c3d;
+}
+.dark .relatorio {
+  --rel-marca: #2bb3a8;
+  --rel-s1: #338ced;
+  --rel-s2: #e76624;
+  --rel-s3: #00a888;
+  --rel-s4: #d28e05;
+  --rel-s5: #e24d8b;
+}
