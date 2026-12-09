@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { rotuloDoMes, type Relatorio } from "./index";
 import { emailDoRelatorio, hojeEmSaoPaulo, semContrato } from "./envio-corpo";
+import { carregarIdentidade } from "./identidade";
 import { gerarPdf, type FormatoPdf } from "./pdf";
 
 /**
@@ -135,10 +136,13 @@ export async function enviarRelatoriosDevidos(): Promise<{
             destinos.set(e.toLowerCase(), false);
 
         const formato = ag.pdf_formato as FormatoPdf;
-        const pdfCompleto = (await gerarPdf(r, formato)).toString("base64");
-        const pdfReduzido = (await gerarPdf(semContrato(r), formato)).toString(
+        const identidade = await carregarIdentidade(banco, d.cliente_id);
+        const pdfCompleto = (await gerarPdf(r, formato, identidade)).toString(
           "base64",
         );
+        const pdfReduzido = (
+          await gerarPdf(semContrato(r), formato, identidade)
+        ).toString("base64");
         const { titulo, html, text } = emailDoRelatorio(
           r.cliente.nome,
           d.competencia,

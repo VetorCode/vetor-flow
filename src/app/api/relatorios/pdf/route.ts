@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COMPETENCIA, rotuloDoMes, type Relatorio } from "@/lib/relatorio";
+import { carregarIdentidade } from "@/lib/relatorio/identidade";
 import { gerarPdf } from "@/lib/relatorio/pdf";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -36,7 +37,8 @@ export async function GET(req: NextRequest) {
     return new NextResponse("Relatório indisponível.", { status: 404 });
 
   const r = data as Relatorio;
-  const pdf = await gerarPdf(r, formato);
+  const identidade = await carregarIdentidade(supabase, cliente);
+  const pdf = await gerarPdf(r, formato, identidade);
   const arquivo = `relatorio-${nomeDeArquivo(r.cliente.nome)}-${mes}-${formato}.pdf`;
   return new NextResponse(new Uint8Array(pdf), {
     headers: {

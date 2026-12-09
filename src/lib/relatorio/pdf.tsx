@@ -2,6 +2,7 @@ import path from "node:path";
 import React, { type ComponentProps } from "react";
 import {
   Document,
+  Image,
   Font,
   Page,
   Path,
@@ -26,6 +27,7 @@ import {
   variacaoDoMes,
   type Relatorio,
 } from "./index";
+import { paletaDoCliente, type Paleta } from "./cores";
 
 /**
  * PDF do relatório. A mesma informação da tela, diagramada para papel A4,
@@ -82,7 +84,6 @@ const s = StyleSheet.create({
   },
   capa: {
     marginTop: -28,
-    backgroundColor: COR.marca,
     color: "#ffffff",
     paddingHorizontal: 36,
     paddingTop: 24,
@@ -108,7 +109,6 @@ const s = StyleSheet.create({
   cartaoSub: { fontSize: 8, color: COR.suave, marginTop: -4 },
   linha: { flexDirection: "row", gap: 12 },
   resumo: {
-    backgroundColor: COR.marcaClara,
     borderRadius: 8,
     padding: 14,
     gap: 5,
@@ -118,7 +118,6 @@ const s = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: COR.marca,
     marginTop: 4,
   },
   tile: {
@@ -189,7 +188,9 @@ function Colunas({
   dados,
   atual,
   largura,
+  P,
 }: {
+  P: Paleta;
   dados: Relatorio["evolucao"];
   atual: string;
   largura: number;
@@ -253,7 +254,7 @@ function Colunas({
             <Path
               key={d.competencia}
               d={`M${x},${base} L${x},${topoY + r} Q${x},${topoY} ${x + r},${topoY} L${x + larg - r},${topoY} Q${x + larg},${topoY} ${x + larg},${topoY + r} L${x + larg},${base} Z`}
-              fill={COR.marca}
+              fill={P.acento}
               fillOpacity={d.competencia === atual ? 1 : 0.38}
             />
           );
@@ -359,7 +360,13 @@ function Segmentada({
   );
 }
 
-function Barras({ itens }: { itens: { rotulo: string; valor: number }[] }) {
+function Barras({
+  itens,
+  P,
+}: {
+  itens: { rotulo: string; valor: number }[];
+  P: Paleta;
+}) {
   const maior = Math.max(...itens.map((i) => i.valor), 1);
   return (
     <View style={{ gap: 7 }}>
@@ -381,7 +388,7 @@ function Barras({ itens }: { itens: { rotulo: string; valor: number }[] }) {
               style={{
                 width: `${Math.max((i.valor / maior) * 82, 2)}%`,
                 height: 8,
-                backgroundColor: COR.marca,
+                backgroundColor: P.acento,
                 borderTopRightRadius: 3,
                 borderBottomRightRadius: 3,
               }}
@@ -397,11 +404,13 @@ function Barras({ itens }: { itens: { rotulo: string; valor: number }[] }) {
 }
 
 function Medidor({
+  P,
   rotulo,
   usado,
   total,
   excedente,
 }: {
+  P: Paleta;
   rotulo: string;
   usado: number;
   total: number;
@@ -413,7 +422,7 @@ function Medidor({
       ? COR.grave
       : situacao === "atencao"
         ? COR.aviso
-        : COR.marca;
+        : P.acento;
   const pct = total > 0 ? Math.min((usado / total) * 100, 100) : 0;
   const nota =
     situacao === "excedeu"
@@ -430,9 +439,7 @@ function Medidor({
           {numero(total)}
         </Text>
       </View>
-      <View
-        style={{ height: 6, borderRadius: 3, backgroundColor: COR.marcaClara }}
-      >
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: P.suave }}>
         <View
           style={{
             width: `${pct}%`,
@@ -456,10 +463,14 @@ function dataCurta(iso: string | null) {
 export function RelatorioPdf({
   r,
   formato,
+  identidade,
 }: {
   r: Relatorio;
   formato: FormatoPdf;
+  identidade?: { paleta: Paleta; logo: string | null };
 }) {
+  const P = identidade?.paleta ?? paletaDoCliente([]);
+  const logo = identidade?.logo ?? null;
   const horizontal = formato === "horizontal";
   const larguraPagina = horizontal ? 842 : 595;
   const util = larguraPagina - 72;
@@ -492,21 +503,63 @@ export function RelatorioPdf({
         orientation={horizontal ? "landscape" : "portrait"}
         style={s.pagina}
       >
-        <View style={s.capa}>
-          <Text style={s.sobretitulo}>
-            RELATÓRIO MENSAL{r.agencia ? `  ·  ${r.agencia.toUpperCase()}` : ""}
-          </Text>
-          <Text style={s.titulo}>{r.cliente.nome}</Text>
-          <Text style={s.mes}>{rotuloDoMes(r.competencia)}</Text>
+        <View
+          style={[
+            s.capa,
+            {
+              backgroundColor: P.capa,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 20,
+            },
+          ]}
+        >
+          <View style={{ flex: 1, color: P.sobreCapa }}>
+            <Text style={[s.sobretitulo, { color: P.sobreCapa }]}>
+              RELATÓRIO MENSAL
+              {r.agencia ? `  ·  ${r.agencia.toUpperCase()}` : ""}
+            </Text>
+            <Text style={[s.titulo, { color: P.sobreCapa }]}>
+              {r.cliente.nome}
+            </Text>
+            <Text style={[s.mes, { color: P.sobreCapa }]}>
+              {rotuloDoMes(r.competencia)}
+            </Text>
+          </View>
+          {logo ? (
+            <View
+              style={{
+                width: 130,
+                height: 64,
+                backgroundColor: "#ffffff",
+                borderRadius: 8,
+                padding: 8,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf, não é <img> */}
+              <Image
+                src={logo}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                }}
+              />
+            </View>
+          ) : null}
         </View>
+        <View style={{ height: 4, backgroundColor: P.acento }} />
 
         <View style={s.corpo}>
-          <View style={s.resumo} wrap={false}>
+          <View style={[s.resumo, { backgroundColor: P.suave }]} wrap={false}>
             <Text
               style={{
                 fontSize: 10.5,
                 fontWeight: 600,
-                color: COR.marcaEscura,
+                color: P.forte,
               }}
             >
               O mês em resumo
@@ -515,7 +568,7 @@ export function RelatorioPdf({
               .slice(0, horizontal ? 4 : 6)
               .map((f) => (
                 <View key={f} style={s.bullet}>
-                  <View style={s.ponto} />
+                  <View style={[s.ponto, { backgroundColor: P.acento }]} />
                   <Text style={{ flex: 1, lineHeight: 1.3 }}>{f}</Text>
                 </View>
               ))}
@@ -561,6 +614,7 @@ export function RelatorioPdf({
               estilo={{ flex: horizontal ? 3 : 1 }}
             >
               <Colunas
+                P={P}
                 dados={r.evolucao}
                 atual={r.competencia}
                 largura={larguraGrafico}
@@ -617,6 +671,7 @@ export function RelatorioPdf({
                   estilo={{ flex: 1 }}
                 >
                   <Barras
+                    P={P}
                     itens={r.por_formato.map((f) => ({
                       rotulo: f.formato,
                       valor: f.total,
@@ -655,6 +710,7 @@ export function RelatorioPdf({
                     style={{ width: horizontal ? "31%" : "47%" }}
                   >
                     <Medidor
+                      P={P}
                       rotulo={f.marca ? `${f.formato} · ${f.marca}` : f.formato}
                       usado={f.usado}
                       total={f.contratado}
@@ -719,7 +775,10 @@ export function RelatorioPdf({
 export async function gerarPdf(
   r: Relatorio,
   formato: FormatoPdf,
+  identidade?: { paleta: Paleta; logo: string | null },
 ): Promise<Buffer> {
   registrarFontes();
-  return renderToBuffer(<RelatorioPdf r={r} formato={formato} />);
+  return renderToBuffer(
+    <RelatorioPdf r={r} formato={formato} identidade={identidade} />,
+  );
 }

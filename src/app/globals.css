@@ -153,3 +153,10 @@
   --rel-s4: #d28e05;
   --rel-s5: #e24d8b;
 }
+
+.relatorio[data-cor] {
+  --rel-marca: var(--cliente-cor);
+}
+.dark .relatorio[data-cor] {
+  --rel-marca: var(--cliente-cor-escuro);
+}

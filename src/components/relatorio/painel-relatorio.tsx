@@ -10,6 +10,7 @@ import {
   variacaoDoMes,
   type Relatorio,
 } from "@/lib/relatorio";
+import type { Paleta } from "@/lib/relatorio/cores";
 import {
   BarraSegmentada,
   BarrasHorizontais,
@@ -58,7 +59,14 @@ function dataCurta(iso: string | null) {
 }
 
 /** O relatório mensal, desenhado como um painel: números, gráficos e um resumo em frases. */
-export function PainelRelatorio({ r }: { r: Relatorio }) {
+export function PainelRelatorio({
+  r,
+  identidade,
+}: {
+  r: Relatorio;
+  identidade?: { paleta: Paleta; logo: string | null } | null;
+}) {
+  const P = identidade?.paleta;
   const t = r.totais;
   const v = variacaoDoMes(r);
   const pctAprov = porcento(t.aprovadas, t.total);
@@ -76,43 +84,64 @@ export function PainelRelatorio({ r }: { r: Relatorio }) {
   }));
 
   return (
-    <div className="relatorio flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[13px] font-medium text-muted-foreground">
+    <div
+      className="relatorio flex flex-col gap-5"
+      data-cor={P ? "cliente" : undefined}
+      style={
+        P
+          ? ({
+              "--cliente-cor": P.acento,
+              "--cliente-cor-escuro": P.acentoEscuro,
+            } as React.CSSProperties)
+          : undefined
+      }
+    >
+      <header
+        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl px-6 py-5"
+        style={{
+          backgroundColor: P?.capa ?? "var(--rel-marca)",
+          color: P?.sobreCapa ?? "#ffffff",
+        }}
+      >
+        <div className="min-w-0">
+          <p className="text-[12px] font-semibold tracking-widest uppercase opacity-85">
             Relatório mensal{r.agencia ? ` · ${r.agencia}` : ""}
           </p>
-          <h2 className="text-2xl font-bold tracking-tight">
+          <h2 className="mt-1 text-2xl font-bold tracking-tight">
             {r.cliente.nome}
           </h2>
-          <p className="text-[15px] text-muted-foreground">
-            {rotuloDoMes(r.competencia)}
-          </p>
+          <p className="text-[15px] opacity-90">{rotuloDoMes(r.competencia)}</p>
+          <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[12px] font-medium text-slate-800">
+            {r.fixado ? (
+              <>
+                <Lock className="size-3.5" aria-hidden="true" />
+                Fechado em {dataHoraLegivel(r.gerado_em)}
+              </>
+            ) : (
+              <>
+                <Clock className="size-3.5" aria-hidden="true" />
+                Em andamento · atualizado agora
+              </>
+            )}
+          </span>
         </div>
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium ${
-            r.fixado
-              ? "bg-accent text-accent-foreground"
-              : "bg-muted text-muted-foreground"
-          }`}
-        >
-          {r.fixado ? (
-            <>
-              <Lock className="size-3.5" aria-hidden="true" />
-              Fechado em {dataHoraLegivel(r.gerado_em)}
-            </>
-          ) : (
-            <>
-              <Clock className="size-3.5" aria-hidden="true" />
-              Em andamento · atualizado agora
-            </>
-          )}
-        </span>
+        {identidade?.logo && (
+          // eslint-disable-next-line @next/next/no-img-element -- logo do cliente em data URL
+          <img
+            src={identidade.logo}
+            alt={`Logo de ${r.cliente.nome}`}
+            className="h-16 max-w-44 rounded-lg bg-white object-contain p-2"
+          />
+        )}
       </header>
 
       <section
         aria-label="Resumo do mês"
-        className="rounded-xl border bg-accent/60 p-5"
+        className="rounded-xl border p-5"
+        style={{
+          backgroundColor:
+            "color-mix(in srgb, var(--rel-marca) 9%, var(--card))",
+        }}
       >
         <h2 className="mb-2 flex items-center gap-2 text-[15px] font-semibold text-accent-foreground">
           <CheckCircle2 className="size-4" aria-hidden="true" />O mês em resumo
@@ -122,7 +151,8 @@ export function PainelRelatorio({ r }: { r: Relatorio }) {
             <li key={f} className="flex gap-2">
               <span
                 aria-hidden="true"
-                className="mt-2 size-1.5 shrink-0 rounded-full bg-primary"
+                className="mt-2 size-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: "var(--rel-marca)" }}
               />
               {f}
             </li>

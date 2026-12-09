@@ -10,6 +10,7 @@ import {
   ultimosMeses,
   type Relatorio,
 } from "@/lib/relatorio";
+import { carregarIdentidade } from "@/lib/relatorio/identidade";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { fecharRelatorio } from "./actions";
@@ -88,6 +89,9 @@ export default async function RelatoriosPage({
   let relatorio: Relatorio | null = null;
   let erro: string | null = null;
   let agendamento: Agendamento = null;
+  const identidade = cliente
+    ? await carregarIdentidade(supabase, cliente.id)
+    : null;
   if (cliente) {
     const { data, error } = await supabase.rpc("relatorio_do_cliente", {
       p_cliente: cliente.id,
@@ -253,7 +257,7 @@ export default async function RelatoriosPage({
                   </FormAcao>
                 )}
               </div>
-              <PainelRelatorio r={relatorio} />
+              <PainelRelatorio r={relatorio} identidade={identidade} />
             </>
           )}
 
