@@ -29,3 +29,17 @@ describe("linkDaNotificacao", () => {
     ).toBe("/clientes/c9/datas");
   });
 });
+
+describe("linkDaNotificacao: relatório", () => {
+  it("abre o relatório do cliente", () => {
+    expect(
+      linkDaNotificacao({
+        tipo: "relatorio",
+        pedido_id: null,
+        peca_id: null,
+        tarefa_id: null,
+        cliente_id: "c9",
+      }),
+    ).toBe("/relatorios?cliente=c9");
+  });
+});

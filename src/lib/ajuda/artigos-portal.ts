@@ -2,6 +2,32 @@ import type { Artigo } from "./tipos";
 
 export const ARTIGOS_PORTAL: Artigo[] = [
   {
+    slug: "portal-relatorio",
+    titulo: "Ver o relatório do mês",
+    resumo: "Os resultados do mês em um painel, com PDF para baixar.",
+    categoria: "portal",
+    publico: "cliente",
+    minutos: 1,
+    blocos: [
+      {
+        t: "p",
+        texto:
+          "Todo mês a agência pode liberar o relatório do mês anterior. Quando isso acontece, você recebe um aviso no sistema (e, se a agência ativou, um e-mail com o PDF). Toque no aviso, ou abra Relatórios no menu, para ver os gráficos.",
+      },
+      {
+        t: "p",
+        texto:
+          "Na página do relatório você troca o mês e baixa o PDF na posição vertical ou horizontal.",
+      },
+      {
+        t: "aviso",
+        texto:
+          "Não vê o menu Relatórios ou a página fica vazia? Peça à agência para ligar a opção Vê resultados no seu acesso.",
+      },
+    ],
+    veja: ["portal-andamento"],
+  },
+  {
     slug: "portal-primeiros-passos",
     titulo: "Primeiros passos no portal do cliente",
     resumo: "Como entrar, o que você vê e para que serve cada parte.",

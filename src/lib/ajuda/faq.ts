@@ -431,4 +431,13 @@ export const FAQ: Pergunta[] = [
     categoria: "portal",
     publico: "cliente",
   },
+  {
+    id: "c-relatorio-mensal",
+    pergunta: "Onde vejo o relatório do mês?",
+    resposta:
+      "Em Relatórios, no menu. Lá você escolhe o mês, vê os gráficos e baixa o PDF. A agência também pode avisar você todo mês quando o relatório novo estiver pronto.",
+    categoria: "portal",
+    publico: "cliente",
+    artigo: "portal-relatorio",
+  },
 ];

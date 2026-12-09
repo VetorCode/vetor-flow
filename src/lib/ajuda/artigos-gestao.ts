@@ -3,6 +3,42 @@ import type { Artigo } from "./tipos";
 
 export const ARTIGOS_GESTAO: Artigo[] = [
   {
+    slug: "relatorios-mensais",
+    titulo: "Relatórios do cliente: ver, baixar PDF e enviar todo mês",
+    resumo: "O painel de resultados de cada cliente, o PDF e o envio automático.",
+    categoria: "clientes",
+    publico: "equipe",
+    quem: "Cargo com a permissão Ver relatórios ou Editar clientes",
+    minutos: 3,
+    blocos: [
+      {
+        t: "p",
+        texto:
+          "Em Relatórios você vê, em formato de painel, o resultado do mês de cada cliente: peças trabalhadas, aprovadas, tempo de resposta, formatos, contratado x usado e entregáveis de projeto.",
+      },
+      {
+        t: "passos",
+        itens: [
+          "Abra Relatórios no menu e escolha o cliente e o mês.",
+          "Para guardar os números como estão, clique em Fechar este mês. O cliente passa a ver essa versão, que não muda mais.",
+          "Para mandar ou arquivar, clique em Baixar PDF vertical ou Baixar PDF horizontal.",
+        ],
+      },
+      { t: "titulo", texto: "Envio automático" },
+      {
+        t: "p",
+        texto:
+          "Na parte de baixo da página, em Envio automático, escolha o dia do mês (1 a 28), o formato do PDF e como avisar. No dia escolhido o sistema fecha o mês anterior, avisa no portal quem do cliente pode ver resultados e envia o PDF por e-mail.",
+      },
+      {
+        t: "aviso",
+        texto:
+          "Só recebem o aviso e o e-mail os contatos do cliente com a opção Vê resultados ligada. Quem não vê contrato recebe o PDF sem a parte de contratado x usado e entregáveis. O envio por WhatsApp ainda não existe: baixe o PDF e envie pelo seu atendimento.",
+      },
+    ],
+    veja: ["portal-relatorio"],
+  },
+  {
     slug: "convidar-pessoas",
     titulo: "Convidar pessoas para a agência",
     resumo: "Chame colegas por e-mail ou por link e defina o cargo de cada um.",

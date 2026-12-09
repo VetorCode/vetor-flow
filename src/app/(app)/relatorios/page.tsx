@@ -69,10 +69,21 @@ export default async function RelatoriosPage({
   const cliente =
     clientes.find((c) => c.id === pedidoCliente) ?? clientes[0] ?? null;
   const pedidoMes = um(sp.mes);
-  const mes =
-    pedidoMes && COMPETENCIA.test(pedidoMes) && pedidoMes <= mesAtual
-      ? pedidoMes
-      : mesAnterior(mesAtual);
+  let mes = mesAnterior(mesAtual);
+  if (pedidoMes && COMPETENCIA.test(pedidoMes) && pedidoMes <= mesAtual) {
+    mes = pedidoMes;
+  } else if (cliente) {
+    // sem mês na pergunta (ex.: veio do aviso): o último relatório fechado deste cliente
+    const { data: ultimo } = await supabase
+      .from("relatorios_gerados")
+      .select("competencia")
+      .eq("cliente_id", cliente.id)
+      .is("excluido_em", null)
+      .order("competencia", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (ultimo?.competencia) mes = ultimo.competencia as string;
+  }
 
   let relatorio: Relatorio | null = null;
   let erro: string | null = null;
