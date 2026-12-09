@@ -49,6 +49,8 @@ export default async function ProducaoPage({
     : null;
   // cada serviço abre na visão que faz sentido para ele (ex.: calendário no marketing digital)
   if (!f.vistaEscolhida) f.vista = perfil.vistaPadrao;
+  // um período longo se lê em lista, não no calendário do mês
+  if ((f.bimestre || f.semestre) && f.vista === "calendario") f.vista = "tabela";
   const [dados, datas] = await Promise.all([
     carregarProducao(f, mes),
     f.vista === "calendario"

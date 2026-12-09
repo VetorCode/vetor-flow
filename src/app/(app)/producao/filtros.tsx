@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, Columns3, List, Search } from "lucide-react";
 import { somarMeses } from "@/lib/producao";
+import { Recolhivel } from "./recolhivel";
 import type { PerfilDeFiltros } from "@/lib/servicos";
 import { seletor } from "@/lib/estilos";
 import { PRIORIDADE } from "@/lib/pedidos";
@@ -38,12 +39,7 @@ export function BarraProducao({
   perfil: PerfilDeFiltros;
 }) {
   const anoAtual = Number(hojeMes.slice(0, 4));
-  const semestreAtual = `${anoAtual}-${Number(hojeMes.slice(5)) <= 6 ? 1 : 2}`;
-  const semestres = [
-    `${anoAtual}-1`,
-    `${anoAtual}-2`,
-    `${anoAtual + 1}-1`,
-  ];
+  const semestres = [`${anoAtual}-1`, `${anoAtual}-2`];
   const temasVisiveis = dados.temas.filter(
     (t) => !f.cliente || t.cliente_id === f.cliente,
   );
@@ -60,8 +56,11 @@ export function BarraProducao({
   const rotulo = "text-xs text-muted-foreground";
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
+    <Recolhivel
+      ativos={ativos}
+      topo={
+        <>
+
         <nav
           aria-label="Forma de ver"
           className="flex gap-1 rounded-lg border bg-card p-1"
@@ -164,51 +163,14 @@ export function BarraProducao({
                       : "text-muted-foreground hover:bg-muted",
                   )}
                 >
-                  {sm.slice(5)}º semestre{sm === semestreAtual ? " (atual)" : ""}
-                  {sm.slice(0, 4) !== String(anoAtual)
-                    ? ` ${sm.slice(0, 4)}`
-                    : ""}
+                  {sm.slice(5)}º semestre
                 </Link>
               );
             })}
-          {perfil.bimestre &&
-            [1, 2, 3, 4, 5, 6].map((b) => {
-              const valor = `${anoAtual}-${b}`;
-              const ligado = f.bimestre === valor;
-              return (
-                <Link
-                  key={valor}
-                  href={enderecoProducao(f, {
-                    bimestre: ligado ? null : valor,
-                    semestre: null,
-                    mes: null,
-                    ...(!ligado && f.vista !== "tabela"
-                      ? { vista: "tabela" as const }
-                      : {}),
-                  })}
-                  aria-pressed={ligado}
-                  title={`${b}º bimestre de ${anoAtual}`}
-                  className={cn(
-                    "rounded-full border px-3 py-1.5 text-sm",
-                    ligado
-                      ? "border-primary bg-accent font-semibold text-accent-foreground"
-                      : "text-muted-foreground hover:bg-muted",
-                  )}
-                >
-                  {b}º bim.
-                </Link>
-              );
-            })}
-          {f.cliente && (
-            <Link
-              href={`/clientes/${f.cliente}/planejamento`}
-              className="rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
-            >
-              Planejamento do cliente
-            </Link>
-          )}
         </nav>
-      </div>
+        </>
+      }
+    >
 
       <form
         action="/producao"
@@ -218,9 +180,6 @@ export function BarraProducao({
         {f.servico && <input type="hidden" name="servico" value={f.servico} />}
         {f.semestre && (
           <input type="hidden" name="semestre" value={f.semestre} />
-        )}
-        {f.bimestre && (
-          <input type="hidden" name="bimestre" value={f.bimestre} />
         )}
         {f.vista === "calendario" && (
           <input type="hidden" name="mes" value={mes} />
@@ -338,6 +297,26 @@ export function BarraProducao({
             ))}
           </select>
         </div>
+        {perfil.bimestre && (
+          <div className={campo}>
+            <label htmlFor="f-bimestre" className={rotulo}>
+              Bimestre de {anoAtual}
+            </label>
+            <select
+              id="f-bimestre"
+              name="bimestre"
+              defaultValue={f.bimestre ?? ""}
+              className={cn(seletor, "h-9")}
+            >
+              <option value="">Todos</option>
+              {[1, 2, 3, 4, 5, 6].map((b) => (
+                <option key={b} value={`${anoAtual}-${b}`}>
+                  {b}º bimestre
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         {perfil.tema && (
           <div className={campo}>
             <label htmlFor="f-tema" className={rotulo}>
@@ -411,6 +390,14 @@ export function BarraProducao({
           </div>
         )}
         <div className="flex items-center gap-2">
+          {f.cliente && (
+            <Link
+              href={`/clientes/${f.cliente}/planejamento`}
+              className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+            >
+              Planejamento do cliente
+            </Link>
+          )}
           <button
             type="submit"
             className="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-strong"
@@ -440,6 +427,6 @@ export function BarraProducao({
           )}
         </div>
       </form>
-    </div>
+    </Recolhivel>
   );
 }
