@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, Plus } from "lucide-react";
+import { MenuPedido } from "@/components/menu-pedido";
 import { obterSessao } from "@/lib/sessao";
+import { cancelarPedido, excluirPedido } from "./actions";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { temPermissao } from "@/lib/permissoes";
 import { seletor } from "@/lib/estilos";
@@ -46,6 +48,8 @@ export default async function PedidosPage({
   const { ativo } = await obterSessao();
   if (!ativo || ativo.cargo.tipo !== "equipe") notFound();
   const podeCriar = temPermissao(ativo.cargo.permissoes, "pedidos.criar");
+  const podeTriar = temPermissao(ativo.cargo.permissoes, "pedidos.triar");
+  const gerencia = temPermissao(ativo.cargo.permissoes, "configuracoes.editar");
   const { filtro: filtroBruto, cliente: clienteBruto } = await searchParams;
   const filtro = FILTROS.find((f) => f.chave === filtroBruto) ?? FILTROS[0];
   const cliente =
@@ -272,10 +276,10 @@ export default async function PedidosPage({
               (x) => x.status !== "cancelada",
             ).length;
             return (
-              <li key={p.id} className="border-b last:border-0">
+              <li key={p.id} className="relative border-b last:border-0">
                 <Link
                   href={`/pedidos/${p.id}`}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3.5 hover:bg-muted/50"
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-3.5 pr-16 pl-5 hover:bg-muted/50"
                 >
                   <span className="w-12 text-sm font-semibold text-muted-foreground">
                     #{p.numero}
@@ -327,6 +331,19 @@ export default async function PedidosPage({
                     aria-hidden="true"
                   />
                 </Link>
+                <div className="absolute top-1/2 right-3 -translate-y-1/2">
+                  <MenuPedido
+                    pedidoId={p.id}
+                    titulo={p.titulo}
+                    podeCancelar={
+                      podeTriar &&
+                      (p.estado === "triagem" || p.estado === "em_producao")
+                    }
+                    podeExcluir={gerencia && p.estado === "cancelado"}
+                    cancelar={cancelarPedido}
+                    excluir={excluirPedido}
+                  />
+                </div>
               </li>
             );
           })}

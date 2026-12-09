@@ -195,6 +195,19 @@ export async function triarPedido(
   );
 }
 
+/** Exclui um pedido já cancelado (só dono e gestão; a regra está no banco). */
+export async function excluirPedido(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { erro: "Pedido inválido." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("excluir_pedido", { p_pedido: id.data });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(id.data, "Pedido excluído.");
+}
+
 export async function cancelarPedido(
   _: EstadoAcao,
   form: FormData,
