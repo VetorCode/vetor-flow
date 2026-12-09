@@ -2,6 +2,7 @@
 
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { SimboloVetor } from "@/components/simbolo-vetor";
 import { cn } from "@/lib/utils";
 
 type Modo = "expandido" | "icones";
@@ -36,7 +37,13 @@ function assinar(f: () => void) {
  * Casca do menu lateral: expandido ou só com ícones, conforme a preferência da pessoa
  * (guardada neste aparelho). No celular o menu não aparece: há a barra de baixo.
  */
-export function MenuLateral({ children }: { children: React.ReactNode }) {
+export function MenuLateral({
+  marca,
+  children,
+}: {
+  marca: React.ReactNode;
+  children: React.ReactNode;
+}) {
   const modo = useSyncExternalStore(assinar, ler, () => "expandido" as Modo);
   const rotulo = modo === "icones" ? "Expandir o menu" : "Deixar só os ícones";
 
@@ -50,16 +57,26 @@ export function MenuLateral({ children }: { children: React.ReactNode }) {
     >
       <div
         className={cn(
-          "flex",
-          modo === "icones" ? "justify-center" : "justify-end",
+          "flex gap-2",
+          modo === "icones"
+            ? "flex-col items-center"
+            : "items-center justify-between",
         )}
       >
+        {/* a key faz a animação tocar de novo a cada troca de modo */}
+        {modo === "icones" ? (
+          <SimboloVetor key="simbolo" />
+        ) : (
+          <div key="logo" className="vetor-entra px-1.5">
+            {marca}
+          </div>
+        )}
         <button
           type="button"
           onClick={() => gravar(modo === "icones" ? "expandido" : "icones")}
           aria-label={rotulo}
           title={rotulo}
-          className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {modo === "icones" ? (
             <PanelLeftOpen className="size-4" aria-hidden="true" />

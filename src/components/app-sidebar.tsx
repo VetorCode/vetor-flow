@@ -138,11 +138,7 @@ export function AppSidebar({
   ];
 
   return (
-    <MenuLateral>
-      <div className={`px-1.5 ${TXT}`}>
-        <Marca />
-      </div>
-
+    <MenuLateral marca={<Marca />}>
       {equipe && podeCriarPedido && (
         <Link
           href="/pedidos/novo"

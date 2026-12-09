@@ -93,3 +93,39 @@
     @apply bg-background text-foreground text-sm antialiased;
   }
 }
+
+/* Símbolo Vetor (três barras) e logo do menu lateral: entram em sequência ao recolher e ao expandir. */
+@keyframes vetor-barra {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+@keyframes vetor-entra {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.vetor-barra {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: vetor-barra 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.vetor-entra {
+  animation: vetor-entra 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vetor-barra,
+  .vetor-entra {
+    animation: none;
+  }
+}
