@@ -26,8 +26,18 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
   // avisos não lidos (só a equipe recebe); o RLS já limita aos da própria pessoa
   let naoLidas = 0;
+  let servicos: { id: string; nome: string }[] = [];
   if (sessao.ativo?.cargo.tipo === "equipe") {
     const supabase = await criarClienteServidor();
+    const { data: lista } = await supabase
+      .from("servicos")
+      .select("id, nome")
+      .eq("agencia_id", sessao.ativo.agencia.id)
+      .eq("ativo", true)
+      .is("excluido_em", null)
+      .order("ordem")
+      .order("nome");
+    servicos = (lista ?? []) as { id: string; nome: string }[];
     const { count } = await supabase
       .from("notificacoes")
       .select("id", { count: "exact", head: true })
@@ -42,7 +52,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         equipe={sessao.ativo?.cargo.tipo === "equipe"}
         naoLidas={naoLidas}
       />
-      <AppSidebar sessao={sessao} naoLidas={naoLidas} />
+      <AppSidebar sessao={sessao} naoLidas={naoLidas} servicos={servicos} />
       <main className="min-w-0 flex-1 px-4 pt-5 pb-28 md:px-9 md:py-7">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-6">
           {children}

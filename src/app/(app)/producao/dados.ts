@@ -52,6 +52,18 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
   const agencia = ativo.agencia.id;
   const hoje = hojeIso();
 
+  // tipo de demanda: só os formatos do serviço escolhido
+  let idsDoServico: string[] | null = null;
+  if (f.servico) {
+    const { data: doServico } = await supabase
+      .from("formatos")
+      .select("id")
+      .eq("agencia_id", agencia)
+      .eq("servico_id", f.servico)
+      .is("excluido_em", null);
+    idsDoServico = (doServico ?? []).map((x) => x.id as string);
+  }
+
   let consulta = supabase
     .from("pecas")
     .select(
@@ -68,6 +80,10 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
   else consulta = consulta.not("status", "in", "(concluida,cancelada)");
   if (f.cliente) consulta = consulta.eq("cliente_id", f.cliente);
   if (f.formato) consulta = consulta.eq("formato_id", f.formato);
+  if (idsDoServico)
+    consulta = idsDoServico.length
+      ? consulta.in("formato_id", idsDoServico)
+      : consulta.eq("id", "00000000-0000-0000-0000-000000000000");
   if (f.q)
     consulta = consulta.ilike("titulo", `%${f.q.replace(/[\\%_]/g, "\\$&")}%`);
 

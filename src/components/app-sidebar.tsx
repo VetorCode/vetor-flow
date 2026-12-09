@@ -9,10 +9,12 @@ import {
   Plus,
   Settings,
 } from "lucide-react";
+import { Fragment } from "react";
 import Link from "next/link";
 import { Marca } from "@/components/marca";
 import { MenuLateral } from "@/components/menu-lateral";
 import { NavLink } from "@/components/nav-link";
+import { NavServico } from "@/components/nav-servico";
 import { trocarAgencia } from "@/app/(app)/actions";
 import type { Sessao } from "@/lib/sessao";
 import { iniciais } from "@/lib/texto";
@@ -63,9 +65,11 @@ function ItemMenu({ item }: { item: Item }) {
 export function AppSidebar({
   sessao,
   naoLidas = 0,
+  servicos = [],
 }: {
   sessao: Sessao;
   naoLidas?: number;
+  servicos?: { id: string; nome: string }[];
 }) {
   const { pessoa, ativo, vinculos } = sessao;
   const equipe = ativo?.cargo.tipo === "equipe";
@@ -158,7 +162,13 @@ export function AppSidebar({
             Trabalho
           </div>
           {trabalho.map((i) => (
-            <ItemMenu key={i.rotulo} item={i} />
+            <Fragment key={i.rotulo}>
+              <ItemMenu item={i} />
+              {i.rotulo === "Produção" &&
+                servicos.map((sv) => (
+                  <NavServico key={sv.id} id={sv.id} nome={sv.nome} />
+                ))}
+            </Fragment>
           ))}
           <div
             className={`px-2.5 pt-3.5 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase ${TXT}`}

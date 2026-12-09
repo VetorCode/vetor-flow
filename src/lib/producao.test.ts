@@ -15,10 +15,16 @@ describe("filtros da produção", () => {
     });
     expect(f).toEqual({
       vista: "kanban", cliente: ID, responsavel: "eu", etapa: "Design", status: "atrasadas",
-      prioridade: "urgente", formato: ID, q: "natal", mes: "2026-12", cal: "prazo",
+      prioridade: "urgente", formato: ID, q: "natal", mes: "2026-12", cal: "prazo", servico: null,
     });
     const ruim = lerFiltros({ vista: "mapa", cliente: "x'; drop", responsavel: "todos", status: "?", prioridade: "máxima", mes: "2026-13", cal: "x" });
     expect(ruim).toMatchObject({ vista: "tabela", cliente: null, responsavel: null, status: "abertas", prioridade: null, mes: null, cal: "pub" });
+  });
+
+  it("filtra por tipo de demanda e mantém o filtro no endereço", () => {
+    expect(lerFiltros({ servico: ID }).servico).toBe(ID);
+    expect(lerFiltros({ servico: "x'; drop" }).servico).toBeNull();
+    expect(enderecoProducao(lerFiltros({ servico: ID }))).toBe(`/producao?servico=${ID}`);
   });
 
   it("responsável pode ser uma pessoa, eu ou sem responsável", () => {

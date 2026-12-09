@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 import { obterSessao } from "@/lib/sessao";
+import { criarClienteServidor } from "@/lib/supabase/server";
 import { temPermissao } from "@/lib/permissoes";
 import { lerFiltros } from "@/lib/producao";
 import { carregarProducao } from "./dados";
@@ -33,12 +34,25 @@ export default async function ProducaoPage({
       : Promise.resolve([]),
   ]);
   const podeCriar = temPermissao(ativo.cargo.permissoes, "pedidos.criar");
+  let servicoNome: string | null = null;
+  if (f.servico) {
+    const supabase = await criarClienteServidor();
+    const { data: sv } = await supabase
+      .from("servicos")
+      .select("nome")
+      .eq("agencia_id", ativo.agencia.id)
+      .eq("id", f.servico)
+      .maybeSingle();
+    servicoNome = (sv?.nome as string | undefined) ?? null;
+  }
 
   return (
     <>
       <header className="flex flex-wrap items-center gap-3">
         <div className="flex-1">
-          <h1 className="text-[26px] font-bold tracking-tight">Produção</h1>
+          <h1 className="text-[26px] font-bold tracking-tight">
+            {servicoNome ? `Produção · ${servicoNome}` : "Produção"}
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             As peças dos seus clientes, etapa por etapa.{" "}
             <Link

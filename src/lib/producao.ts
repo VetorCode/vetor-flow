@@ -1,7 +1,11 @@
 import { PRIORIDADE, type Prioridade } from "@/lib/pedidos";
 
 /** Visões da página Produção: lista, quadro por etapa e calendário. */
-export const VISTAS = { tabela: "Tabela", kanban: "Kanban", calendario: "Calendário" } as const;
+export const VISTAS = {
+  tabela: "Tabela",
+  kanban: "Kanban",
+  calendario: "Calendário",
+} as const;
 export type Vista = keyof typeof VISTAS;
 
 export const STATUS_FILTRO = {
@@ -13,7 +17,10 @@ export const STATUS_FILTRO = {
 export type StatusFiltro = keyof typeof STATUS_FILTRO;
 
 /** No calendário: peças no dia da publicação ou a etapa atual no dia do prazo. */
-export const CALENDARIO_POR = { pub: "Publicação", prazo: "Prazo da etapa" } as const;
+export const CALENDARIO_POR = {
+  pub: "Publicação",
+  prazo: "Prazo da etapa",
+} as const;
 export type CalendarioPor = keyof typeof CALENDARIO_POR;
 
 export type Filtros = {
@@ -25,6 +32,8 @@ export type Filtros = {
   status: StatusFiltro;
   prioridade: Prioridade | null;
   formato: string | null;
+  /** Tipo de demanda (serviço): mostra só as peças dos formatos dele. */
+  servico: string | null;
   q: string;
   /** AAAA-MM: mês do calendário (e filtro de publicação na tabela). */
   mes: string | null;
@@ -46,16 +55,27 @@ export function lerFiltros(b: Bruto): Filtros {
   const responsavel = um(b.responsavel);
   const prioridade = um(b.prioridade);
   const formato = um(b.formato);
+  const servico = um(b.servico);
   const mes = um(b.mes);
   const etapa = um(b.etapa)?.trim().slice(0, 80);
   return {
     vista: vista && vista in VISTAS ? (vista as Vista) : "tabela",
     cliente: cliente && UUID.test(cliente) ? cliente : null,
-    responsavel: responsavel === "eu" || responsavel === "sem" || (responsavel && UUID.test(responsavel)) ? responsavel : null,
+    responsavel:
+      responsavel === "eu" ||
+      responsavel === "sem" ||
+      (responsavel && UUID.test(responsavel))
+        ? responsavel
+        : null,
     etapa: etapa ? etapa : null,
-    status: status && status in STATUS_FILTRO ? (status as StatusFiltro) : "abertas",
-    prioridade: prioridade && prioridade in PRIORIDADE ? (prioridade as Prioridade) : null,
+    status:
+      status && status in STATUS_FILTRO ? (status as StatusFiltro) : "abertas",
+    prioridade:
+      prioridade && prioridade in PRIORIDADE
+        ? (prioridade as Prioridade)
+        : null,
     formato: formato && UUID.test(formato) ? formato : null,
+    servico: servico && UUID.test(servico) ? servico : null,
     q: (um(b.q) ?? "").trim().slice(0, 80),
     mes: mes && MES.test(mes) ? mes : null,
     cal: cal && cal in CALENDARIO_POR ? (cal as CalendarioPor) : "pub",
@@ -70,17 +90,22 @@ const PADRAO: Filtros = {
   status: "abertas",
   prioridade: null,
   formato: null,
+  servico: null,
   q: "",
   mes: null,
   cal: "pub",
 };
 
 /** Endereço da página com os filtros atuais, trocando só o que mudou. Omite o que é padrão. */
-export function enderecoProducao(atual: Filtros, mudanca: Partial<Filtros> = {}) {
+export function enderecoProducao(
+  atual: Filtros,
+  mudanca: Partial<Filtros> = {},
+) {
   const f = { ...atual, ...mudanca };
   const p = new URLSearchParams();
   for (const chave of Object.keys(PADRAO) as (keyof Filtros)[]) {
-    if (f[chave] !== PADRAO[chave] && f[chave] !== null && f[chave] !== "") p.set(chave, String(f[chave]));
+    if (f[chave] !== PADRAO[chave] && f[chave] !== null && f[chave] !== "")
+      p.set(chave, String(f[chave]));
   }
   const texto = p.toString();
   return texto ? `/producao?${texto}` : "/producao";
@@ -88,7 +113,15 @@ export function enderecoProducao(atual: Filtros, mudanca: Partial<Filtros> = {})
 
 /** Quantos filtros (fora a visão) estão ligados. */
 export function filtrosAtivos(f: Filtros) {
-  return [f.cliente, f.responsavel, f.etapa, f.prioridade, f.formato, f.q, f.status !== "abertas" ? f.status : null].filter(Boolean).length;
+  return [
+    f.cliente,
+    f.responsavel,
+    f.etapa,
+    f.prioridade,
+    f.formato,
+    f.q,
+    f.status !== "abertas" ? f.status : null,
+  ].filter(Boolean).length;
 }
 
 // ---------------------------------------------------------------------------
@@ -100,12 +133,19 @@ export function filtrosAtivos(f: Filtros) {
  * entre os formatos) e, no fim, etapas antigas que ainda têm peça e não existem mais
  * em nenhum formato.
  */
-export function colunasDoKanban(config: { titulo: string; ordem: number }[], emUso: string[]) {
+export function colunasDoKanban(
+  config: { titulo: string; ordem: number }[],
+  emUso: string[],
+) {
   const menor = new Map<string, number>();
-  for (const c of config) menor.set(c.titulo, Math.min(menor.get(c.titulo) ?? Infinity, c.ordem));
-  const doFluxo = [...menor.entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], "pt-BR")).map(([t]) => t);
+  for (const c of config)
+    menor.set(c.titulo, Math.min(menor.get(c.titulo) ?? Infinity, c.ordem));
+  const doFluxo = [...menor.entries()]
+    .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], "pt-BR"))
+    .map(([t]) => t);
   const extras: string[] = [];
-  for (const t of emUso) if (!menor.has(t) && !extras.includes(t)) extras.push(t);
+  for (const t of emUso)
+    if (!menor.has(t) && !extras.includes(t)) extras.push(t);
   return [...doFluxo, ...extras];
 }
 
@@ -114,8 +154,18 @@ export function colunasDoKanban(config: { titulo: string; ordem: number }[], emU
 // ---------------------------------------------------------------------------
 
 const NOMES_MES = [
-  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
 ];
 
 export function nomeDoMes(mes: string) {
@@ -141,7 +191,7 @@ export function gradeDoMes(mes: string) {
   const fim = new Date(ultimo);
   fim.setUTCDate(ultimo.getUTCDate() + (6 - ultimo.getUTCDay()));
   const semanas: { data: string; doMes: boolean }[][] = [];
-  for (const d = new Date(inicio); d <= fim; ) {
+  for (const d = new Date(inicio); d <= fim;) {
     const semana: { data: string; doMes: boolean }[] = [];
     for (let i = 0; i < 7; i++, d.setUTCDate(d.getUTCDate() + 1)) {
       semana.push({ data: iso(d), doMes: d.getUTCMonth() === m - 1 });
@@ -154,5 +204,7 @@ export function gradeDoMes(mes: string) {
 export function iniciais(nome: string) {
   const partes = nome.trim().split(/\s+/).filter(Boolean);
   if (!partes.length) return "?";
-  return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
+  return (
+    partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "")
+  ).toUpperCase();
 }

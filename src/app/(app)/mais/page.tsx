@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell, Building2, FileText, Settings, UserCog } from "lucide-react";
+import {
+  Bell,
+  Layers,
+  Building2,
+  FileText,
+  Settings,
+  UserCog,
+} from "lucide-react";
 import { BotaoSair } from "@/components/botao-sair";
 import { InstalarApp } from "@/components/instalar-app";
 import { trocarAgencia } from "@/app/(app)/actions";
@@ -22,8 +29,18 @@ export default async function MaisPage() {
     temPermissao(permissoes, "configuracoes.editar");
 
   let naoLidas = 0;
-  if (equipe) {
+  let servicos: { id: string; nome: string }[] = [];
+  if (equipe && ativo) {
     const supabase = await criarClienteServidor();
+    const { data: lista } = await supabase
+      .from("servicos")
+      .select("id, nome")
+      .eq("agencia_id", ativo.agencia.id)
+      .eq("ativo", true)
+      .is("excluido_em", null)
+      .order("ordem")
+      .order("nome");
+    servicos = (lista ?? []) as { id: string; nome: string }[];
     const { count } = await supabase
       .from("notificacoes")
       .select("id", { count: "exact", head: true })
@@ -75,6 +92,26 @@ export default async function MaisPage() {
           <UserCog className="size-6" aria-hidden="true" /> Minha conta
         </Link>
       </div>
+
+      {servicos.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold">
+            Produção por tipo de demanda
+          </h2>
+          <div className="grid grid-cols-2 gap-3">
+            {servicos.map((sv) => (
+              <Link
+                key={sv.id}
+                href={`/producao?servico=${sv.id}`}
+                className="flex min-h-14 items-center gap-2 rounded-xl border bg-card px-3 text-sm font-medium active:bg-muted"
+              >
+                <Layers className="size-4 shrink-0" aria-hidden="true" />
+                {sv.nome}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {vinculos.length > 1 && (
         <form
