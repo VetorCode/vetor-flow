@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const PDF_ARQUIVOS = [
   "./public/marca/vetor-flow.png",
+  "./public/marca/vetor-flow-branco.png",
   "./node_modules/@fontsource/inter/files/inter-latin-*-normal.woff",
 ];
 
