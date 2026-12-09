@@ -16,6 +16,7 @@ import {
   type NivelRisco,
 } from "@/lib/painel";
 import { cn } from "@/lib/utils";
+import { BoasVindas } from "@/components/boas-vindas";
 import { carregarPainel } from "./dados";
 import { FiltrosDoPainel } from "./filtros";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -312,12 +313,19 @@ async function Conteudo({
 
 export default function PainelPage({ searchParams }: PageProps<"/painel">) {
   return (
-    <Suspense
-      fallback={
-        <p className="text-sm text-muted-foreground">Carregando o painel…</p>
-      }
-    >
-      <Conteudo searchParams={searchParams} />
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        <BoasVindas />
+      </Suspense>
+      <Suspense
+        fallback={
+          <p className="text-sm text-muted-foreground">
+            Carregando o painel…
+          </p>
+        }
+      >
+        <Conteudo searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
