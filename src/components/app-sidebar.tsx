@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Building2,
   CheckSquare,
+  CircleHelp,
   FileText,
   LayoutGrid,
   ListChecks,
@@ -181,6 +182,13 @@ export function AppSidebar({
           {gestao.map((i) => (
             <ItemMenu key={i.rotulo} item={i} />
           ))}
+          <ItemMenu
+            item={{
+              rotulo: "Ajuda",
+              href: "/ajuda",
+              icone: <CircleHelp className="size-4" />,
+            }}
+          />
         </nav>
       )}
 
@@ -194,6 +202,13 @@ export function AppSidebar({
             <CheckSquare className="size-4" />
             <span className={TXT}>Aprovações</span>
           </NavLink>
+          <ItemMenu
+            item={{
+              rotulo: "Ajuda",
+              href: "/ajuda",
+              icone: <CircleHelp className="size-4" />,
+            }}
+          />
         </nav>
       )}
 

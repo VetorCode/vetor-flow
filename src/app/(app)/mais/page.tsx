@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   Bell,
   Building2,
+  CircleHelp,
   FileText,
   Settings,
   UserCog,
@@ -93,6 +94,9 @@ export default async function MaisPage() {
         )}
         <Link href="/minha-conta" className={botao}>
           <UserCog className="size-6" aria-hidden="true" /> Minha conta
+        </Link>
+        <Link href="/ajuda" className={botao}>
+          <CircleHelp className="size-6" aria-hidden="true" /> Ajuda
         </Link>
       </div>
 
