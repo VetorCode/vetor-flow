@@ -16,6 +16,7 @@ export type Cliente = {
   site: string | null;
   redes: Record<string, string | null>;
   rodadas_ajuste: number;
+  aprovador_final: string | null;
   cobra_rodada_extra: boolean;
 };
 
@@ -135,7 +136,7 @@ export const carregarCliente = cache(async (id: string) => {
   const { data } = await supabase
     .from("clientes")
     .select(
-      "id, nome, codigo, segmento, status, responsavel_id, site, redes, rodadas_ajuste, cobra_rodada_extra",
+      "id, nome, codigo, segmento, status, responsavel_id, site, redes, rodadas_ajuste, cobra_rodada_extra, aprovador_final",
     )
     .eq("id", id)
     .is("excluido_em", null)

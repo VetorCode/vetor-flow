@@ -114,7 +114,11 @@ export async function salvarCliente(
   const { supabase } = await contexto();
   const { data, error } = await supabase
     .from("clientes")
-    .update({ ...r.data, redes })
+    .update({
+      ...r.data,
+      redes,
+      aprovador_final: opcional(form.get("aprovador_final"))?.slice(0, 200) ?? null,
+    })
     .eq("id", id.data)
     .select("id");
   if (error)
@@ -795,4 +799,55 @@ export async function arquivarMarcaDoCliente(
   if (error) return { erro: traduzirErroBanco(error) };
   if (!data?.length) return { erro: SEM_PERMISSAO };
   return pronto(cliente.data, "Marca arquivada.");
+}
+
+// ---------------------------------------------------------------------------
+// Avisos do cliente (só avisam, não bloqueiam)
+// ---------------------------------------------------------------------------
+
+export async function criarAviso(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const titulo = String(form.get("titulo") ?? "").trim();
+  const ate = opcional(form.get("ate"));
+  if (!cliente.success) return { erro: "Cliente inválido." };
+  if (!titulo) return { erro: "Escreva o aviso." };
+  if (titulo.length > 120) return { erro: "Título: no máximo 120 letras." };
+  if (ate && !/^\d{4}-\d{2}-\d{2}$/.test(ate))
+    return { erro: "Use uma data válida." };
+  const texto = opcional(form.get("texto"))?.slice(0, 600) ?? null;
+  const { supabase, agencia } = await contexto();
+  const { data, error } = await supabase
+    .from("cliente_avisos")
+    .insert({ agencia_id: agencia, cliente_id: cliente.data, titulo, texto, ate })
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  revalidatePath("/producao");
+  revalidatePath("/pedidos", "layout");
+  return pronto(cliente.data, "Aviso criado.");
+}
+
+export async function encerrarAviso(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Aviso inválido." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase
+    .from("cliente_avisos")
+    .update({ encerrado_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .eq("cliente_id", cliente.data)
+    .is("encerrado_em", null)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: SEM_PERMISSAO };
+  revalidatePath("/producao");
+  revalidatePath("/pedidos", "layout");
+  return pronto(cliente.data, "Aviso encerrado.");
 }

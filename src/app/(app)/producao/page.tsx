@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,6 +7,7 @@ import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { temPermissao } from "@/lib/permissoes";
 import { lerFiltros } from "@/lib/producao";
+import { AvisosDoCliente } from "@/components/avisos-do-cliente";
 import { aparenciaDoServico, perfilDeFiltros } from "@/lib/servicos";
 import { carregarProducao } from "./dados";
 import { carregarDatasDoMes } from "./datas";
@@ -96,6 +98,12 @@ export default async function ProducaoPage({
           </Link>
         )}
       </header>
+
+      {f.cliente && (
+        <Suspense fallback={null}>
+          <AvisosDoCliente clienteId={f.cliente} />
+        </Suspense>
+      )}
 
       <BarraProducao
         f={f}

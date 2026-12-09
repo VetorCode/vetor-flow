@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -65,6 +66,7 @@ import { LinhaEtapas, type EtapaChip } from "../etapas";
 import { areaDaEtapa, etapaAtualDe, etapaRevisadaPor } from "@/lib/etapas";
 import type { Referencia } from "@/lib/referencias";
 import { BriefingDaPeca } from "./briefing-peca";
+import { AvisosDoCliente } from "@/components/avisos-do-cliente";
 import { TemaDaPeca, type TemaOpcao } from "./tema-peca";
 import { carregarMembrosEquipe } from "../../clientes/dados";
 
@@ -1275,6 +1277,10 @@ export default async function PedidoPage({
           </span>
         </div>
       </header>
+
+      <Suspense fallback={null}>
+        <AvisosDoCliente clienteId={pedido.cliente_id} />
+      </Suspense>
 
       {(pedido.briefing || pedido.objetivo) && (
         <section
