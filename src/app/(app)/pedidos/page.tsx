@@ -331,7 +331,7 @@ export default async function PedidosPage({
                     aria-hidden="true"
                   />
                 </Link>
-                <div className="absolute top-1/2 right-3 -translate-y-1/2">
+                <div className="absolute inset-y-0 right-3 flex items-center">
                   <MenuPedido
                     pedidoId={p.id}
                     titulo={p.titulo}
