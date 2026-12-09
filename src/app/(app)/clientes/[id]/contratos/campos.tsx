@@ -11,6 +11,7 @@ export type Contrato = {
   id: string;
   titulo: string;
   status: keyof typeof STATUS_CONTRATO;
+  tipo: "recorrente" | "projeto";
   vigencia_inicio: string;
   vigencia_fim: string | null;
   modelo_cobranca: keyof typeof MODELOS_COBRANCA;
@@ -77,6 +78,17 @@ export function CamposContrato({
           maxLength={120}
           placeholder="Social media 2027"
         />
+      </Campo>
+      <Campo id={f("tipo")} rotulo="Tipo">
+        <select
+          id={f("tipo")}
+          name="tipo"
+          defaultValue={c?.tipo ?? "recorrente"}
+          className={seletor}
+        >
+          <option value="recorrente">Recorrente (franquia mensal)</option>
+          <option value="projeto">Projeto (entregáveis com prazo)</option>
+        </select>
       </Campo>
       <Campo id={f("status")} rotulo="Situação">
         <select

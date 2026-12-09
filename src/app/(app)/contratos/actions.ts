@@ -49,6 +49,7 @@ const dadosContrato = z
       .min(2, "Título: use pelo menos 2 letras.")
       .max(120, "Título longo demais."),
     status: z.enum(["rascunho", "ativo", "encerrado", "cancelado"]),
+    tipo: z.enum(["recorrente", "projeto"]),
     vigencia_inicio: data,
     vigencia_fim: data.nullable(),
     modelo_cobranca: z.enum(["mensal", "por_entrega", "avulso"]),
@@ -79,6 +80,7 @@ function lerContrato(form: FormData) {
   const r = dadosContrato.safeParse({
     titulo: form.get("titulo"),
     status: form.get("status") || "rascunho",
+    tipo: form.get("tipo") || "recorrente",
     vigencia_inicio: form.get("vigencia_inicio"),
     vigencia_fim: opcional(form.get("vigencia_fim")),
     modelo_cobranca: form.get("modelo_cobranca") || "mensal",
@@ -297,4 +299,118 @@ export async function autorizarExcedente(
   });
   if (error) return { erro: traduzirErroBanco(error) };
   return pronto(cliente.data, "Excedente autorizado e registrado.");
+}
+
+// ---------------------------------------------------------------------------
+// Contrato de projeto: entregáveis com prazo e "Cliente atrasou"
+// ---------------------------------------------------------------------------
+
+function somarDias(dataIso: string, dias: number) {
+  const d = new Date(`${dataIso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+export async function adicionarEntregavel(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const contrato = uuid.safeParse(form.get("contrato_id"));
+  const titulo = String(form.get("titulo") ?? "").trim();
+  if (!cliente.success || !contrato.success) return { erro: "Contrato inválido." };
+  if (titulo.length < 1) return { erro: "Dê um nome ao entregável." };
+  if (titulo.length > 160) return { erro: "Nome longo demais." };
+  const prazoBruto = opcional(form.get("prazo"));
+  const diasBruto = opcional(form.get("dias_apos_inicio"));
+  if (prazoBruto && !data.safeParse(prazoBruto).success)
+    return { erro: "Prazo: use uma data válida." };
+  const dias = diasBruto === null ? null : Number(diasBruto);
+  if (dias !== null && (!Number.isInteger(dias) || dias < 0 || dias > 3650))
+    return { erro: "Dias após o início: use um número de 0 a 3650." };
+  const { supabase, agencia } = await contexto();
+  let prazo = prazoBruto;
+  if (!prazo && dias !== null) {
+    // sugestão: o prazo sai do início da vigência mais os dias combinados
+    const { data: c } = await supabase
+      .from("contratos")
+      .select("vigencia_inicio")
+      .eq("id", contrato.data)
+      .maybeSingle();
+    if (!c) return { erro: SEM_PERMISSAO };
+    prazo = somarDias(c.vigencia_inicio as string, dias);
+  }
+  const { error } = await supabase.from("contrato_entregaveis").insert({
+    agencia_id: agencia,
+    contrato_id: contrato.data,
+    titulo,
+    descricao: opcional(form.get("descricao")),
+    dias_apos_inicio: dias,
+    prazo,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(cliente.data, "Entregável adicionado.");
+}
+
+export async function marcarEntregavel(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  const entregue = form.get("entregue") === "sim";
+  if (!cliente.success || !id.success) return { erro: "Entregável inválido." };
+  const { supabase } = await contexto();
+  const { data: linhas, error } = await supabase
+    .from("contrato_entregaveis")
+    .update({
+      estado: entregue ? "entregue" : "pendente",
+      entregue_em: entregue ? new Date().toISOString() : null,
+    })
+    .eq("id", id.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!linhas?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, entregue ? "Marcado como entregue." : "Voltou para pendente.");
+}
+
+export async function removerEntregavel(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Entregável inválido." };
+  const { supabase } = await contexto();
+  const { data: linhas, error } = await supabase
+    .from("contrato_entregaveis")
+    .update({ excluido_em: new Date().toISOString() })
+    .eq("id", id.data)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!linhas?.length) return { erro: SEM_PERMISSAO };
+  return pronto(cliente.data, "Entregável removido.");
+}
+
+export async function clienteAtrasou(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const contrato = uuid.safeParse(form.get("contrato_id"));
+  const dias = Number(form.get("dias"));
+  if (!cliente.success || !contrato.success) return { erro: "Contrato inválido." };
+  if (!Number.isInteger(dias) || dias < 1 || dias > 365)
+    return { erro: "Informe de 1 a 365 dias de atraso." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase.rpc("cliente_atrasou", {
+    p_contrato: contrato.data,
+    p_dias: dias,
+    p_motivo: String(form.get("motivo") ?? ""),
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(
+    cliente.data,
+    `Atraso registrado: ${data} ${data === 1 ? "prazo foi empurrado" : "prazos foram empurrados"} em ${dias} ${dias === 1 ? "dia" : "dias"}, e o fim do contrato também.`,
+  );
 }

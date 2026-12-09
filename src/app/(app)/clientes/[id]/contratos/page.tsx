@@ -28,6 +28,11 @@ import {
 } from "../../../contratos/actions";
 import { carregarCliente } from "../../dados";
 import { BarraFranquia } from "./barra-franquia";
+import {
+  Entregaveis,
+  type Atraso,
+  type Entregavel,
+} from "./entregaveis";
 import { MarcasDoCliente, type MarcaDoCliente } from "./marcas-do-cliente";
 import {
   CamposContrato,
@@ -64,7 +69,7 @@ export default async function ContratosPage({
       supabase
         .from("contratos")
         .select(
-          "id, titulo, status, vigencia_inicio, vigencia_fim, modelo_cobranca, valor_mensal, valor_por_km, sla, reajuste, franquia_acumulativa",
+          "id, titulo, status, tipo, vigencia_inicio, vigencia_fim, modelo_cobranca, valor_mensal, valor_por_km, sla, reajuste, franquia_acumulativa",
         )
         .eq("cliente_id", cliente.id)
         .is("excluido_em", null)
@@ -104,6 +109,26 @@ export default async function ContratosPage({
         .order("criado_em")
     : { data: [] };
   const itens = (itensBd ?? []) as ItemContrato[];
+
+  const idsProjeto = contratos.filter((c) => c.tipo === "projeto").map((c) => c.id);
+  const [{ data: entBd }, { data: atrasosBd }] = idsProjeto.length
+    ? await Promise.all([
+        supabase
+          .from("contrato_entregaveis")
+          .select("id, contrato_id, titulo, descricao, prazo, estado, entregue_em")
+          .in("contrato_id", idsProjeto)
+          .is("excluido_em", null)
+          .order("prazo", { ascending: true, nullsFirst: false })
+          .order("criado_em"),
+        supabase
+          .from("contrato_atrasos")
+          .select("id, contrato_id, dias, motivo, criado_em")
+          .in("contrato_id", idsProjeto)
+          .order("criado_em", { ascending: false }),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const entregaveis = (entBd ?? []) as Entregavel[];
+  const atrasos = (atrasosBd ?? []) as Atraso[];
 
   const atual = competenciaAtual();
   const { data: saldosBd } = itens.length
@@ -190,7 +215,14 @@ export default async function ContratosPage({
           >
             <header className="flex flex-wrap items-start gap-x-4 gap-y-2 border-b px-5 py-4">
               <div className="min-w-0 flex-1">
-                <h2 className="text-base font-semibold">{c.titulo}</h2>
+                <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                  {c.titulo}
+                  {c.tipo === "projeto" && (
+                    <span className="rounded-full border px-2 py-0.5 text-xs font-medium">
+                      Projeto
+                    </span>
+                  )}
+                </h2>
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   {dataBr(c.vigencia_inicio)} a{" "}
                   {c.vigencia_fim ? dataBr(c.vigencia_fim) : "sem data de fim"}
@@ -219,6 +251,16 @@ export default async function ContratosPage({
                 {STATUS_CONTRATO[c.status]}
               </span>
             </header>
+
+            {c.tipo === "projeto" && (
+              <Entregaveis
+                clienteId={cliente.id}
+                contratoId={c.id}
+                entregaveis={entregaveis.filter((e) => e.contrato_id === c.id)}
+                atrasos={atrasos.filter((a) => a.contrato_id === c.id)}
+                podeEditar={podeEditarContratos}
+              />
+            )}
 
             <ul>
               {daquele.map((i) => {
