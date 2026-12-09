@@ -70,6 +70,13 @@ export function PainelRelatorio({
   const A = identidade?.agencia.paleta;
   const imagemAgencia =
     identidade?.agencia.logo ?? identidade?.agencia.icone ?? null;
+  const fundoDe = (f?: string) => (f && f !== "transparent" ? f : undefined);
+  const fundoAgencia = fundoDe(
+    identidade?.agencia.logo
+      ? identidade.agencia.fundoLogo
+      : identidade?.agencia.fundoIcone,
+  );
+  const fundoCliente = fundoDe(identidade?.cliente.fundoLogo);
   const t = r.totais;
   const v = variacaoDoMes(r);
   const pctAprov = porcento(t.aprovadas, t.total);
@@ -113,7 +120,8 @@ export function PainelRelatorio({
               <img
                 src={imagemAgencia}
                 alt={`Logo de ${r.agencia ?? "a agência"}`}
-                className="h-12 max-w-40 rounded-lg bg-white object-contain p-1.5"
+                className="h-12 max-w-40 rounded-lg object-contain p-1.5"
+                style={{ backgroundColor: fundoAgencia }}
               />
             ) : (
               <span />
@@ -123,7 +131,8 @@ export function PainelRelatorio({
               <img
                 src={identidade.cliente.logo}
                 alt={`Logo de ${r.cliente.nome}`}
-                className="h-12 max-w-40 rounded-lg bg-white object-contain p-1.5"
+                className="h-12 max-w-40 rounded-lg object-contain p-1.5"
+                style={{ backgroundColor: fundoCliente }}
               />
             )}
           </div>

@@ -38,6 +38,8 @@ type MarcaPdf = {
   paleta: Paleta;
   logo: string | null;
   icone?: string | null;
+  fundoLogo?: string;
+  fundoIcone?: string;
 };
 export type IdentidadePdf = { cliente: MarcaPdf; agencia: MarcaPdf };
 
@@ -485,6 +487,12 @@ export function RelatorioPdf({
   const logoAgencia = identidade?.agencia.logo ?? null;
   // sem logo, o ícone da agência ocupa o lugar
   const imagemAgencia = logoAgencia ?? iconeAgencia;
+  const cru = logoAgencia
+    ? identidade?.agencia.fundoLogo
+    : identidade?.agencia.fundoIcone;
+  const fundoAgencia = !cru || cru === "transparent" ? undefined : cru;
+  const crc = identidade?.cliente.fundoLogo;
+  const fundoCliente = !crc || crc === "transparent" ? undefined : crc;
   const horizontal = formato === "horizontal";
   const larguraPagina = horizontal ? 842 : 595;
   const util = larguraPagina - 72;
@@ -537,7 +545,7 @@ export function RelatorioPdf({
                     style={{
                       width: logoAgencia ? 130 : 54,
                       height: 54,
-                      backgroundColor: "#ffffff",
+                      backgroundColor: fundoAgencia,
                       borderRadius: 8,
                       padding: 7,
                       alignItems: "center",
@@ -564,7 +572,7 @@ export function RelatorioPdf({
                     style={{
                       width: 130,
                       height: 54,
-                      backgroundColor: "#ffffff",
+                      backgroundColor: fundoCliente,
                       borderRadius: 8,
                       padding: 7,
                       alignItems: "center",

@@ -1,6 +1,12 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { paletaDoCliente, type Paleta } from "./cores";
+import sharp from "sharp";
+import {
+  fundoParaLogo,
+  luminanciaRGB,
+  paletaDoCliente,
+  type Paleta,
+} from "./cores";
 
 /**
  * Identidade visual do relatório, em duas partes:
@@ -15,6 +21,9 @@ export type MarcaVisual = {
   logo: string | null;
   /** Só o símbolo da marca (quadrado), quando a agência enviou. */
   icone?: string | null;
+  /** Fundo da caixa de cada imagem (cor ou "transparent"), escolhido para ela aparecer. */
+  fundoLogo?: string;
+  fundoIcone?: string;
 };
 export type Identidade = {
   cliente: MarcaVisual;
@@ -45,6 +54,31 @@ async function baixarImagem(
   const bytes = Buffer.from(await data.arrayBuffer());
   if (bytes.length > LIMITE) return null;
   return `data:${mime};base64,${bytes.toString("base64")}`;
+}
+
+/** Luminância dos pixels visíveis da imagem (amostra), para escolher o fundo da caixa. */
+async function luminanciasDaImagem(dataUrl: string): Promise<number[]> {
+  try {
+    const bytes = Buffer.from(dataUrl.split(",")[1] ?? "", "base64");
+    const { data, info } = await sharp(bytes)
+      .resize(48, 48, { fit: "inside" })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const lums: number[] = [];
+    for (let i = 0; i < info.width * info.height; i++) {
+      const [r, g, b, a] = [
+        data[i * 4],
+        data[i * 4 + 1],
+        data[i * 4 + 2],
+        data[i * 4 + 3],
+      ];
+      if (a > 40) lums.push(luminanciaRGB(r, g, b));
+    }
+    return lums;
+  } catch {
+    return [];
+  }
 }
 
 export function mimeDoCaminho(caminho: string) {
@@ -133,15 +167,30 @@ export async function carregarIdentidade(
       );
   }
 
+  const paletaAgencia = paletaDoCliente([corAgencia]);
+  // as imagens ficam sobre a capa da agência
+  const fundo = async (img: string | null) =>
+    img
+      ? fundoParaLogo(await luminanciasDaImagem(img), paletaAgencia.capa)
+      : undefined;
+  const [fundoCliente, fundoAg, fundoIc] = await Promise.all([
+    fundo(logoCliente),
+    fundo(logoAgencia),
+    fundo(iconeAgencia),
+  ]);
+
   return {
     cliente: {
       paleta: paletaDoCliente((marca?.cores as string[] | null) ?? []),
       logo: logoCliente,
+      fundoLogo: fundoCliente,
     },
     agencia: {
-      paleta: paletaDoCliente([corAgencia]),
+      paleta: paletaAgencia,
       logo: logoAgencia,
       icone: iconeAgencia,
+      fundoLogo: fundoAg,
+      fundoIcone: fundoIc,
     },
   };
 }

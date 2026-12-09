@@ -88,3 +88,35 @@ export function paletaDoCliente(cores: (string | null | undefined)[]): Paleta {
     forte: misturar(acento, "#000000", 0.35),
   };
 }
+
+/** Luminância relativa (0 a 1) de um pixel RGB. */
+export function luminanciaRGB(r: number, g: number, b: number) {
+  const [x, y, z] = [r, g, b].map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+}
+
+const razao = (a: number, b: number) =>
+  (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+/**
+ * Fundo para a caixa do logo, de modo que ele sempre apareça. Recebe a luminância dos
+ * pixels visíveis do logo e a cor da capa onde ele vai ficar. Prefere deixar o logo direto
+ * sobre a capa; se parte dele sumir ali (ex.: logo branco em capa clara), usa caixa branca ou escura.
+ */
+export function fundoParaLogo(lums: number[], capa: string): string {
+  if (!lums.length) return "#ffffff";
+  const lumCapa = luminancia(capa);
+  const visivel = (fundoLum: number) =>
+    lums.filter((l) => razao(l, fundoLum) >= 2).length / lums.length;
+  const transparente = visivel(lumCapa);
+  if (transparente >= 0.9) return "transparent";
+  const branco = visivel(1);
+  const escuro = visivel(luminancia("#111827"));
+  const melhor = branco >= escuro ? ["#ffffff", branco] : ["#111827", escuro];
+  return transparente > (melhor[1] as number)
+    ? "transparent"
+    : (melhor[0] as string);
+}
