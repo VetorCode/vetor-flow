@@ -26,6 +26,7 @@ export function MenuTarefa({
   prazo,
   podePrazo,
   podeExcluir,
+  compacto = false,
   definirPrazo,
   excluir,
 }: {
@@ -36,6 +37,8 @@ export function MenuTarefa({
   prazo: string | null;
   podePrazo: boolean;
   podeExcluir: boolean;
+  /** Botão menor, para dentro de cartões. */
+  compacto?: boolean;
   definirPrazo: Acao;
   excluir: Acao;
 }) {
@@ -43,6 +46,7 @@ export function MenuTarefa({
   const [painel, setPainel] = useState<"prazo" | "excluir" | null>(null);
   const [copiado, setCopiado] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const caminho = pecaId
     ? `/pedidos/${pedidoId}?peca=${pecaId}&etapa=${tarefaId}`
     : `/pedidos/${pedidoId}`;
@@ -53,9 +57,14 @@ export function MenuTarefa({
       if (!raiz.current?.contains(e.target as Node)) setAberto(false);
     };
     const tecla = (e: KeyboardEvent) => e.key === "Escape" && setAberto(false);
+    const fechar = () => setAberto(false);
+    window.addEventListener("scroll", fechar, true);
+    window.addEventListener("resize", fechar);
     document.addEventListener("mousedown", fora);
     document.addEventListener("keydown", tecla);
     return () => {
+      window.removeEventListener("scroll", fechar, true);
+      window.removeEventListener("resize", fechar);
       document.removeEventListener("mousedown", fora);
       document.removeEventListener("keydown", tecla);
     };
@@ -83,18 +92,24 @@ export function MenuTarefa({
         aria-label={`Ações da tarefa ${titulo}`}
         aria-haspopup="menu"
         aria-expanded={aberto}
-        onClick={() => {
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setPos({
+            top: r.bottom + 4,
+            left: Math.max(8, Math.min(r.right - 256, window.innerWidth - 264)),
+          });
           setAberto((v) => !v);
           setPainel(null);
         }}
-        className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+        className={`flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground ${compacto ? "size-7" : "size-9"}`}
       >
         <MoreVertical className="size-4" aria-hidden="true" />
       </button>
-      {aberto && (
+      {aberto && pos && (
         <div
           role="menu"
-          className="absolute right-0 z-30 mt-1 w-64 rounded-lg border bg-card p-1 shadow-lg"
+          style={{ top: pos.top, left: pos.left }}
+          className="fixed z-50 w-64 rounded-lg border bg-card p-1 shadow-lg"
         >
           <Link
             href={caminho}

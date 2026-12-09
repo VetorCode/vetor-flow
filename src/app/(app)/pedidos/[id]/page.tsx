@@ -492,7 +492,18 @@ export default async function PedidoPage({
           x.status === "em_andamento" &&
           situacaoDoPrazo(x.prazo, hoje) === "atrasada",
         href: hrefEtapa(pecaId, x.id),
+        prazo: x.prazo,
       }));
+
+  const menuDasEtapas = (pecaId: string, pecaStatus: string) => ({
+    pedidoId: pedido.id,
+    pecaId,
+    podePrazo: gerencia || podeTriar,
+    podeExcluir:
+      gerencia && pecaStatus !== "cancelada" && pecaStatus !== "concluida",
+    definirPrazo: definirPrazoTarefa,
+    excluir: excluirTarefa,
+  });
 
   // O popup da tarefa (a peça): situação, linha de etapas, a etapa escolhida e os comentários.
   const popupDaTarefa = () => {
@@ -732,7 +743,11 @@ export default async function PedidoPage({
 
             {faixa}
 
-            <LinhaEtapas etapas={chipsDe(peca.id)} selecionada={t.id} />
+            <LinhaEtapas
+              etapas={chipsDe(peca.id)}
+              selecionada={t.id}
+              menu={menuDasEtapas(peca.id, peca.status)}
+            />
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-4">
               <h3 className="text-base font-semibold">
@@ -1426,7 +1441,10 @@ export default async function PedidoPage({
                     </Link>
                   )}
                 </div>
-                <LinhaEtapas etapas={chipsDe(peca.id)} />
+                <LinhaEtapas
+                  etapas={chipsDe(peca.id)}
+                  menu={menuDasEtapas(peca.id, peca.status)}
+                />
                 {recentes.length > 0 && (
                   <GradeMiniaturas
                     className="sm:grid-cols-4"

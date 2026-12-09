@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { MenuTarefa } from "@/components/menu-tarefa";
+import type { EstadoAcao } from "@/lib/erros-banco";
 import type { StatusTarefa } from "@/lib/pedidos";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +19,19 @@ export type EtapaChip = {
   devolvida: boolean;
   atrasada: boolean;
   href: string;
+  prazo: string | null;
+};
+
+type Acao = (estado: EstadoAcao, form: FormData) => Promise<EstadoAcao>;
+
+/** Dados para o menu de três pontos de cada etapa. */
+export type MenuDasEtapas = {
+  pedidoId: string;
+  pecaId: string;
+  podePrazo: boolean;
+  podeExcluir: boolean;
+  definirPrazo: Acao;
+  excluir: Acao;
 };
 
 const COR: Record<StatusTarefa, string> = {
@@ -31,10 +46,12 @@ export function LinhaEtapas({
   etapas,
   selecionada,
   compacta = false,
+  menu,
 }: {
   etapas: EtapaChip[];
   selecionada?: string;
   compacta?: boolean;
+  menu?: MenuDasEtapas;
 }) {
   return (
     <ol
@@ -45,7 +62,7 @@ export function LinhaEtapas({
         <li
           key={e.id}
           className={cn(
-            "flex-1",
+            "relative flex-1",
             compacta ? "min-w-[7.5rem]" : "min-w-[9.5rem]",
           )}
         >
@@ -102,6 +119,28 @@ export function LinhaEtapas({
               </span>
             )}
           </Link>
+          {menu && (
+            <div className="absolute top-1 right-1">
+              <MenuTarefa
+                compacto
+                pedidoId={menu.pedidoId}
+                pecaId={menu.pecaId}
+                tarefaId={e.id}
+                titulo={e.titulo}
+                prazo={e.prazo}
+                podePrazo={
+                  menu.podePrazo &&
+                  (e.status === "pendente" || e.status === "em_andamento")
+                }
+                podeExcluir={
+                  menu.podeExcluir &&
+                  (e.status === "pendente" || e.status === "em_andamento")
+                }
+                definirPrazo={menu.definirPrazo}
+                excluir={menu.excluir}
+              />
+            </div>
+          )}
         </li>
       ))}
     </ol>
