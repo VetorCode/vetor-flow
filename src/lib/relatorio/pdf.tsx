@@ -34,6 +34,9 @@ import { paletaDoCliente, type Paleta } from "./cores";
  * em pé (vertical) ou deitado (horizontal). Só roda no servidor.
  */
 
+type MarcaPdf = { paleta: Paleta; logo: string | null };
+export type IdentidadePdf = { cliente: MarcaPdf; agencia: MarcaPdf };
+
 export type FormatoPdf = "vertical" | "horizontal";
 
 const COR = {
@@ -72,6 +75,8 @@ function registrarFontes() {
   Font.registerHyphenationCallback((palavra) => [palavra]);
   fontesRegistradas = true;
 }
+
+const LOGO_VETOR_FLOW = path.join(process.cwd(), "public/marca/vetor-flow.png");
 
 const s = StyleSheet.create({
   pagina: {
@@ -467,10 +472,12 @@ export function RelatorioPdf({
 }: {
   r: Relatorio;
   formato: FormatoPdf;
-  identidade?: { paleta: Paleta; logo: string | null };
+  identidade?: IdentidadePdf;
 }) {
-  const P = identidade?.paleta ?? paletaDoCliente([]);
-  const logo = identidade?.logo ?? null;
+  const P = identidade?.cliente.paleta ?? paletaDoCliente([]);
+  const logo = identidade?.cliente.logo ?? null;
+  const A = identidade?.agencia.paleta ?? paletaDoCliente([]);
+  const logoAgencia = identidade?.agencia.logo ?? null;
   const horizontal = formato === "horizontal";
   const larguraPagina = horizontal ? 842 : 595;
   const util = larguraPagina - 72;
@@ -506,50 +513,83 @@ export function RelatorioPdf({
         <View
           style={[
             s.capa,
-            {
-              backgroundColor: P.capa,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 20,
-            },
+            { backgroundColor: A.capa, color: A.sobreCapa, gap: 18 },
           ]}
         >
-          <View style={{ flex: 1, color: P.sobreCapa }}>
-            <Text style={[s.sobretitulo, { color: P.sobreCapa }]}>
+          {logoAgencia || logo ? (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              {logoAgencia ? (
+                <View style={{ flex: 1 }}>
+                  <View
+                    style={{
+                      width: 130,
+                      height: 54,
+                      backgroundColor: "#ffffff",
+                      borderRadius: 8,
+                      padding: 7,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf, não é <img> */}
+                    <Image
+                      src={logoAgencia}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "contain",
+                      }}
+                    />
+                  </View>
+                </View>
+              ) : (
+                <View style={{ flex: 1 }} />
+              )}
+              {logo ? (
+                <View>
+                  <View
+                    style={{
+                      width: 130,
+                      height: 54,
+                      backgroundColor: "#ffffff",
+                      borderRadius: 8,
+                      padding: 7,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf, não é <img> */}
+                    <Image
+                      src={logo}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "contain",
+                      }}
+                    />
+                  </View>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          <View>
+            <Text style={[s.sobretitulo, { color: A.sobreCapa }]}>
               RELATÓRIO MENSAL
               {r.agencia ? `  ·  ${r.agencia.toUpperCase()}` : ""}
             </Text>
-            <Text style={[s.titulo, { color: P.sobreCapa }]}>
+            <Text style={[s.titulo, { color: A.sobreCapa }]}>
               {r.cliente.nome}
             </Text>
-            <Text style={[s.mes, { color: P.sobreCapa }]}>
+            <Text style={[s.mes, { color: A.sobreCapa }]}>
               {rotuloDoMes(r.competencia)}
             </Text>
           </View>
-          {logo ? (
-            <View
-              style={{
-                width: 130,
-                height: 64,
-                backgroundColor: "#ffffff",
-                borderRadius: 8,
-                padding: 8,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf, não é <img> */}
-              <Image
-                src={logo}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "contain",
-                }}
-              />
-            </View>
-          ) : null}
         </View>
         <View style={{ height: 4, backgroundColor: P.acento }} />
 
@@ -756,11 +796,14 @@ export function RelatorioPdf({
         </View>
 
         <View style={s.rodape} fixed>
-          <Text>
-            {r.agencia ?? "Vetor Flow"} · Relatório de{" "}
-            {rotuloDoMes(r.competencia)} · {r.cliente.nome} · gerado em{" "}
-            {geradoEm}
-          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf, não é <img> */}
+            <Image src={LOGO_VETOR_FLOW} style={{ height: 11, width: 48 }} />
+            <Text>
+              Relatório de {rotuloDoMes(r.competencia)} · {r.cliente.nome} ·
+              gerado em {geradoEm}
+            </Text>
+          </View>
           <Text
             render={({ pageNumber, totalPages }) =>
               `Página ${pageNumber} de ${totalPages}`
@@ -775,7 +818,7 @@ export function RelatorioPdf({
 export async function gerarPdf(
   r: Relatorio,
   formato: FormatoPdf,
-  identidade?: { paleta: Paleta; logo: string | null },
+  identidade?: IdentidadePdf,
 ): Promise<Buffer> {
   registrarFontes();
   return renderToBuffer(

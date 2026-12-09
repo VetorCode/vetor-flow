@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -586,4 +587,61 @@ export async function salvarPainel(
   if (error) return { erro: traduzirErroBanco(error) };
   revalidatePath("/painel");
   return pronto("Painel salvo.");
+}
+
+// ---------------------------------------------------------------------------
+// Identidade da agência (logo e cor), usada na capa dos relatórios
+// ---------------------------------------------------------------------------
+
+const LOGO_MAX = 1_500_000;
+
+export async function salvarIdentidadeAgencia(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cor = String(form.get("cor") ?? "").trim();
+  if (cor && !/^#[0-9a-fA-F]{6}$/.test(cor))
+    return { erro: "Cor inválida. Escolha uma cor no seletor." };
+  const arquivo = form.get("logo");
+  const remover = form.get("remover_logo") === "on";
+  const { supabase, agencia } = await contexto();
+
+  const { data: atual, error: eLer } = await supabase
+    .from("agencias")
+    .select("marca")
+    .eq("id", agencia)
+    .single();
+  if (eLer) return { erro: traduzirErroBanco(eLer) };
+  const marca = { ...((atual?.marca ?? {}) as Record<string, unknown>) };
+
+  if (cor) marca.cor_destaque = cor;
+  else delete marca.cor_destaque;
+
+  if (remover) delete marca.logo_caminho;
+  if (arquivo instanceof File && arquivo.size > 0) {
+    const ext =
+      arquivo.type === "image/png"
+        ? "png"
+        : arquivo.type === "image/jpeg"
+          ? "jpg"
+          : null;
+    if (!ext) return { erro: "O logo precisa ser PNG ou JPG." };
+    if (arquivo.size > LOGO_MAX)
+      return { erro: "O logo passou de 1,5 MB. Reduza a imagem." };
+    const caminho = `${agencia}/agencia/logo-${randomUUID()}.${ext}`;
+    const { error: eUp } = await supabase.storage
+      .from("arquivos")
+      .upload(caminho, arquivo, { contentType: arquivo.type });
+    if (eUp) return { erro: "Não consegui enviar o logo. Tente de novo." };
+    marca.logo_caminho = caminho;
+  }
+
+  const { data, error } = await supabase
+    .from("agencias")
+    .update({ marca })
+    .eq("id", agencia)
+    .select("id");
+  if (error) return { erro: traduzirErroBanco(error) };
+  if (!data?.length) return { erro: "Você não tem permissão para fazer isso." };
+  return pronto("Identidade salva. Ela já vale nos próximos relatórios.");
 }

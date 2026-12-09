@@ -10,7 +10,7 @@ import {
   variacaoDoMes,
   type Relatorio,
 } from "@/lib/relatorio";
-import type { Paleta } from "@/lib/relatorio/cores";
+import type { Identidade } from "@/lib/relatorio/identidade";
 import {
   BarraSegmentada,
   BarrasHorizontais,
@@ -64,9 +64,10 @@ export function PainelRelatorio({
   identidade,
 }: {
   r: Relatorio;
-  identidade?: { paleta: Paleta; logo: string | null } | null;
+  identidade?: Identidade | null;
 }) {
-  const P = identidade?.paleta;
+  const P = identidade?.cliente.paleta;
+  const A = identidade?.agencia.paleta;
   const t = r.totais;
   const v = variacaoDoMes(r);
   const pctAprov = porcento(t.aprovadas, t.total);
@@ -97,12 +98,34 @@ export function PainelRelatorio({
       }
     >
       <header
-        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl px-6 py-5"
+        className="flex flex-col gap-5 overflow-hidden rounded-2xl px-6 pt-5 pb-0"
         style={{
-          backgroundColor: P?.capa ?? "var(--rel-marca)",
-          color: P?.sobreCapa ?? "#ffffff",
+          backgroundColor: A?.capa ?? "var(--rel-marca)",
+          color: A?.sobreCapa ?? "#ffffff",
         }}
       >
+        {(identidade?.agencia.logo || identidade?.cliente.logo) && (
+          <div className="flex items-center justify-between gap-3">
+            {identidade?.agencia.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- logo da agência em data URL
+              <img
+                src={identidade.agencia.logo}
+                alt={`Logo de ${r.agencia ?? "a agência"}`}
+                className="h-12 max-w-40 rounded-lg bg-white object-contain p-1.5"
+              />
+            ) : (
+              <span />
+            )}
+            {identidade?.cliente.logo && (
+              // eslint-disable-next-line @next/next/no-img-element -- logo do cliente em data URL
+              <img
+                src={identidade.cliente.logo}
+                alt={`Logo de ${r.cliente.nome}`}
+                className="h-12 max-w-40 rounded-lg bg-white object-contain p-1.5"
+              />
+            )}
+          </div>
+        )}
         <div className="min-w-0">
           <p className="text-[12px] font-semibold tracking-widest uppercase opacity-85">
             Relatório mensal{r.agencia ? ` · ${r.agencia}` : ""}
@@ -125,14 +148,11 @@ export function PainelRelatorio({
             )}
           </span>
         </div>
-        {identidade?.logo && (
-          // eslint-disable-next-line @next/next/no-img-element -- logo do cliente em data URL
-          <img
-            src={identidade.logo}
-            alt={`Logo de ${r.cliente.nome}`}
-            className="h-16 max-w-44 rounded-lg bg-white object-contain p-2"
-          />
-        )}
+        <div
+          aria-hidden="true"
+          className="-mx-6 h-1"
+          style={{ backgroundColor: P?.acento ?? "var(--rel-marca)" }}
+        />
       </header>
 
       <section
@@ -375,6 +395,21 @@ export function PainelRelatorio({
           </table>
         </div>
       </details>
+      <footer className="flex items-center justify-center gap-2 pt-2 text-[12px] text-muted-foreground">
+        Gerado pelo
+        {/* eslint-disable-next-line @next/next/no-img-element -- marca do produto */}
+        <img
+          src="/marca/vetor-flow.png"
+          alt="Vetor Flow"
+          className="h-3.5 dark:hidden"
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element -- marca do produto */}
+        <img
+          src="/marca/vetor-flow-branco.png"
+          alt="Vetor Flow"
+          className="hidden h-3.5 dark:block"
+        />
+      </footer>
     </div>
   );
 }

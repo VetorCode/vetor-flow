@@ -1,13 +1,17 @@
 import type { NextConfig } from "next";
 
+const PDF_ARQUIVOS = [
+  "./public/marca/vetor-flow.png",
+  "./node_modules/@fontsource/inter/files/inter-latin-*-normal.woff",
+];
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   // as fontes do PDF são lidas do disco em tempo de execução
   outputFileTracingIncludes: {
-    "/api/relatorios/pdf": [
-      "./node_modules/@fontsource/inter/files/inter-latin-*-normal.woff",
-    ],
+    "/api/relatorios/pdf": PDF_ARQUIVOS,
+    "/api/cron/relatorios": PDF_ARQUIVOS,
   },
   partialPrefetching: true,
   turbopack: {
