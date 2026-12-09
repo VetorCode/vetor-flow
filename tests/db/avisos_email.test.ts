@@ -204,4 +204,20 @@ describe("aviso ao cliente e e-mail", () => {
       ).rejects.toThrow(/row-level security/);
     });
   });
+
+  it("a chave de serviço do envio lê os avisos e marca o envio, mas não enxerga CPF nem telefone", async () => {
+    await t.isolado(async () => {
+      await db.query("set local role service_role");
+      await db.query(
+        "select id, pessoa_id, tipo, titulo, texto, pedido_id, peca_id, tarefa_id from notificacoes where email_enviado_em is null and lida_em is null and excluido_em is null",
+      );
+      await db.query("update notificacoes set email_enviado_em = now() where false");
+      await db.query("select id, nome, email from pessoas");
+      await db.query("select pessoa_id, avisos_por_email from pessoas_dados");
+      await expect(t.isolado(() => db.query("select cpf from pessoas_dados"))).rejects.toThrow(/permission denied/);
+      await expect(t.isolado(() => db.query("select telefone from pessoas"))).rejects.toThrow(/permission denied/);
+      await expect(t.isolado(() => db.query("update notificacoes set titulo = 'x' where false"))).rejects.toThrow(/permission denied/);
+      await expect(t.isolado(() => db.query("delete from notificacoes where false"))).rejects.toThrow(/permission denied/);
+    });
+  });
 });
