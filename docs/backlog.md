@@ -21,6 +21,12 @@ Itens combinados com o dono para construir no futuro. Nada aqui foi iniciado.
       - Uso raro, só para casos extremos. Pensar em custo adicional (taxa de urgência) e em uma
         confirmação com aviso claro antes de enviar, para o cliente não usar no dia a dia.
       - Ainda a definir: canais de aviso (notificação, e-mail, WhatsApp) e o que muda na fila de produção.
+- [ ] Termo de aceite das diretrizes do sistema, exibido no primeiro acesso de cada usuário. Guardar
+      quem aceitou, qual versão do termo e quando, e pedir novo aceite quando o termo mudar.
+- [ ] Nossa LGPD, de acordo com as leis brasileiras: política de privacidade, termos de uso, base legal de
+      cada tratamento de dados, direitos do titular (acesso, correção, exclusão), contato do encarregado e
+      registro de consentimento. Revisar com advogado antes de publicar. Liga com a localização do
+      dispositivo e com a auditoria de acessos, que tratam dados pessoais.
 
 ## Pedidos do dono (09/12/2026)
 
