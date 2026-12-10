@@ -32,6 +32,15 @@ Itens combinados com o dono para construir no futuro. Nada aqui foi iniciado.
       registro de consentimento. Revisar com advogado antes de publicar. Liga com a localização do
       dispositivo e com a auditoria de acessos, que tratam dados pessoais.
 
+## Reuniões (pedido em 10/12/2026)
+
+- [ ] Agendamento de reunião: pontual e recorrente (semanal, mensal), com cliente, participantes, data,
+      hora e link da chamada. Avisos no Painel e na agenda de quem participa.
+- [ ] Pauta e transcrição da reunião, com sugestão de tarefas a partir do que foi dito (o responsável
+      aprova antes de virar pedido ou tarefa). Decidir antes: construir dentro do sistema ou usar parceiro
+      por API (ferramenta de transcrição que já grava reunião). Levantar custo, idioma (português) e LGPD:
+      gravar e transcrever exige aviso e consentimento dos participantes.
+
 ## Login social (pedido em 10/12/2026)
 
 - [ ] Entrar com Google nas telas de login e de cadastro, mantendo o link por e-mail. Gratuito. O dono cria a
