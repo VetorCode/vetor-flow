@@ -2,6 +2,22 @@
 
 Itens combinados com o dono para construir no futuro. Nada aqui foi iniciado.
 
+## Pedidos do dono (10/12/2026)
+
+- [ ] Auditoria por usuário: dono e gestor veem quando cada pessoa da equipe e cada cliente entrou no
+      sistema pela última vez.
+- [ ] Localização do dispositivo: tentar o GPS primeiro e, se não conseguir, usar o IP. Definir antes o
+      aviso e o consentimento do usuário (LGPD) e para que a localização será usada.
+- [ ] Cliente com duas empresas: um usuário cliente pode ter 2 empresas cadastradas e trocar entre elas.
+      A opção de troca aparece para o cliente abaixo da logo do Vetor Flow.
+- [ ] Novo tipo de pedido, Audiovisual: botão para cliente ou atendimento pedir agenda de diária da equipe
+      de filmagem. Usa diária já prevista no contrato; se não houver, permite contratar direto ou contratar
+      diária adicional.
+- [ ] Relatório de despesas das diárias (no modelo do Officina Schedules, que o dono usa hoje).
+      Só a ideia do relatório; o app antigo não deve ser lido.
+- [ ] Botão de Emergência para o cliente: solicitação de ultra urgência e importância, para gestão de
+      crise. Definir quem é avisado, por quais canais e o que muda na fila de produção.
+
 ## Pedidos do dono (09/12/2026)
 
 - [ ] Melhorar o layout dos relatórios em PDF, principalmente a capa.
