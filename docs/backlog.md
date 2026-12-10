@@ -32,6 +32,15 @@ Itens combinados com o dono para construir no futuro. Nada aqui foi iniciado.
       registro de consentimento. Revisar com advogado antes de publicar. Liga com a localização do
       dispositivo e com a auditoria de acessos, que tratam dados pessoais.
 
+## Login social (pedido em 10/12/2026)
+
+- [ ] Entrar com Google nas telas de login e de cadastro, mantendo o link por e-mail. Gratuito. O dono cria a
+      credencial no Google Cloud e cola as duas informações no Supabase (Authentication > Sign In / Providers),
+      nunca no código nem no chat. Testar antes: convite com o mesmo e-mail do Google cai na agência certa,
+      sem conta duplicada.
+- [ ] Entrar com Apple (iCloud): só se algum cliente pedir ou se houver app na App Store. Exige conta Apple
+      Developer (cerca de US$ 99 por ano) e configuração mais longa.
+
 ## Pedidos do dono (09/12/2026)
 
 - [ ] Melhorar o layout dos relatórios em PDF, principalmente a capa.
