@@ -32,6 +32,28 @@ Itens combinados com o dono para construir no futuro. Nada aqui foi iniciado.
       registro de consentimento. Revisar com advogado antes de publicar. Liga com a localização do
       dispositivo e com a auditoria de acessos, que tratam dados pessoais.
 
+## Ideias do Flow Tasks (flowtasks.com.br), avaliadas em 10/12/2026
+
+Concorrente direto, voltado para social media. Ordem sugerida:
+
+1. [ ] Aprovação por link, sem login: o cliente aprova pelo celular, vendo o post como ficará no feed, e
+       pede alteração por card.
+2. [ ] Marca branca no portal e no app de aprovação do cliente: logo e cores da agência, "Vetor Flow" só
+       nos bastidores.
+3. [ ] "Magic Number": quantidade de posts aprovados pelo cliente no mês, em destaque no Painel e no relatório.
+4. [ ] Minha semana (Meu Dia) em quatro grupos: alterações pedidas pelo cliente (no topo), atrasadas, de
+       hoje e no prazo.
+5. [ ] Gargalo da produção no Painel: onde as demandas estão paradas e a carga de cada pessoa (junto com
+       "tarefas em andamento e onde estão").
+6. [ ] Sessão própria de Planejamento mensal, dentro do cliente: já existe algo no cliente, a ideia é
+       otimizar e criar uma sessão específica. Lista de clientes do mês com o que falta planejar, o que
+       está em rascunho e o que já foi publicado. Versão com IA (ler reuniões, documentos e histórico do
+       cliente) fica para depois.
+
+Fora por enquanto: publicação automática em Instagram, Facebook e LinkedIn (exige aprovação de app nas
+plataformas e manutenção cara; só se os clientes pedirem), métricas e tráfego pago próprios (o mLabs cobre)
+e revisor de arte por IA. Ata de reunião por IA já está na seção Reuniões.
+
 ## Reuniões (pedido em 10/12/2026)
 
 - [ ] Agendamento de reunião: pontual e recorrente (semanal, mensal), com cliente, participantes, data,
