@@ -16,7 +16,11 @@ Itens combinados com o dono para construir no futuro. Nada aqui foi iniciado.
 - [ ] Relatório de despesas das diárias (no modelo do Officina Schedules, que o dono usa hoje).
       Só a ideia do relatório; o app antigo não deve ser lido.
 - [ ] Botão de Emergência para o cliente: solicitação de ultra urgência e importância, para gestão de
-      crise. Definir quem é avisado, por quais canais e o que muda na fila de produção.
+      crise.
+      - Quem é avisado: Atendimento, dono da agência e gestores.
+      - Uso raro, só para casos extremos. Pensar em custo adicional (taxa de urgência) e em uma
+        confirmação com aviso claro antes de enviar, para o cliente não usar no dia a dia.
+      - Ainda a definir: canais de aviso (notificação, e-mail, WhatsApp) e o que muda na fila de produção.
 
 ## Pedidos do dono (09/12/2026)
 
