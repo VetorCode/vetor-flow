@@ -36,6 +36,32 @@ Itens combinados com o dono para construir no futuro. Nada aqui foi iniciado.
       acesso restrito a administradores da plataforma, com testes de acesso em `tests/db/`.
 - [ ] Testar se a plataforma serve para produtoras.
 
+## Criação de imagens e relatórios com dados externos
+
+- [ ] Nano Banana (modelos de imagem do Google) dentro do Vetor Flow, com modelos de peça de campos fixos.
+      Ordem sugerida:
+      1. Botão "Gerar imagem" na peça ou no pedido, montando o contexto sozinho: briefing, formato,
+         cores e logos do Kit de Marca, tom de voz. Registrar prompt, modelo, quem gerou e custo.
+      2. Limite mensal por agência e decisão de quem paga (chave da própria agência ou repasse).
+      3. Modelos de peça com campos fixos (feed, story, capa): posição de logo, título, texto e formas
+         definida; quem usa preenche os campos, a marca entra pelo Kit de Marca, sai em PNG ou JPG como
+         versão da peça.
+      4. Só depois avaliar editor livre estilo Canva e importação de PSD simples (AI é pouco confiável;
+         preferir SVG ou PNG por camadas).
+      Cuidados: chave só em variável de ambiente e chamada no servidor; marcar imagem como gerada por IA;
+      avisar no termo de aceite e na LGPD que o briefing vai para o Google; conferir versão e preço atuais
+      do modelo antes de contratar. Antes de construir, perguntar ao time de design quais peças refazem toda semana.
+- [ ] Relatórios com dados do mLabs (redes sociais). O mLabs informou que existe API e servidor MCP, com
+      leitura por cliente e por marca (listagem de clientes e perfis, relatórios e métricas, consolidado
+      de grupos e franquias). Ordem sugerida:
+      1. Validar: criar token só de leitura em Conta > API / MCP Server e testar com um cliente real.
+         O token nunca vai para o chat nem para o código; fica como variável de ambiente e, depois,
+         guardado com segurança por agência.
+      2. Ligar cada cliente do Vetor Flow a um cliente do mLabs.
+      3. Seção de redes sociais no relatório mensal: engajamento, alcance e melhores posts.
+      4. Perguntar ao mLabs se a API traz dados de concorrentes e de tráfego pago (Meta Ads e Google Ads).
+      Alternativa a comparar: Reportei Connect (API de relatórios), caso o mLabs não entregue o necessário.
+
 ## Módulo financeiro enxuto (ligado à produção)
 
 Decisão: não fazer um financeiro completo (nota fiscal, conciliação, caixa, impostos). O valor está em
