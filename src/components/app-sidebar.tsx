@@ -97,7 +97,7 @@ export function AppSidebar({
     },
     {
       rotulo: "Minha semana",
-      href: "/",
+      href: "/minha-semana",
       icone: <CheckSquare className="size-4" />,
     },
     {

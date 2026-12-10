@@ -41,7 +41,7 @@ export function BarraInferior({
           icone: <LayoutGrid className={icone} />,
         },
         {
-          href: "/",
+          href: "/minha-semana",
           rotulo: "Semana",
           icone: <CheckSquare className={icone} />,
         },

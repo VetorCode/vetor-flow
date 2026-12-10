@@ -35,6 +35,7 @@ function pronto(pedido: string, ok: string): EstadoAcao {
   revalidatePath(`/pedidos/${pedido}`);
   revalidatePath("/pedidos");
   revalidatePath("/");
+  revalidatePath("/minha-semana");
   revalidatePath("/clientes", "layout");
   revalidatePath("/contratos");
   revalidatePath("/portal", "layout");
@@ -120,6 +121,7 @@ export async function criarPedido(
   }
   revalidatePath("/pedidos");
   revalidatePath("/");
+  revalidatePath("/minha-semana");
   dispararAvisos();
   return { ok: "Pedido criado.", link: `/pedidos/${data.id}`, id: data.id };
 }
