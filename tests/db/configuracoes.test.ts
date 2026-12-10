@@ -38,8 +38,8 @@ describe("padrões de uma agência nova", () => {
               (select count(*) from unidades where agencia_id = $1) unidades`,
       [c.agA],
     );
-    expect(Number(rows[0].servicos)).toBe(7);
-    expect(Number(rows[0].formatos)).toBe(14);
+    expect(Number(rows[0].servicos)).toBe(3);
+    expect(Number(rows[0].formatos)).toBe(7);
     expect(Number(rows[0].tarefas)).toBeGreaterThan(30);
     expect(Number(rows[0].unidades)).toBe(1);
   });
@@ -85,7 +85,7 @@ describe("padrões de uma agência nova", () => {
     expect(rows).toHaveLength(0);
   });
 
-  it("os 7 serviços já nascem com medida, ícone e cor, na ordem da agência", async () => {
+  it("os 3 serviços já nascem com medida, ícone e cor, na ordem da agência", async () => {
     const { rows } = await db.query<{
       nome: string;
       medida: string;
@@ -97,19 +97,14 @@ describe("padrões de uma agência nova", () => {
       [c.agA],
     );
     expect(rows.map((r) => r.nome)).toEqual([
-      "Marketing estratégico",
-      "Branding",
       "Design",
       "Marketing digital",
-      "Inbound marketing",
       "Audiovisual",
-      "Site",
     ]);
     expect(rows.every((r) => /^#[0-9a-f]{6}$/.test(r.cor) && r.icone)).toBe(
       true,
     );
-    expect(rows[0].medida).toBe("hora");
-    expect(rows[5].medida).toBe("diaria");
+    expect(rows.map((r) => r.medida)).toEqual(["peca", "peca", "diaria"]);
   });
 
   it("os formatos usados nos pedidos existem em cada serviço", async () => {
@@ -122,9 +117,12 @@ describe("padrões de uma agência nova", () => {
     expect(rows.find((r) => r.servico === "Marketing digital")?.formatos).toBe(
       "Post de feed, Carrossel, Stories, Reels",
     );
-    expect(
-      rows.find((r) => r.servico === "Marketing estratégico")?.formatos,
-    ).toBe("Pesquisa, Estratégia, Campanha");
+    expect(rows.find((r) => r.servico === "Design")?.formatos).toBe(
+      "Peça de design",
+    );
+    expect(rows.find((r) => r.servico === "Audiovisual")?.formatos).toBe(
+      "Motion, Produção audiovisual",
+    );
   });
 });
 
@@ -132,7 +130,7 @@ describe("ícone e cor do serviço", () => {
   const mudar = (p: typeof c.pessoas.gestorA) =>
     como(p, c.agA, (q) =>
       q(
-        "update servicos set icone = 'globe', cor = '#112233' where nome = 'Site' returning id",
+        "update servicos set icone = 'globe', cor = '#112233' where nome = 'Audiovisual' returning id",
       ),
     );
 
@@ -144,12 +142,14 @@ describe("ícone e cor do serviço", () => {
   it("recusa ícone com formato inválido e cor que não é hexadecimal", async () => {
     await expect(
       como(c.pessoas.gestorA, c.agA, (q) =>
-        q("update servicos set icone = 'Ícone Ruim!' where nome = 'Site'"),
+        q(
+          "update servicos set icone = 'Ícone Ruim!' where nome = 'Audiovisual'",
+        ),
       ),
     ).rejects.toThrow(/check/);
     await expect(
       como(c.pessoas.gestorA, c.agA, (q) =>
-        q("update servicos set cor = 'vermelho' where nome = 'Site'"),
+        q("update servicos set cor = 'vermelho' where nome = 'Audiovisual'"),
       ),
     ).rejects.toThrow(/check/);
   });
@@ -170,7 +170,7 @@ describe("quem vê e quem muda a configuração", () => {
   it("equipe vê os formatos da própria agência e nada da outra", async () => {
     expect(
       await contar(c.pessoas.designerA, c.agA, "select 1 from formatos"),
-    ).toBe(14);
+    ).toBe(7);
     expect(
       await contar(
         c.pessoas.designerA,

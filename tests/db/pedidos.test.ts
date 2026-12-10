@@ -43,7 +43,7 @@ beforeAll(async () => {
     ).id;
   fPost = await formato("Post de feed");
   fCarrossel = await formato("Carrossel");
-  fCriativo = await formato("Criativo de anúncio");
+  fCriativo = await formato("Peça de design");
   const social = (
     await um<{ id: string }>(
       "select id from servicos where agencia_id = $1 and nome = 'Marketing digital'",
@@ -379,7 +379,7 @@ describe("triagem: peças, reserva e tarefas", () => {
       ).rejects.toThrow(/Contrato inválido/);
       await expect(
         t.isolado(() => triar(q, pedido, contratoAgro, linhas(fCriativo))),
-      ).rejects.toThrow(/não tem franquia para "Criativo de anúncio"/);
+      ).rejects.toThrow(/não tem franquia para "Peça de design"/);
       await expect(
         t.isolado(() => triar(q, pedido, contratoAgro, "[]")),
       ).rejects.toThrow(/de 1 a 100 linhas/);
