@@ -8,6 +8,7 @@ import { origemDoSite } from "@/lib/site";
 import { enviarLinkDeAcesso } from "@/lib/supabase/envio-link";
 import { ehPermissao } from "@/lib/permissoes";
 import { BLOCOS, PERFIS } from "@/lib/painel";
+import { ICONES_SERVICO } from "@/lib/servicos";
 import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
 
 // Todas as ações gravam na agência ativa. Quem pode o quê é decidido pelo RLS do banco;
@@ -336,11 +337,18 @@ export async function salvarServico(
   if (!nome.success) return { erro: primeiroErro(nome) };
   if (!m.success || (id && !id.success) || (unidade && !unidade.success))
     return { erro: "Dados inválidos." };
+  // ícone e cor são opcionais: quem não manda, não muda
+  const icone = String(form.get("icone") ?? "");
+  const cor = String(form.get("cor") ?? "");
+  if (icone && !(icone in ICONES_SERVICO)) return { erro: "Ícone inválido." };
+  if (cor && !/^#[0-9a-fA-F]{6}$/.test(cor)) return { erro: "Cor inválida." };
   const { supabase, agencia } = await contexto();
   const valores = {
     nome: nome.data,
     medida: m.data,
     unidade_id: unidade?.data ?? null,
+    ...(icone ? { icone } : {}),
+    ...(cor ? { cor: cor.toLowerCase() } : {}),
   };
   const { data, error } = id
     ? await supabase

@@ -46,7 +46,7 @@ beforeAll(async () => {
   fCriativo = await formato("Criativo de anúncio");
   const social = (
     await um<{ id: string }>(
-      "select id from servicos where agencia_id = $1 and nome = 'Social media'",
+      "select id from servicos where agencia_id = $1 and nome = 'Marketing digital'",
       [c.agA],
     )
   ).id;

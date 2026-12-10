@@ -25,7 +25,7 @@ beforeAll(async () => {
 
   const um = async <T>(sql: string, p: unknown[]) => (await db.query(sql, p)).rows[0] as T;
   formatoPost = (await um<{ id: string }>("select id from formatos where agencia_id = $1 and nome = 'Post de feed'", [c.agA])).id;
-  servicoSocial = (await um<{ id: string }>("select id from servicos where agencia_id = $1 and nome = 'Social media'", [c.agA])).id;
+  servicoSocial = (await um<{ id: string }>("select id from servicos where agencia_id = $1 and nome = 'Marketing digital'", [c.agA])).id;
   const formatoB = (await um<{ id: string }>("select id from formatos where agencia_id = $1 limit 1", [c.agB])).id;
 
   const contrato = async (ag: string, cliente: string, titulo: string, extra = "") =>

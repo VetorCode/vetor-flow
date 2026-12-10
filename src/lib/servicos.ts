@@ -26,7 +26,21 @@ export const ICONES_SERVICO: Record<string, LucideIcon> = {
   layers: Layers,
 };
 
-const COR_PADRAO = "#0e7c74";
+/** Nome de cada ícone na lista de escolha, em português. */
+export const ROTULOS_ICONE: Record<string, string> = {
+  palette: "Paleta (design)",
+  clapperboard: "Claquete (motion)",
+  smartphone: "Celular (redes sociais)",
+  megaphone: "Megafone (anúncios)",
+  compass: "Bússola (estratégia)",
+  magnet: "Ímã (inbound)",
+  video: "Câmera (audiovisual)",
+  globe: "Globo (site)",
+  "badge-check": "Selo (branding)",
+  layers: "Camadas (outros)",
+};
+
+export const COR_PADRAO = "#0e7c74";
 
 const semAcento = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -126,7 +140,11 @@ export function perfilDeFiltros(nomeDoServico: string | null): PerfilDeFiltros {
       dica: "Roteiro, captação e edição, com as entregas do mês.",
     };
   if (/branding|marca|design/.test(n))
-    return { ...GERAL, mesesRapidos: true, dica: "Peças e entregas de marca por mês." };
+    return {
+      ...GERAL,
+      mesesRapidos: true,
+      dica: "Peças e entregas de marca por mês.",
+    };
   return { ...GERAL, mesesRapidos: true };
 }
 

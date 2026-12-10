@@ -38,8 +38,8 @@ describe("padrões de uma agência nova", () => {
               (select count(*) from unidades where agencia_id = $1) unidades`,
       [c.agA],
     );
-    expect(Number(rows[0].servicos)).toBe(4);
-    expect(Number(rows[0].formatos)).toBe(7);
+    expect(Number(rows[0].servicos)).toBe(7);
+    expect(Number(rows[0].formatos)).toBe(14);
     expect(Number(rows[0].tarefas)).toBeGreaterThan(30);
     expect(Number(rows[0].unidades)).toBe(1);
   });
@@ -84,13 +84,93 @@ describe("padrões de uma agência nova", () => {
     );
     expect(rows).toHaveLength(0);
   });
+
+  it("os 7 serviços já nascem com medida, ícone e cor, na ordem da agência", async () => {
+    const { rows } = await db.query<{
+      nome: string;
+      medida: string;
+      icone: string;
+      cor: string;
+    }>(
+      `select nome, medida, icone, cor from servicos
+       where agencia_id = $1 order by ordem`,
+      [c.agA],
+    );
+    expect(rows.map((r) => r.nome)).toEqual([
+      "Marketing estratégico",
+      "Branding",
+      "Design",
+      "Marketing digital",
+      "Inbound marketing",
+      "Audiovisual",
+      "Site",
+    ]);
+    expect(rows.every((r) => /^#[0-9a-f]{6}$/.test(r.cor) && r.icone)).toBe(
+      true,
+    );
+    expect(rows[0].medida).toBe("hora");
+    expect(rows[5].medida).toBe("diaria");
+  });
+
+  it("os formatos usados nos pedidos existem em cada serviço", async () => {
+    const { rows } = await db.query<{ servico: string; formatos: string }>(
+      `select s.nome servico, string_agg(f.nome, ', ' order by f.ordem) formatos
+       from servicos s join formatos f on f.servico_id = s.id
+       where s.agencia_id = $1 group by s.nome, s.ordem order by s.ordem`,
+      [c.agA],
+    );
+    expect(rows.find((r) => r.servico === "Marketing digital")?.formatos).toBe(
+      "Post de feed, Carrossel, Stories, Reels",
+    );
+    expect(
+      rows.find((r) => r.servico === "Marketing estratégico")?.formatos,
+    ).toBe("Pesquisa, Estratégia, Campanha");
+  });
+});
+
+describe("ícone e cor do serviço", () => {
+  const mudar = (p: typeof c.pessoas.gestorA) =>
+    como(p, c.agA, (q) =>
+      q(
+        "update servicos set icone = 'globe', cor = '#112233' where nome = 'Site' returning id",
+      ),
+    );
+
+  it("gestor (configuracoes.editar) muda; designer não", async () => {
+    await expect(mudar(c.pessoas.gestorA)).resolves.toHaveLength(1);
+    await expect(mudar(c.pessoas.designerA)).resolves.toHaveLength(0);
+  });
+
+  it("recusa ícone com formato inválido e cor que não é hexadecimal", async () => {
+    await expect(
+      como(c.pessoas.gestorA, c.agA, (q) =>
+        q("update servicos set icone = 'Ícone Ruim!' where nome = 'Site'"),
+      ),
+    ).rejects.toThrow(/check/);
+    await expect(
+      como(c.pessoas.gestorA, c.agA, (q) =>
+        q("update servicos set cor = 'vermelho' where nome = 'Site'"),
+      ),
+    ).rejects.toThrow(/check/);
+  });
+
+  it("gestor de uma agência não muda o serviço da outra", async () => {
+    await expect(
+      como(c.pessoas.gestorA, c.agA, (q) =>
+        q(
+          "update servicos set cor = '#000000' where agencia_id = $1 returning id",
+          [c.agB],
+        ),
+      ),
+    ).resolves.toHaveLength(0);
+  });
 });
 
 describe("quem vê e quem muda a configuração", () => {
   it("equipe vê os formatos da própria agência e nada da outra", async () => {
     expect(
       await contar(c.pessoas.designerA, c.agA, "select 1 from formatos"),
-    ).toBe(7);
+    ).toBe(14);
     expect(
       await contar(
         c.pessoas.designerA,
@@ -327,7 +407,7 @@ describe("o que as telas gravam (com retorno, como o app pede)", () => {
         [c.agA],
       );
       const [s] = await q<{ id: string }>(
-        "insert into servicos (agencia_id, nome, medida, unidade_id) values ($1, 'Audiovisual', 'diaria', $2) returning id",
+        "insert into servicos (agencia_id, nome, medida, unidade_id) values ($1, 'Produtora audiovisual', 'diaria', $2) returning id",
         [c.agA, u.id],
       );
       expect(

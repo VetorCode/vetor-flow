@@ -9,6 +9,12 @@ import { temPermissao } from "@/lib/permissoes";
 import { seletor } from "@/lib/estilos";
 import { cn } from "@/lib/utils";
 import { ROTULOS_MEDIDA, diasUteis, resumoPrazo } from "@/lib/formatos";
+import {
+  COR_PADRAO,
+  ICONES_SERVICO,
+  ROTULOS_ICONE,
+  aparenciaDoServico,
+} from "@/lib/servicos";
 import { salvarFormato, salvarServico } from "../actions";
 
 export const metadata: Metadata = { title: "Serviços e formatos" };
@@ -19,6 +25,8 @@ type Servico = {
   medida: keyof typeof ROTULOS_MEDIDA;
   unidade_id: string | null;
   ordem: number;
+  icone: string | null;
+  cor: string | null;
 };
 type Formato = {
   id: string;
@@ -27,6 +35,55 @@ type Formato = {
   ativo: boolean;
   ordem: number;
 };
+
+/** A chave do ícone que aparece selecionada: a cadastrada, ou a que o nome sugere. */
+function chaveIcone(s: Servico) {
+  if (s.icone && s.icone in ICONES_SERVICO) return s.icone;
+  const { Icone } = aparenciaDoServico(s.nome);
+  return (
+    Object.entries(ICONES_SERVICO).find(([, c]) => c === Icone)?.[0] ?? "layers"
+  );
+}
+
+function CamposAparencia({
+  idBase,
+  icone,
+  cor,
+}: {
+  idBase: string;
+  icone: string;
+  cor: string;
+}) {
+  return (
+    <>
+      <label className="sr-only" htmlFor={`${idBase}-icone`}>
+        Ícone
+      </label>
+      <select
+        id={`${idBase}-icone`}
+        name="icone"
+        defaultValue={icone}
+        className={cn(seletor, "h-9 w-48")}
+      >
+        {Object.entries(ROTULOS_ICONE).map(([v, r]) => (
+          <option key={v} value={v}>
+            {r}
+          </option>
+        ))}
+      </select>
+      <label className="sr-only" htmlFor={`${idBase}-cor`}>
+        Cor
+      </label>
+      <input
+        id={`${idBase}-cor`}
+        name="cor"
+        type="color"
+        defaultValue={cor}
+        className="h-9 w-12 cursor-pointer rounded-md border bg-transparent p-1"
+      />
+    </>
+  );
+}
 
 export default async function ServicosPage() {
   const { ativo } = await obterSessao();
@@ -46,7 +103,7 @@ export default async function ServicosPage() {
   ] = await Promise.all([
     supabase
       .from("servicos")
-      .select("id, nome, medida, unidade_id, ordem")
+      .select("id, nome, medida, unidade_id, ordem, icone, cor")
       .eq("agencia_id", agencia)
       .is("excluido_em", null)
       .order("ordem")
@@ -140,6 +197,11 @@ export default async function ServicosPage() {
                       </option>
                     ))}
                   </select>
+                  <CamposAparencia
+                    idBase={`servico-${s.id}`}
+                    icone={chaveIcone(s)}
+                    cor={aparenciaDoServico(s.nome, s.icone, s.cor).cor}
+                  />
                   <BotaoEnviar variante="outline">Salvar</BotaoEnviar>
                 </FormAcao>
               ) : (
@@ -265,6 +327,11 @@ export default async function ServicosPage() {
                 </option>
               ))}
             </select>
+            <CamposAparencia
+              idBase="novo-servico"
+              icone="layers"
+              cor={COR_PADRAO}
+            />
             <BotaoEnviar>Criar serviço</BotaoEnviar>
           </FormAcao>
         </section>
