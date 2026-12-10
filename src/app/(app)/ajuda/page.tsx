@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, HelpCircle } from "lucide-react";
+import { ArrowRight, BookOpen, Compass, HelpCircle } from "lucide-react";
 import { BuscaAjuda } from "@/components/ajuda/busca-ajuda";
 import {
   artigosDo,
@@ -10,6 +10,7 @@ import {
   publicoDoCargo,
 } from "@/lib/ajuda";
 import { obterSessao } from "@/lib/sessao";
+import { reabrirTour } from "@/app/(app)/primeiros-passos/actions";
 
 export const metadata: Metadata = { title: "Central de ajuda" };
 
@@ -40,6 +41,37 @@ export default async function AjudaPage() {
       </header>
 
       <BuscaAjuda indice={indiceDeBusca(publico)} />
+
+      {publico === "equipe" && (
+        <section
+          aria-labelledby="tour"
+          className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4"
+        >
+          <Compass className="size-6 text-primary" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <h2 id="tour" className="text-sm font-semibold">
+              Tour de primeiros passos
+            </h2>
+            <p className="text-[13px] text-muted-foreground">
+              Onde fica cada função e por onde começar.
+            </p>
+          </div>
+          <Link
+            href="/primeiros-passos"
+            className="inline-flex h-9 items-center rounded-lg bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+          >
+            Abrir o tour
+          </Link>
+          <form action={reabrirTour}>
+            <button
+              type="submit"
+              className="h-9 rounded-lg border px-3.5 text-sm font-medium hover:bg-muted"
+            >
+              Mostrar o pop-up de novo
+            </button>
+          </form>
+        </section>
+      )}
 
       <section aria-labelledby="comece" className="flex flex-col gap-3">
         <h2 id="comece" className="text-base font-semibold">

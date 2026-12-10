@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { BarraInferior } from "@/components/barra-inferior";
 import { TopoMobile } from "@/components/topo-mobile";
+import { TourPopup } from "@/components/tour-popup";
 import { temPermissao } from "@/lib/permissoes";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -27,6 +28,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
   // avisos não lidos (só a equipe recebe); o RLS já limita aos da própria pessoa
   let naoLidas = 0;
+  let mostrarTour = false;
   let servicos: ServicoMenu[] = [];
   if (sessao.ativo?.cargo.tipo === "equipe") {
     const supabase = await criarClienteServidor();
@@ -49,6 +51,14 @@ async function Shell({ children }: { children: React.ReactNode }) {
       .is("lida_em", null)
       .is("excluido_em", null);
     naoLidas = count ?? 0;
+    // pop-up do tour: só quem ainda está com ele pendente (o dono de agência nova)
+    const { data: tour } = await supabase
+      .from("tours_guiados")
+      .select("estado")
+      .eq("pessoa_id", sessao.pessoa.id)
+      .eq("agencia_id", sessao.ativo.agencia.id)
+      .maybeSingle();
+    mostrarTour = tour?.estado === "pendente";
   }
 
   return (
@@ -58,6 +68,12 @@ async function Shell({ children }: { children: React.ReactNode }) {
         naoLidas={naoLidas}
       />
       <AppSidebar sessao={sessao} naoLidas={naoLidas} servicos={servicos} />
+      {mostrarTour && sessao.ativo && (
+        <TourPopup
+          nome={sessao.pessoa.nome.split(" ")[0]}
+          agencia={sessao.ativo.agencia.nome}
+        />
+      )}
       <main className="min-w-0 flex-1 px-4 pt-5 pb-28 md:px-9 md:py-7">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-6">
           {children}

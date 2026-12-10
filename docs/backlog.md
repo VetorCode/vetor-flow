@@ -21,6 +21,10 @@ Itens combinados com o dono para construir no futuro. Nada aqui foi iniciado.
       - Uso raro, só para casos extremos. Pensar em custo adicional (taxa de urgência) e em uma
         confirmação com aviso claro antes de enviar, para o cliente não usar no dia a dia.
       - Ainda a definir: canais de aviso (notificação, e-mail, WhatsApp) e o que muda na fila de produção.
+- [ ] Excluir dados, conta e usuários da agência. Se houver mais de um dono, todos precisam confirmar,
+      no sistema e por e-mail. Definir antes: o que é apagado de fato e o que só é desativado, prazo para
+      desistir (por exemplo, alguns dias antes da exclusão definitiva), exportação dos dados antes de
+      apagar e como isso se liga à LGPD (direito de exclusão do titular).
 - [ ] Termo de aceite das diretrizes do sistema, exibido no primeiro acesso de cada usuário. Guardar
       quem aceitou, qual versão do termo e quando, e pedir novo aceite quando o termo mudar.
 - [ ] Nossa LGPD, de acordo com as leis brasileiras: política de privacidade, termos de uso, base legal de
