@@ -51,6 +51,22 @@ Itens combinados com o dono para construir no futuro. Nada aqui foi iniciado.
       Cuidados: chave só em variável de ambiente e chamada no servidor; marcar imagem como gerada por IA;
       avisar no termo de aceite e na LGPD que o briefing vai para o Google; conferir versão e preço atuais
       do modelo antes de contratar. Antes de construir, perguntar ao time de design quais peças refazem toda semana.
+- [ ] Teste do Nano Banana 3 (lançado em 08/12/2026), antes dos modelos de peça. Ele devolve SVG em camadas
+      com texto editável, camadas nomeadas e imagens embutidas, mais uma prévia em PNG; também separa uma
+      imagem em camadas, gera PNG com transparência, trava cores por código HEX e amplia até 8K. Preço de
+      1K igual ao do Nano Banana 2.1 (cerca de US$ 0,0336), a conferir na página do Google.
+      Limite conhecido: as camadas de imagem do SVG são imagens embutidas, não vetores; só o texto e os
+      grupos são editáveis. Logo e ícone em vetor de verdade pedem um passo à parte (converter em vetor ou
+      redesenhar).
+      Teste barato com um cliente real: um post, um cartaz de impressão e um ícone. Conferir:
+      1. A fonte do texto se mantém, ou só vai o nome dela?
+      2. O SVG abre bem no Illustrator, Figma e Canva?
+      3. A qualidade serve para a gráfica? (SVG é RGB; CMYK, sangria e marcas de corte precisam de
+         conversão e devem ser confirmados com a gráfica.)
+      4. O ícone sai vetorial de verdade?
+      Se passar, usar o SVG em camadas como base dos modelos de campos fixos: gerar fundo e texto com o
+      contexto do briefing e do Kit de Marca, trocar texto e logo pelos campos, exportar em PNG, PDF ou SVG
+      como versão da peça.
 - [ ] Relatórios com dados do mLabs (redes sociais). O mLabs informou que existe API e servidor MCP, com
       leitura por cliente e por marca (listagem de clientes e perfis, relatórios e métricas, consolidado
       de grupos e franquias). Ordem sugerida:
