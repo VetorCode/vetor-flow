@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { empresaAtiva } from "@/lib/empresa-ativa";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { FormularioPedidoCliente } from "./formulario";
@@ -29,6 +30,11 @@ export default async function NovoPedidoDoClientePage() {
         .order("nome")
     : { data: [] as { id: string; nome: string }[] };
   if (!clientes?.length) notFound();
+  // a empresa aberta no portal vem escolhida
+  const { ativa } = await empresaAtiva();
+  const ordenados = [...clientes].sort(
+    (a, b) => Number(b.id === ativa?.id) - Number(a.id === ativa?.id),
+  );
 
   return (
     <>
@@ -48,7 +54,7 @@ export default async function NovoPedidoDoClientePage() {
         </p>
       </header>
       <FormularioPedidoCliente
-        clientes={clientes as { id: string; nome: string }[]}
+        clientes={ordenados as { id: string; nome: string }[]}
       />
     </>
   );

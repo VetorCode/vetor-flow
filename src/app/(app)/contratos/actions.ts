@@ -55,6 +55,8 @@ const dadosContrato = z
     modelo_cobranca: z.enum(["mensal", "por_entrega", "avulso"]),
     valor_mensal: dinheiro("Valor mensal"),
     valor_por_km: dinheiro("Valor por km"),
+    emergencia_cobrada: z.boolean(),
+    valor_emergencia: dinheiro("Valor da emergência"),
     sla: z.string().trim().max(500).nullable(),
     reajuste: z.string().trim().max(500).nullable(),
     franquia_acumulativa: z.boolean(),
@@ -67,6 +69,18 @@ const dadosContrato = z
 function lerContrato(form: FormData) {
   const mensal = lerDinheiro(form.get("valor_mensal"));
   const km = lerDinheiro(form.get("valor_por_km"));
+  const emergencia = lerDinheiro(form.get("valor_emergencia"));
+  const emergenciaCobrada = form.getAll("emergencia_cobrada").includes("on");
+  if (Number.isNaN(emergencia))
+    return {
+      success: false as const,
+      erro: "Valor da emergência: use só números (ex.: 500,00).",
+    };
+  if (emergenciaCobrada && emergencia === null)
+    return {
+      success: false as const,
+      erro: "Informe o valor da emergência ou desmarque “Emergência cobrada”.",
+    };
   if (Number.isNaN(mensal))
     return {
       success: false as const,
@@ -86,6 +100,8 @@ function lerContrato(form: FormData) {
     modelo_cobranca: form.get("modelo_cobranca") || "mensal",
     valor_mensal: mensal,
     valor_por_km: km,
+    emergencia_cobrada: emergenciaCobrada,
+    valor_emergencia: emergenciaCobrada ? emergencia : null,
     sla: opcional(form.get("sla")),
     reajuste: opcional(form.get("reajuste")),
     franquia_acumulativa: form.getAll("franquia_acumulativa").includes("on"),
@@ -318,7 +334,8 @@ export async function adicionarEntregavel(
   const cliente = uuid.safeParse(form.get("cliente_id"));
   const contrato = uuid.safeParse(form.get("contrato_id"));
   const titulo = String(form.get("titulo") ?? "").trim();
-  if (!cliente.success || !contrato.success) return { erro: "Contrato inválido." };
+  if (!cliente.success || !contrato.success)
+    return { erro: "Contrato inválido." };
   if (titulo.length < 1) return { erro: "Dê um nome ao entregável." };
   if (titulo.length > 160) return { erro: "Nome longo demais." };
   const prazoBruto = opcional(form.get("prazo"));
@@ -371,7 +388,10 @@ export async function marcarEntregavel(
     .select("id");
   if (error) return { erro: traduzirErroBanco(error) };
   if (!linhas?.length) return { erro: SEM_PERMISSAO };
-  return pronto(cliente.data, entregue ? "Marcado como entregue." : "Voltou para pendente.");
+  return pronto(
+    cliente.data,
+    entregue ? "Marcado como entregue." : "Voltou para pendente.",
+  );
 }
 
 export async function removerEntregavel(
@@ -399,7 +419,8 @@ export async function clienteAtrasou(
   const cliente = uuid.safeParse(form.get("cliente_id"));
   const contrato = uuid.safeParse(form.get("contrato_id"));
   const dias = Number(form.get("dias"));
-  if (!cliente.success || !contrato.success) return { erro: "Contrato inválido." };
+  if (!cliente.success || !contrato.success)
+    return { erro: "Contrato inválido." };
   if (!Number.isInteger(dias) || dias < 1 || dias > 365)
     return { erro: "Informe de 1 a 365 dias de atraso." };
   const { supabase } = await contexto();

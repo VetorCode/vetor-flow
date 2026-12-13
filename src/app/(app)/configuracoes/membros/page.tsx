@@ -15,6 +15,7 @@ import {
 } from "../actions";
 import { seletor } from "@/lib/estilos";
 import { cn } from "@/lib/utils";
+import { textoUltimoAcesso } from "@/lib/ultimo-acesso";
 import { ConviteForm } from "./convite-form";
 import { CopiarLink } from "./copiar-link";
 
@@ -86,6 +87,13 @@ export default async function MembrosPage() {
       .eq("agencia_id", agencia)
       .is("excluido_em", null),
   ]);
+  // último login de cada pessoa (só dono e gestão têm permissão; para os demais, a lista vem vazia)
+  const { data: acessos } = await supabase.rpc("ultimo_acesso_membros");
+  const ultimoAcesso = new Map(
+    (
+      (acessos ?? []) as { pessoa_id: string; ultimo_acesso: string | null }[]
+    ).map((a) => [a.pessoa_id, a.ultimo_acesso]),
+  );
   const { data: pessoas } = await supabase
     .from("pessoas")
     .select("id, nome, email")
@@ -239,6 +247,11 @@ export default async function MembrosPage() {
                   <div className="truncate text-xs text-muted-foreground">
                     {l.pessoa?.email}
                   </div>
+                  {ultimoAcesso.has(l.pessoa_id) && (
+                    <div className="text-xs text-muted-foreground">
+                      {textoUltimoAcesso(ultimoAcesso.get(l.pessoa_id) ?? null)}
+                    </div>
+                  )}
                 </div>
 
                 {editavel && l.ativo ? (

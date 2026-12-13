@@ -21,18 +21,19 @@ Os detalhes de cada item estão nas seções abaixo.
 
 ## Pedidos do dono (10/12/2026)
 
-- [ ] Auditoria por usuário: dono e gestor veem quando cada pessoa da equipe e cada cliente entrou no
-      sistema pela última vez.
+- [x] Auditoria por usuário (feito em 13/12/2026): dono e gestor veem o último acesso de cada pessoa em
+      Configurações > Membros.
 - [ ] Localização do dispositivo: tentar o GPS primeiro e, se não conseguir, usar o IP. Definir antes o
       aviso e o consentimento do usuário (LGPD) e para que a localização será usada.
-- [ ] Cliente com duas empresas: um usuário cliente pode ter 2 empresas cadastradas e trocar entre elas.
-      A opção de troca aparece para o cliente abaixo da logo do Vetor Flow.
-- [ ] Novo tipo de pedido, Audiovisual: botão para cliente ou atendimento pedir agenda de diária da equipe
+- [x] Cliente com duas empresas (feito em 13/12/2026): quem tem acesso a 2 empresas troca entre elas
+      abaixo da logo; início, pedido e relatório seguem a empresa escolhida.
+- [x] (feito em 13/12/2026, menu Diárias e portal) Novo tipo de pedido, Audiovisual: botão para cliente ou atendimento pedir agenda de diária da equipe
       de filmagem. Usa diária já prevista no contrato; se não houver, permite contratar direto ou contratar
       diária adicional.
-- [ ] Relatório de despesas das diárias (no modelo do Officina Schedules, que o dono usa hoje).
+- [x] (feito em 13/12/2026, Diárias > Relatório de despesas, com CSV) Relatório de despesas das diárias (no modelo do Officina Schedules, que o dono usa hoje).
       Só a ideia do relatório; o app antigo não deve ser lido.
-- [ ] Botão de Emergência para o cliente: solicitação de ultra urgência e importância, para gestão de
+- [x] (feito em 13/12/2026; cobrança e valor definidos no contrato do cliente; avisos no sistema e por
+      e-mail, WhatsApp fica para depois) Botão de Emergência para o cliente: solicitação de ultra urgência e importância, para gestão de
       crise.
       - Quem é avisado: Atendimento, dono da agência e gestores.
       - Uso raro, só para casos extremos. Pensar em custo adicional (taxa de urgência) e em uma
@@ -159,7 +160,7 @@ Ordem sugerida:
 
 - Envio do relatório por WhatsApp (precisa de provedor).
 - Assistente de IA (deixado para um segundo momento).
-- Limite mensal por cliente ("rampa").
+- Limite mensal por cliente ("rampa"). Falta definir o que é: confirmar com o dono antes de construir.
 - Alerta no Painel para entregáveis atrasados.
 - Cadastro inicial de dados para agência nova.
 - Tela de configuração do ícone e da cor dos serviços.

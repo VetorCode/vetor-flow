@@ -35,6 +35,26 @@ export function bancoDeTeste() {
   const contar = (pessoa: Pessoa | null, agencia: string | null, sql: string, params?: unknown[]) =>
     como(pessoa, agencia, async (q) => (await q(sql, params)).length);
 
+  /** Como `como`, mas MANTÉM o efeito dentro da transação do teste (para encadear passos). */
+  async function persistente<T = Record<string, unknown>>(pessoa: Pessoa, agencia: string, sql: string, params: unknown[] = []) {
+    const sp = `pers_${++n}`;
+    await db.query(`savepoint ${sp}`);
+    try {
+      await db.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify({ sub: pessoa.id, email: pessoa.email, role: "authenticated", agencia_id: agencia }),
+      ]);
+      await db.query("set local role authenticated");
+      const r = (await db.query(sql, params)).rows as T[];
+      await db.query("reset role");
+      await db.query(`release savepoint ${sp}`);
+      return r;
+    } catch (e) {
+      await db.query(`rollback to savepoint ${sp}`);
+      await db.query("reset role");
+      throw e;
+    }
+  }
+
   /** Roda como superusuário e desfaz no fim (para preparar casos especiais). */
   async function isolado<T>(fn: () => Promise<T>) {
     const sp = `iso_${++n}`;
@@ -51,6 +71,7 @@ export function bancoDeTeste() {
     como,
     contar,
     isolado,
+    persistente,
     iniciar: async () => {
       await db.connect();
       await db.query("begin");

@@ -8,6 +8,8 @@ export const ROTULO_NOTIFICACAO = {
   versao_enviada: "Para aprovar",
   data_comemorativa: "Data do cliente",
   relatorio: "Relatório",
+  emergencia: "Emergência",
+  diaria: "Diária",
 } as const;
 export type TipoNotificacao = keyof typeof ROTULO_NOTIFICACAO;
 
@@ -20,6 +22,8 @@ export const COR_NOTIFICACAO: Record<TipoNotificacao, string> = {
   versao_enviada: "bg-amber-100 text-amber-800",
   data_comemorativa: "bg-pink-100 text-pink-800",
   relatorio: "bg-teal-100 text-teal-800",
+  emergencia: "bg-red-100 text-red-800",
+  diaria: "bg-rose-100 text-rose-800",
 };
 
 /** Abre o popup da tarefa na etapa certa; sem peça (triagem), a página do pedido. */
@@ -30,12 +34,19 @@ export function linkDaNotificacao(n: {
   tarefa_id: string | null;
   cliente_id?: string | null;
 }): string {
+  // emergência do cliente: a equipe abre a lista de emergências
+  if (n.tipo === "emergencia") return "/emergencias";
+  // diária: a equipe abre a agenda de diárias; o cliente, o portal de diárias
+  if (n.tipo === "diaria") return "/diarias";
   // relatório do mês: abre o relatório do cliente
-  if (n.tipo === "relatorio" && n.cliente_id) return `/relatorios?cliente=${n.cliente_id}`;
+  if (n.tipo === "relatorio" && n.cliente_id)
+    return `/relatorios?cliente=${n.cliente_id}`;
   // lembrete de data comemorativa: abre as datas do cliente
-  if (n.tipo === "data_comemorativa" && n.cliente_id) return `/clientes/${n.cliente_id}/datas`;
+  if (n.tipo === "data_comemorativa" && n.cliente_id)
+    return `/clientes/${n.cliente_id}/datas`;
   // quem aprova pelo cliente abre a peça no portal
-  if (n.tipo === "versao_enviada" && n.peca_id) return `/portal/pecas/${n.peca_id}`;
+  if (n.tipo === "versao_enviada" && n.peca_id)
+    return `/portal/pecas/${n.peca_id}`;
   if (!n.pedido_id) return "/";
   if (!n.peca_id) return `/pedidos/${n.pedido_id}`;
   return `/pedidos/${n.pedido_id}?peca=${n.peca_id}${n.tarefa_id ? `&etapa=${n.tarefa_id}` : ""}`;

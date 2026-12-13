@@ -7,6 +7,8 @@ import { TopoMobile } from "@/components/topo-mobile";
 import { BotaoSair } from "@/components/botao-sair";
 import { TourPopup } from "@/components/tour-popup";
 import { temPermissao } from "@/lib/permissoes";
+import { TrocaEmpresa } from "@/components/troca-empresa";
+import { empresaAtiva } from "@/lib/empresa-ativa";
 import { logoDaAgencia } from "@/lib/marca-agencia";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -35,6 +37,11 @@ async function Shell({ children }: { children: React.ReactNode }) {
   let naoLidas = 0;
   let mostrarTour = false;
   let servicos: ServicoMenu[] = [];
+  // cliente com mais de uma empresa escolhe qual ver (troca abaixo da logo)
+  const { empresas, ativa } =
+    sessao.ativo?.cargo.tipo === "cliente"
+      ? await empresaAtiva()
+      : { empresas: [], ativa: null };
   // marca branca: o cliente vê o logo da agência no lugar do Vetor Flow
   const logoAgencia =
     sessao.ativo && sessao.ativo.cargo.tipo === "cliente"
@@ -84,6 +91,8 @@ async function Shell({ children }: { children: React.ReactNode }) {
         naoLidas={naoLidas}
         servicos={servicos}
         logoAgencia={logoAgencia}
+        empresas={empresas}
+        empresaAtivaId={ativa?.id}
       />
       {mostrarTour && sessao.ativo && (
         <TourPopup
@@ -92,6 +101,13 @@ async function Shell({ children }: { children: React.ReactNode }) {
         />
       )}
       <main className="min-w-0 flex-1 px-4 pt-5 pb-28 md:px-9 md:py-7">
+        {empresas.length > 1 && (
+          <TrocaEmpresa
+            empresas={empresas}
+            ativaId={ativa?.id}
+            className="mx-auto mb-4 max-w-[1200px] md:hidden"
+          />
+        )}
         <div className="mx-auto flex max-w-[1200px] flex-col gap-6">
           {children}
         </div>

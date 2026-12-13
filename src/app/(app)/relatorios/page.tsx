@@ -11,6 +11,7 @@ import {
   type Relatorio,
 } from "@/lib/relatorio";
 import { carregarIdentidade } from "@/lib/relatorio/identidade";
+import { empresaAtiva } from "@/lib/empresa-ativa";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { fecharRelatorio } from "./actions";
@@ -67,8 +68,12 @@ export default async function RelatoriosPage({
   const mesAtual = hoje.slice(0, 7);
   const meses = ultimosMeses(hoje, 12);
   const pedidoCliente = um(sp.cliente);
+  const empresaAberta = equipe ? null : (await empresaAtiva()).ativa?.id;
   const cliente =
-    clientes.find((c) => c.id === pedidoCliente) ?? clientes[0] ?? null;
+    clientes.find((c) => c.id === pedidoCliente) ??
+    clientes.find((c) => c.id === empresaAberta) ??
+    clientes[0] ??
+    null;
   const pedidoMes = um(sp.mes);
   let mes = mesAnterior(mesAtual);
   if (pedidoMes && COMPETENCIA.test(pedidoMes) && pedidoMes <= mesAtual) {

@@ -28,11 +28,7 @@ import {
 } from "../../../contratos/actions";
 import { carregarCliente } from "../../dados";
 import { BarraFranquia } from "./barra-franquia";
-import {
-  Entregaveis,
-  type Atraso,
-  type Entregavel,
-} from "./entregaveis";
+import { Entregaveis, type Atraso, type Entregavel } from "./entregaveis";
 import { MarcasDoCliente, type MarcaDoCliente } from "./marcas-do-cliente";
 import {
   CamposContrato,
@@ -69,7 +65,7 @@ export default async function ContratosPage({
       supabase
         .from("contratos")
         .select(
-          "id, titulo, status, tipo, vigencia_inicio, vigencia_fim, modelo_cobranca, valor_mensal, valor_por_km, sla, reajuste, franquia_acumulativa",
+          "id, titulo, status, tipo, vigencia_inicio, vigencia_fim, modelo_cobranca, valor_mensal, valor_por_km, emergencia_cobrada, valor_emergencia, sla, reajuste, franquia_acumulativa",
         )
         .eq("cliente_id", cliente.id)
         .is("excluido_em", null)
@@ -110,12 +106,16 @@ export default async function ContratosPage({
     : { data: [] };
   const itens = (itensBd ?? []) as ItemContrato[];
 
-  const idsProjeto = contratos.filter((c) => c.tipo === "projeto").map((c) => c.id);
+  const idsProjeto = contratos
+    .filter((c) => c.tipo === "projeto")
+    .map((c) => c.id);
   const [{ data: entBd }, { data: atrasosBd }] = idsProjeto.length
     ? await Promise.all([
         supabase
           .from("contrato_entregaveis")
-          .select("id, contrato_id, titulo, descricao, prazo, estado, entregue_em")
+          .select(
+            "id, contrato_id, titulo, descricao, prazo, estado, entregue_em",
+          )
           .in("contrato_id", idsProjeto)
           .is("excluido_em", null)
           .order("prazo", { ascending: true, nullsFirst: false })
@@ -230,6 +230,9 @@ export default async function ContratosPage({
                     ` · ${dinheiro(c.valor_mensal)} por mês`}
                   {c.valor_por_km !== null &&
                     ` · ${dinheiro(c.valor_por_km)} por km`}
+                  {c.emergencia_cobrada && c.valor_emergencia !== null
+                    ? ` · emergência cobrada: ${dinheiro(c.valor_emergencia)}`
+                    : " · emergência sem cobrança"}
                   {c.franquia_acumulativa && " · franquia acumulativa"}
                 </p>
                 {vencendo && (

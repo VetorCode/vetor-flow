@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { z } from "zod";
+import { COOKIE_EMPRESA, empresasDoCliente } from "@/lib/empresa-ativa";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 /**
@@ -17,6 +19,22 @@ export async function trocarAgencia(form: FormData) {
   });
   if (error) throw new Error("Não foi possível trocar de agência.");
   await supabase.auth.refreshSession();
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
+/** Cliente com mais de uma empresa: guarda qual delas está aberta no portal (só aceita as dele). */
+export async function trocarEmpresa(form: FormData) {
+  const id = z.string().uuid().parse(form.get("empresa"));
+  const minhas = await empresasDoCliente();
+  if (!minhas.some((e) => e.id === id)) return;
+  (await cookies()).set(COOKIE_EMPRESA, id, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: true,
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  });
   revalidatePath("/", "layout");
   redirect("/");
 }

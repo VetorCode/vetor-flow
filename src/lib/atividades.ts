@@ -41,6 +41,8 @@ const NOMES_CAMPO: Record<string, string> = {
   modelo_cobranca: "cobrança",
   valor_mensal: "valor mensal",
   valor_por_km: "valor por km",
+  emergencia_cobrada: "emergência cobrada",
+  valor_emergencia: "valor da emergência",
   sla: "SLA",
   reajuste: "reajuste",
   franquia_acumulativa: "franquia acumulativa",

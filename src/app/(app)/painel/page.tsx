@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { CalendarHeart, Settings } from "lucide-react";
+import { CalendarHeart, Settings, Siren } from "lucide-react";
 import { obterSessao } from "@/lib/sessao";
 import { temPermissao } from "@/lib/permissoes";
 import { dataBr } from "@/lib/contratos";
@@ -84,9 +84,30 @@ async function Conteudo({
       b.gravidade - a.gravidade || a.cliente.localeCompare(b.cliente, "pt-BR"),
   );
   const nenhum = Object.values(p.ligado).every((v) => !v);
+  // emergências abertas: quem tria (dono, gestor, atendimento) vê o aviso no topo
+  const { count: emergenciasAbertas } = temPermissao(
+    ativo.cargo.permissoes,
+    "pedidos.triar",
+  )
+    ? await supabase
+        .from("emergencias")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "aberta")
+    : { count: 0 };
 
   return (
     <>
+      {(emergenciasAbertas ?? 0) > 0 && (
+        <Link
+          href="/emergencias"
+          className="flex items-center gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-800 hover:bg-red-100"
+        >
+          <Siren className="size-5 shrink-0" aria-hidden="true" />
+          {emergenciasAbertas === 1
+            ? "Há 1 emergência aberta de cliente. Toque para atender."
+            : `Há ${emergenciasAbertas} emergências abertas de clientes. Toque para atender.`}
+        </Link>
+      )}
       <header className="flex flex-wrap items-center gap-3">
         <div className="flex-1">
           <h1 className="text-[26px] font-bold tracking-tight">Painel</h1>
@@ -319,9 +340,7 @@ export default function PainelPage({ searchParams }: PageProps<"/painel">) {
       </Suspense>
       <Suspense
         fallback={
-          <p className="text-sm text-muted-foreground">
-            Carregando o painel…
-          </p>
+          <p className="text-sm text-muted-foreground">Carregando o painel…</p>
         }
       >
         <Conteudo searchParams={searchParams} />

@@ -17,6 +17,8 @@ export type Contrato = {
   modelo_cobranca: keyof typeof MODELOS_COBRANCA;
   valor_mensal: number | string | null;
   valor_por_km: number | string | null;
+  emergencia_cobrada: boolean;
+  valor_emergencia: number | string | null;
   sla: string | null;
   reajuste: string | null;
   franquia_acumulativa: boolean;
@@ -153,6 +155,24 @@ export function CamposContrato({
           placeholder="1,80"
         />
       </Campo>
+      <Campo id={f("emergencia")} rotulo="Valor da emergência (R$)">
+        <Input
+          id={f("emergencia")}
+          name="valor_emergencia"
+          inputMode="decimal"
+          defaultValue={num(c?.valor_emergencia)}
+          placeholder="500,00"
+        />
+      </Campo>
+      <label className="flex items-center gap-2 text-sm sm:col-span-2">
+        <input
+          type="checkbox"
+          name="emergencia_cobrada"
+          defaultChecked={c?.emergencia_cobrada}
+          className="size-4 accent-[var(--primary)]"
+        />
+        Emergência cobrada (o cliente é avisado do valor antes de acionar)
+      </label>
       <Campo id={f("sla")} rotulo="SLA" className="sm:col-span-2">
         <Input
           id={f("sla")}

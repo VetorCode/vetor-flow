@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Building2,
   CheckSquare,
+  Clapperboard,
   CircleHelp,
   FileBarChart2,
   FileText,
@@ -15,6 +16,8 @@ import {
 import { Fragment } from "react";
 import Link from "next/link";
 import { Marca, MarcaDaAgencia } from "@/components/marca";
+import { TrocaEmpresa } from "@/components/troca-empresa";
+import type { Empresa } from "@/lib/empresa-ativa";
 import { MenuLateral } from "@/components/menu-lateral";
 import { NavLink } from "@/components/nav-link";
 import { NavServico } from "@/components/nav-servico";
@@ -71,12 +74,17 @@ export function AppSidebar({
   naoLidas = 0,
   servicos = [],
   logoAgencia = null,
+  empresas = [],
+  empresaAtivaId,
 }: {
   sessao: Sessao;
   naoLidas?: number;
   servicos?: ServicoMenu[];
   /** Portal do cliente: logo da agência (marca branca). */
   logoAgencia?: string | null;
+  /** Cliente com mais de uma empresa: lista e a que está aberta. */
+  empresas?: Empresa[];
+  empresaAtivaId?: string;
 }) {
   const { pessoa, ativo, vinculos, adminPlataforma } = sessao;
   const equipe = ativo?.cargo.tipo === "equipe";
@@ -88,6 +96,7 @@ export function AppSidebar({
     ativo?.cargo.permissoes,
     "pedidos.criar",
   );
+  const podeTriar = temPermissao(ativo?.cargo.permissoes, "pedidos.triar");
   const verContratos = temPermissao(ativo?.cargo.permissoes, "contratos.ver");
   const verRelatorios =
     temPermissao(ativo?.cargo.permissoes, "relatorios.ver") ||
@@ -120,6 +129,15 @@ export function AppSidebar({
       href: "/producao",
       icone: <CalendarDays className="size-4" />,
     },
+    ...(equipe && (podeCriarPedido || podeTriar)
+      ? [
+          {
+            rotulo: "Diárias",
+            href: "/diarias",
+            icone: <Clapperboard className="size-4" />,
+          },
+        ]
+      : []),
   ];
   const gestao: Item[] = [
     {
@@ -175,6 +193,13 @@ export function AppSidebar({
         )
       }
     >
+      {!equipe && empresas.length > 1 && (
+        <TrocaEmpresa
+          empresas={empresas}
+          ativaId={empresaAtivaId}
+          className={`px-1.5 ${TXT}`}
+        />
+      )}
       {equipe && podeCriarPedido && (
         <Link
           href="/pedidos/novo"

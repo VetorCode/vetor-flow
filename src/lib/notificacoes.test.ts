@@ -17,6 +17,30 @@ describe("linkDaNotificacao", () => {
     ).toBe("/");
   });
 
+  it("a emergência abre a lista de emergências", () => {
+    expect(
+      linkDaNotificacao({
+        tipo: "emergencia",
+        cliente_id: "c9",
+        pedido_id: null,
+        peca_id: null,
+        tarefa_id: null,
+      }),
+    ).toBe("/emergencias");
+  });
+
+  it("a diária abre a agenda de diárias", () => {
+    expect(
+      linkDaNotificacao({
+        tipo: "diaria",
+        cliente_id: "c9",
+        pedido_id: null,
+        peca_id: null,
+        tarefa_id: null,
+      }),
+    ).toBe("/diarias");
+  });
+
   it("o lembrete de data comemorativa abre as datas do cliente", () => {
     expect(
       linkDaNotificacao({

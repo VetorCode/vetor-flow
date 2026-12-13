@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/card";
 import Link from "next/link";
 import { KeyRound } from "lucide-react";
+import { empresaAtiva } from "@/lib/empresa-ativa";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
@@ -358,6 +359,7 @@ export default async function MinhaSemana() {
   const primeiroNome = pessoa.nome.split(" ")[0];
 
   if (ativo?.cargo.tipo === "cliente") {
+    const { empresas, ativa } = await empresaAtiva();
     return (
       <>
         <AvisoSenha />
@@ -369,11 +371,12 @@ export default async function MinhaSemana() {
             Olá, {primeiroNome}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Acompanhe os pedidos de {ativo.agencia.nome} e aprove as peças por
-            aqui.
+            Acompanhe os pedidos de {ativo.agencia.nome}
+            {empresas.length > 1 && ativa ? ` para ${ativa.nome}` : ""} e aprove
+            as peças por aqui.
           </p>
         </header>
-        <InicioPortal />
+        <InicioPortal empresaId={empresas.length > 1 ? ativa?.id : undefined} />
       </>
     );
   }

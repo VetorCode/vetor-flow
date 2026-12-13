@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Bell,
+  Clapperboard,
   Building2,
   CircleHelp,
   FileBarChart2,
@@ -101,6 +102,13 @@ export default async function MaisPage() {
             <Settings className="size-6" aria-hidden="true" /> Configurações
           </Link>
         )}
+        {equipe &&
+          (temPermissao(permissoes, "pedidos.criar") ||
+            temPermissao(permissoes, "pedidos.triar")) && (
+            <Link href="/diarias" className={botao}>
+              <Clapperboard className="size-6" aria-hidden="true" /> Diárias
+            </Link>
+          )}
         {adminPlataforma && (
           <Link href="/plataforma" className={botao}>
             <ShieldCheck className="size-6" aria-hidden="true" /> Plataforma
