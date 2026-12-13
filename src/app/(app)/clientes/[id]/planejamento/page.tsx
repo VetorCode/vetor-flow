@@ -360,7 +360,7 @@ export default async function PlanejamentoPage({
             acao={criarPlano}
             limparAoSalvar
             mostrarOk
-            className="flex flex-wrap items-end gap-2"
+            className="flex flex-wrap items-start gap-x-3 gap-y-2"
           >
             <input type="hidden" name="cliente_id" value={cliente.id} />
             <div className="flex w-36 flex-col gap-1">
@@ -417,9 +417,6 @@ export default async function PlanejamentoPage({
                   ))}
                 </optgroup>
               </select>
-              <span className="text-[11px] text-muted-foreground">
-                Vale só nos níveis semestral e mensal.
-              </span>
             </div>
             <div className="flex min-w-48 flex-[2] flex-col gap-1">
               <label htmlFor="np-titulo" className={campoRotulo}>
@@ -434,6 +431,9 @@ export default async function PlanejamentoPage({
                 className="h-9"
               />
             </div>
+            <p className="basis-full text-[11px] text-muted-foreground">
+              O campo “Semestre ou mês” vale só nos níveis semestral e mensal.
+            </p>
             <div className="flex basis-full flex-col gap-1">
               <label htmlFor="np-diretriz" className={campoRotulo}>
                 Diretriz (opcional)
