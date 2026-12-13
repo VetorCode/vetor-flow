@@ -56,6 +56,7 @@ import {
   salvarPedido,
 } from "../actions";
 import { DecidirVersao } from "../decidir-versao";
+import { LinkAprovacao } from "../link-aprovacao";
 import { EnviarVersao } from "../enviar-versao";
 import { Devolver } from "../devolver";
 import { CamposPedido, type PedidoForm } from "../campos";
@@ -1019,6 +1020,9 @@ export default async function PedidoPage({
                     <p className="text-sm text-muted-foreground">
                       Aguardando o cliente aprovar ou pedir ajuste.
                     </p>
+                    {temPermissao(perms, "versoes.enviar_cliente") && (
+                      <LinkAprovacao pecaId={peca.id} />
+                    )}
                     {gestao && (
                       <DecidirVersao
                         pedidoId={pedido.id}

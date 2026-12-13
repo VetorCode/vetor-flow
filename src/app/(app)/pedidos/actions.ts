@@ -8,6 +8,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
 import { dispararAvisos } from "@/lib/avisos-email";
 import { nomeDeArquivoSeguro } from "@/lib/texto";
+import { origemDoSite } from "@/lib/site";
 import {
   LIMITE_REFERENCIA,
   lerLinks,
@@ -804,4 +805,40 @@ export async function definirTemaPeca(
   if (error) return { erro: traduzirErroBanco(error) };
   revalidatePath("/producao");
   return pronto(pedido.data, "Tema da peça salvo.");
+}
+
+// ---------------------------------------------------------------------------
+// Link de aprovação (o cliente aprova sem login)
+// ---------------------------------------------------------------------------
+
+export type EstadoLinkAprovacao = { erro?: string; link?: string; revogados?: boolean };
+
+/** Gera um link novo para a peça. O código só aparece agora: depois só o hash fica guardado. */
+export async function gerarLinkAprovacao(
+  _: EstadoLinkAprovacao,
+  form: FormData,
+): Promise<EstadoLinkAprovacao> {
+  const peca = uuid.safeParse(form.get("peca_id"));
+  if (!peca.success) return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { data, error } = await supabase.rpc("criar_link_aprovacao", { p_peca: peca.data });
+  if (error || typeof data !== "string") return { erro: traduzirErroBanco(error) };
+  return { link: `${await origemDoSite()}/aprovar/${data}` };
+}
+
+/** Cancela todos os links ainda abertos da peça. */
+export async function revogarLinksAprovacao(
+  _: EstadoLinkAprovacao,
+  form: FormData,
+): Promise<EstadoLinkAprovacao> {
+  const peca = uuid.safeParse(form.get("peca_id"));
+  if (!peca.success) return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { error } = await supabase
+    .from("links_aprovacao")
+    .update({ revogado_em: new Date().toISOString() })
+    .eq("peca_id", peca.data)
+    .is("revogado_em", null);
+  if (error) return { erro: traduzirErroBanco(error) };
+  return { revogados: true };
 }
