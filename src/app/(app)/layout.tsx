@@ -23,6 +23,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
 async function Shell({ children }: { children: React.ReactNode }) {
   const sessao = await obterSessao();
+  if (!sessao.termoAceito) redirect("/conta/termo");
   if (!sessao.perfilCompleto) redirect("/conta/perfil?primeiro=1");
   if (!sessao.vinculos.length) redirect("/comecar");
 

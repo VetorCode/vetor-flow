@@ -28,7 +28,8 @@ export default function ComecarPage() {
 }
 
 async function Conteudo() {
-  const { pessoa, vinculos, perfilCompleto } = await obterSessao();
+  const { pessoa, vinculos, perfilCompleto, termoAceito } = await obterSessao();
+  if (!termoAceito) redirect("/conta/termo?proximo=/comecar");
   if (!perfilCompleto) redirect("/conta/perfil?primeiro=1&proximo=/comecar");
   if (vinculos.length) redirect("/");
 

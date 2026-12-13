@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Permissao } from "@/lib/permissoes";
+import { VERSAO_TERMO } from "@/lib/termo";
 
 export type Vinculo = {
   agencia: { id: string; nome: string; slug: string };
@@ -16,6 +17,8 @@ export type Sessao = {
   pessoa: { id: string; nome: string; email: string; avatarUrl: string | null };
   /** A pessoa já foi perguntada sobre nome, CPF, WhatsApp e foto (preencheu ou deixou para depois). */
   perfilCompleto: boolean;
+  /** A pessoa já aceitou a versão atual do termo de uso e da política de privacidade. */
+  termoAceito: boolean;
   vinculos: Vinculo[];
   /** Vínculo da agência ativa do token. Nulo se a pessoa ainda não tem agência. */
   ativo: Vinculo | null;
@@ -34,10 +37,11 @@ export const obterSessao = cache(async (): Promise<Sessao> => {
 
   const agenciaAtiva = typeof claims.agencia_id === "string" ? claims.agencia_id : null;
 
-  const [{ data: pessoa }, { data: membros }, { data: dados }] = await Promise.all([
+  const [{ data: pessoa }, { data: membros }, { data: dados }, { data: aceite }] = await Promise.all([
     supabase.from("pessoas").select("id, nome, email, avatar_url").eq("id", claims.sub).single(),
     supabase.from("membros").select("id, agencia_id, cargo_id").eq("pessoa_id", claims.sub).eq("ativo", true),
     supabase.from("pessoas_dados").select("perfil_completo_em").eq("pessoa_id", claims.sub).maybeSingle(),
+    supabase.from("aceites_termos").select("id").eq("pessoa_id", claims.sub).eq("versao", VERSAO_TERMO).maybeSingle(),
   ]);
 
   // foto no bucket privado: link assinado por 1 hora
@@ -93,6 +97,7 @@ export const obterSessao = cache(async (): Promise<Sessao> => {
       avatarUrl,
     },
     perfilCompleto: Boolean(dados?.perfil_completo_em),
+    termoAceito: Boolean(aceite),
     vinculos,
     ativo: vinculos.find((v) => v.agencia.id === agenciaAtiva) ?? null,
   };

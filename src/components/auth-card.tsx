@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Marca } from "@/components/marca";
 
 /** Moldura das telas de acesso (login, cadastro, senha). */
@@ -30,6 +31,11 @@ export function AuthCard({
             {rodape}
           </div>
         )}
+        <p className="mt-4 text-center text-xs text-muted-foreground">
+          <Link href="/termos" className="hover:underline">Termos de uso</Link>
+          {" · "}
+          <Link href="/privacidade" className="hover:underline">Privacidade</Link>
+        </p>
       </div>
     </main>
   );
