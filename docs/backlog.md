@@ -13,6 +13,8 @@ Os detalhes de cada item estão nas seções abaixo.
   filtro por marca na Produção.
 - **Fase 3, serviços e receita:** pedido Audiovisual (diária) e relatório de despesas; botão de Emergência;
   cliente com duas empresas; auditoria de último acesso; limite mensal por cliente.
+- **Propostas dentro do Flow (a combinar a posição):** logo depois da Fase 3 ou junto da Fase 5; ver a seção
+  "Propostas" abaixo.
 - **Fase 4, dados, imagens e reuniões:** relatórios com mLabs; teste do Nano Banana 3 e modelos de campos
   fixos; agendamento de reunião; pauta e transcrição.
 - **Fase 5, financeiro e plataforma:** financeiro enxuto; excluir dados da agência; localização do
@@ -155,6 +157,22 @@ Ordem sugerida:
 4. [ ] Integração com o Asaas, só leitura no começo (cobranças e status de pagamento). Chave de cada
        agência guardada com segurança, nunca no código. Gerar boleto ou Pix pelo sistema fica para depois.
 5. [ ] Bloqueio automático por atraso, só depois de a versão manual provar que funciona.
+
+## Propostas dentro do Flow (pedido em 13/12/2026)
+
+Trazer para o Flow o sistema de propostas que hoje roda na Base44 ("Vetor Digital Propostas").
+Decisão: refazer a ideia dentro das regras do Flow, sem copiar o código nem ler o app antigo.
+
+- [ ] Descrever o fluxo atual (dono): campos da proposta, modelos, PDF, link público, como o cliente aceita
+      e o que acontece depois do aceite. Prints ou texto; o app antigo não é lido.
+- [ ] Proposta no cliente: itens (formatos e serviços, inclusive diárias), valores, validade e status
+      (rascunho, enviada, aceita, recusada, expirada). Permissão `propostas.editar` já existe no cargo Gestor.
+- [ ] Página pública da proposta, no modelo do link de aprovação (sem login), com aceite do cliente.
+- [ ] Proposta aceita vira contrato com um clique, com os itens da franquia já preenchidos
+      (o contrato já tem o campo `proposta_id` reservado).
+- [ ] PDF da proposta com a marca da agência.
+- [ ] Migração: levar só as propostas ainda abertas. A Base44 continua no ar até o Flow fazer tudo o que
+      o dono usa hoje.
 
 ## Já conversados, ainda sem data
 
