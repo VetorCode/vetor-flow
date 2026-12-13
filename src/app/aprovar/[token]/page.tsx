@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Marca } from "@/components/marca";
+import { Marca, MarcaDaAgencia } from "@/components/marca";
 import { dataBr } from "@/lib/contratos";
+import { logoDaAgencia } from "@/lib/marca-agencia";
 import {
   assinarArquivosDoLink,
   lerLink,
@@ -50,7 +51,10 @@ async function Conteudo({ params }: { params: Promise<{ token: string }> }) {
       </div>
     );
 
-  const urls = await assinarArquivosDoLink(dados.versoes.map((v) => v.caminho));
+  const [urls, logo] = await Promise.all([
+    assinarArquivosDoLink(dados.versoes.map((v) => v.caminho)),
+    logoDaAgencia(dados.agencia_id),
+  ]);
   const atual =
     dados.versoes.find((v) => v.estado === "enviada") ?? dados.versoes[0];
   const anteriores = dados.versoes.filter((v) => v.id !== atual?.id);
@@ -58,7 +62,12 @@ async function Conteudo({ params }: { params: Promise<{ token: string }> }) {
   return (
     <>
       <header className="flex flex-col gap-1">
-        <p className="text-sm font-semibold text-primary">{dados.agencia}</p>
+        <MarcaDaAgencia
+          nome={dados.agencia}
+          logo={logo}
+          altura={44}
+          className="mb-2 self-start"
+        />
         <h1 className="text-2xl font-bold tracking-tight">
           {dados.peca.titulo}
         </h1>

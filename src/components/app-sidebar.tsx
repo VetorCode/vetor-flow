@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Fragment } from "react";
 import Link from "next/link";
-import { Marca } from "@/components/marca";
+import { Marca, MarcaDaAgencia } from "@/components/marca";
 import { MenuLateral } from "@/components/menu-lateral";
 import { NavLink } from "@/components/nav-link";
 import { NavServico } from "@/components/nav-servico";
@@ -69,10 +69,13 @@ export function AppSidebar({
   sessao,
   naoLidas = 0,
   servicos = [],
+  logoAgencia = null,
 }: {
   sessao: Sessao;
   naoLidas?: number;
   servicos?: ServicoMenu[];
+  /** Portal do cliente: logo da agência (marca branca). */
+  logoAgencia?: string | null;
 }) {
   const { pessoa, ativo, vinculos } = sessao;
   const equipe = ativo?.cargo.tipo === "equipe";
@@ -153,7 +156,15 @@ export function AppSidebar({
   ];
 
   return (
-    <MenuLateral marca={<Marca />}>
+    <MenuLateral
+      marca={
+        !equipe && ativo ? (
+          <MarcaDaAgencia nome={ativo.agencia.nome} logo={logoAgencia} />
+        ) : (
+          <Marca />
+        )
+      }
+    >
       {equipe && podeCriarPedido && (
         <Link
           href="/pedidos/novo"

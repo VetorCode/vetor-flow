@@ -150,6 +150,7 @@ describe("quem abre o link (sem login)", () => {
         [token],
       );
       expect(r.v.cliente).toBeTruthy();
+      expect((r.v as unknown as { agencia_id: string }).agencia_id).toBe(c.agA);
       expect(r.v.pode_decidir).toBe(true);
       expect(r.v.versoes.map((v) => v.id)).toEqual([x.versao]);
     });

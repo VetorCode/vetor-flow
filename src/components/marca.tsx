@@ -35,3 +35,35 @@ export function Marca({
     </span>
   );
 }
+
+/**
+ * Marca branca: no portal do cliente aparece o logo da agência (ou o nome dela, se ainda não
+ * enviou logo), e o nome "Vetor Flow" fica nos bastidores.
+ */
+export function MarcaDaAgencia({
+  nome,
+  logo,
+  altura = 40,
+  className,
+}: {
+  nome: string;
+  logo: string | null;
+  altura?: number;
+  className?: string;
+}) {
+  if (!logo)
+    return (
+      <span className={cn("text-lg font-bold tracking-tight", className)}>
+        {nome}
+      </span>
+    );
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage
+    <img
+      src={logo}
+      alt={nome}
+      style={{ maxHeight: altura }}
+      className={cn("w-auto max-w-full object-contain", className)}
+    />
+  );
+}

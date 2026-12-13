@@ -16,6 +16,7 @@ export type VersaoDoLink = {
 };
 
 export type DadosDoLink = {
+  agencia_id: string;
   agencia: string;
   cliente: string;
   peca: {

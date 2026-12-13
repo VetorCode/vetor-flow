@@ -6,6 +6,7 @@ import { BarraInferior } from "@/components/barra-inferior";
 import { TopoMobile } from "@/components/topo-mobile";
 import { TourPopup } from "@/components/tour-popup";
 import { temPermissao } from "@/lib/permissoes";
+import { logoDaAgencia } from "@/lib/marca-agencia";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -31,6 +32,11 @@ async function Shell({ children }: { children: React.ReactNode }) {
   let naoLidas = 0;
   let mostrarTour = false;
   let servicos: ServicoMenu[] = [];
+  // marca branca: o cliente vê o logo da agência no lugar do Vetor Flow
+  const logoAgencia =
+    sessao.ativo && sessao.ativo.cargo.tipo === "cliente"
+      ? await logoDaAgencia(sessao.ativo.agencia.id)
+      : null;
   if (sessao.ativo?.cargo.tipo === "equipe") {
     const supabase = await criarClienteServidor();
     // só os serviços que algum cliente seu tem em contrato ativo
@@ -67,8 +73,15 @@ async function Shell({ children }: { children: React.ReactNode }) {
       <TopoMobile
         equipe={sessao.ativo?.cargo.tipo === "equipe"}
         naoLidas={naoLidas}
+        agencia={sessao.ativo?.agencia.nome}
+        logoAgencia={logoAgencia}
       />
-      <AppSidebar sessao={sessao} naoLidas={naoLidas} servicos={servicos} />
+      <AppSidebar
+        sessao={sessao}
+        naoLidas={naoLidas}
+        servicos={servicos}
+        logoAgencia={logoAgencia}
+      />
       {mostrarTour && sessao.ativo && (
         <TourPopup
           nome={sessao.pessoa.nome.split(" ")[0]}
