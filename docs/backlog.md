@@ -60,12 +60,12 @@ Concorrente direto, voltado para social media. Ordem sugerida:
        pede alteração por card.
 2. [ ] Marca branca no portal e no app de aprovação do cliente: logo e cores da agência, "Vetor Flow" só
        nos bastidores.
-3. [ ] "Magic Number": quantidade de posts aprovados pelo cliente no mês, em destaque no Painel e no relatório.
-4. [ ] Minha semana (Meu Dia) em quatro grupos: alterações pedidas pelo cliente (no topo), atrasadas, de
+3. [x] "Magic Number": quantidade de posts aprovados pelo cliente no mês, em destaque no Painel e no relatório.
+4. [x] Minha semana (Meu Dia) em quatro grupos: alterações pedidas pelo cliente (no topo), atrasadas, de
        hoje e no prazo.
-5. [ ] Gargalo da produção no Painel: onde as demandas estão paradas e a carga de cada pessoa (junto com
+5. [x] Gargalo da produção no Painel: onde as demandas estão paradas e a carga de cada pessoa (junto com
        "tarefas em andamento e onde estão").
-6. [ ] Sessão própria de Planejamento mensal, dentro do cliente: já existe algo no cliente, a ideia é
+6. [x] Sessão própria de Planejamento mensal (pronta em /planejamento; a versão com IA fica para depois), dentro do cliente: já existe algo no cliente, a ideia é
        otimizar e criar uma sessão específica. Lista de clientes do mês com o que falta planejar, o que
        está em rascunho e o que já foi publicado. Versão com IA (ler reuniões, documentos e histórico do
        cliente) fica para depois.
@@ -179,9 +179,9 @@ Decisão: refazer a ideia dentro das regras do Flow, sem copiar o código nem le
 - Envio do relatório por WhatsApp (precisa de provedor).
 - Assistente de IA (deixado para um segundo momento).
 - Limite mensal por cliente ("rampa"). Falta definir o que é: confirmar com o dono antes de construir.
-- Alerta no Painel para entregáveis atrasados.
+- [x] Alerta no Painel para entregáveis atrasados: já coberto pelos avisos de "Atenção agora" e pelas marcas de atraso em "Tarefas em andamento" e "Onde a produção está parada".
 - Cadastro inicial de dados para agência nova.
 - Tela de configuração do ícone e da cor dos serviços.
-- Briefing obrigatório.
-- Filtro por marca na Produção.
+- Briefing obrigatório. Falta definir o que é: confirmar com o dono antes de construir.
+- [x] Filtro por marca na Produção (aparece quando o cliente tem marcas).
 - Prints e vídeos na Central de Ajuda.

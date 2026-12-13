@@ -221,6 +221,140 @@ async function Conteudo({
           </Bloco>
         )}
 
+        {p.ligado.magic && (
+          <Bloco titulo="Posts aprovados no mês (Magic Number)">
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+              <div>
+                <div className="text-4xl font-bold tabular-nums">
+                  {p.magic.total}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  aprovados pelos clientes neste mês
+                </div>
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {p.magic.total === p.magic.anterior
+                  ? `igual ao mês anterior (${p.magic.anterior})`
+                  : `${p.magic.total > p.magic.anterior ? "+" : "−"}${Math.abs(p.magic.total - p.magic.anterior)} que no mês anterior (${p.magic.anterior})`}
+              </div>
+            </div>
+            {p.magic.clientes.length > 0 && (
+              <ul className="mt-3 divide-y">
+                {p.magic.clientes.map((c) => (
+                  <li
+                    key={c.clienteId}
+                    className="flex items-center gap-3 py-1.5 text-sm"
+                  >
+                    <Link
+                      href={`/clientes/${c.clienteId}`}
+                      className="flex-1 font-medium underline-offset-4 hover:underline"
+                    >
+                      {c.cliente}
+                    </Link>
+                    <span className="tabular-nums text-muted-foreground">
+                      {c.total} aprovado{c.total > 1 ? "s" : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Bloco>
+        )}
+
+        {p.ligado.gargalo && (
+          <Bloco
+            titulo="Onde a produção está parada"
+            vazio="Nenhuma tarefa em andamento."
+          >
+            {p.gargalos.length > 0 && (
+              <ul className="divide-y">
+                {p.gargalos.map((g) => (
+                  <li
+                    key={g.etapa}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm"
+                  >
+                    <span className="min-w-0 flex-1 font-medium">
+                      {g.etapa}
+                      {g.comCliente && (
+                        <span className="font-normal text-muted-foreground">
+                          {" "}
+                          · com o cliente
+                        </span>
+                      )}
+                    </span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {g.total} tarefa{g.total > 1 ? "s" : ""}
+                    </span>
+                    {g.maisAntigaDias > 0 && (
+                      <span className="text-xs text-muted-foreground">
+                        mais antiga há {g.maisAntigaDias} dia
+                        {g.maisAntigaDias > 1 ? "s" : ""}
+                      </span>
+                    )}
+                    {g.semDono > 0 && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+                        {g.semDono} sem dono
+                      </span>
+                    )}
+                    {g.atrasadas > 0 && (
+                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">
+                        {g.atrasadas} atrasada{g.atrasadas > 1 ? "s" : ""}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Bloco>
+        )}
+
+        {p.ligado.andamento && (
+          <Bloco
+            titulo="Tarefas em andamento"
+            vazio="Nenhuma tarefa em andamento."
+          >
+            {p.andamento.length > 0 && (
+              <ul className="divide-y">
+                {p.andamento.map((t) => (
+                  <li
+                    key={t.id}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm"
+                  >
+                    <span className="min-w-0 flex-1">
+                      {t.pedidoId ? (
+                        <Link
+                          href={`/pedidos/${t.pedidoId}${t.pecaId ? `?peca=${t.pecaId}&etapa=${t.id}` : ""}`}
+                          className="font-medium underline-offset-4 hover:underline"
+                        >
+                          {t.etapa}
+                        </Link>
+                      ) : (
+                        <span className="font-medium">{t.etapa}</span>
+                      )}
+                      <span className="text-muted-foreground">
+                        {" "}
+                        · {t.cliente}
+                        {t.peca && ` · ${t.peca}`}
+                      </span>
+                    </span>
+                    <span>{t.responsavel}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t.dias > 0
+                        ? `há ${t.dias} dia${t.dias > 1 ? "s" : ""}`
+                        : "hoje"}
+                    </span>
+                    {t.atrasada && t.prazo && (
+                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">
+                        atrasada ({t.prazo.split("-").reverse().join("/")})
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Bloco>
+        )}
+
         {p.ligado.fluxo && (
           <Bloco titulo="Peças por etapa">
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">

@@ -43,6 +43,9 @@ export function BarraProducao({
   const temasVisiveis = dados.temas.filter(
     (t) => !f.cliente || t.cliente_id === f.cliente,
   );
+  const marcasVisiveis = dados.marcas.filter(
+    (m) => !f.cliente || m.cliente_id === f.cliente,
+  );
   const plataformas = [
     ...new Set(
       [...dados.pecas.map((p) => p.plataforma), f.plataforma].filter(
@@ -60,118 +63,118 @@ export function BarraProducao({
       ativos={ativos}
       topo={
         <>
-
-        <nav
-          aria-label="Forma de ver"
-          className="flex gap-1 rounded-lg border bg-card p-1"
-        >
-          {(Object.keys(VISTAS) as Vista[]).map((v) => (
+          <nav
+            aria-label="Forma de ver"
+            className="flex gap-1 rounded-lg border bg-card p-1"
+          >
+            {(Object.keys(VISTAS) as Vista[]).map((v) => (
+              <Link
+                key={v}
+                href={enderecoProducao(f, { vista: v })}
+                aria-current={f.vista === v ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm",
+                  f.vista === v
+                    ? "bg-primary font-semibold text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted",
+                )}
+              >
+                {ICONES[v]}
+                {VISTAS[v]}
+              </Link>
+            ))}
+          </nav>
+          <nav aria-label="Atalhos" className="flex flex-wrap gap-1">
             <Link
-              key={v}
-              href={enderecoProducao(f, { vista: v })}
-              aria-current={f.vista === v ? "page" : undefined}
+              href={enderecoProducao(f, {
+                responsavel: f.responsavel === "eu" ? null : "eu",
+              })}
+              aria-pressed={f.responsavel === "eu"}
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm",
-                f.vista === v
-                  ? "bg-primary font-semibold text-primary-foreground"
+                "rounded-full border px-3 py-1.5 text-sm",
+                f.responsavel === "eu"
+                  ? "border-primary bg-accent font-semibold text-accent-foreground"
                   : "text-muted-foreground hover:bg-muted",
               )}
             >
-              {ICONES[v]}
-              {VISTAS[v]}
+              Minhas
             </Link>
-          ))}
-        </nav>
-        <nav aria-label="Atalhos" className="flex flex-wrap gap-1">
-          <Link
-            href={enderecoProducao(f, {
-              responsavel: f.responsavel === "eu" ? null : "eu",
-            })}
-            aria-pressed={f.responsavel === "eu"}
-            className={cn(
-              "rounded-full border px-3 py-1.5 text-sm",
-              f.responsavel === "eu"
-                ? "border-primary bg-accent font-semibold text-accent-foreground"
-                : "text-muted-foreground hover:bg-muted",
-            )}
-          >
-            Minhas
-          </Link>
-          <Link
-            href={enderecoProducao(f, {
-              status: f.status === "atrasadas" ? "abertas" : "atrasadas",
-            })}
-            aria-pressed={f.status === "atrasadas"}
-            className={cn(
-              "rounded-full border px-3 py-1.5 text-sm",
-              f.status === "atrasadas"
-                ? "border-destructive bg-red-50 font-semibold text-destructive"
-                : "text-muted-foreground hover:bg-muted",
-            )}
-          >
-            Atrasadas
-          </Link>
-          {perfil.mesesRapidos &&
-            ([
-              ["Este mês", hojeMes],
-              ["Próximo mês", proximoMes],
-            ] as const).map(([nome, valor]) => {
-              const ligado = f.mes === valor && !f.semestre && !f.bimestre;
-              return (
-                <Link
-                  key={valor}
-                  href={enderecoProducao(f, {
-                    mes: ligado ? null : valor,
-                    semestre: null,
-                    bimestre: null,
-                    ...(f.vista === "kanban" && !ligado
-                      ? { vista: "calendario" as const }
-                      : {}),
-                  })}
-                  aria-pressed={ligado}
-                  className={cn(
-                    "rounded-full border px-3 py-1.5 text-sm",
-                    ligado
-                      ? "border-primary bg-accent font-semibold text-accent-foreground"
-                      : "text-muted-foreground hover:bg-muted",
-                  )}
-                >
-                  {nome}
-                </Link>
-              );
-            })}
-          {perfil.semestre &&
-            semestres.map((sm) => {
-              const ligado = f.semestre === sm;
-              return (
-                <Link
-                  key={sm}
-                  href={enderecoProducao(f, {
-                    semestre: ligado ? null : sm,
-                    bimestre: null,
-                    mes: null,
-                    // um período longo se lê melhor em lista
-                    ...(!ligado && f.vista !== "tabela"
-                      ? { vista: "tabela" as const }
-                      : {}),
-                  })}
-                  aria-pressed={ligado}
-                  className={cn(
-                    "rounded-full border px-3 py-1.5 text-sm",
-                    ligado
-                      ? "border-primary bg-accent font-semibold text-accent-foreground"
-                      : "text-muted-foreground hover:bg-muted",
-                  )}
-                >
-                  {sm.slice(5)}º semestre
-                </Link>
-              );
-            })}
-        </nav>
+            <Link
+              href={enderecoProducao(f, {
+                status: f.status === "atrasadas" ? "abertas" : "atrasadas",
+              })}
+              aria-pressed={f.status === "atrasadas"}
+              className={cn(
+                "rounded-full border px-3 py-1.5 text-sm",
+                f.status === "atrasadas"
+                  ? "border-destructive bg-red-50 font-semibold text-destructive"
+                  : "text-muted-foreground hover:bg-muted",
+              )}
+            >
+              Atrasadas
+            </Link>
+            {perfil.mesesRapidos &&
+              (
+                [
+                  ["Este mês", hojeMes],
+                  ["Próximo mês", proximoMes],
+                ] as const
+              ).map(([nome, valor]) => {
+                const ligado = f.mes === valor && !f.semestre && !f.bimestre;
+                return (
+                  <Link
+                    key={valor}
+                    href={enderecoProducao(f, {
+                      mes: ligado ? null : valor,
+                      semestre: null,
+                      bimestre: null,
+                      ...(f.vista === "kanban" && !ligado
+                        ? { vista: "calendario" as const }
+                        : {}),
+                    })}
+                    aria-pressed={ligado}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-sm",
+                      ligado
+                        ? "border-primary bg-accent font-semibold text-accent-foreground"
+                        : "text-muted-foreground hover:bg-muted",
+                    )}
+                  >
+                    {nome}
+                  </Link>
+                );
+              })}
+            {perfil.semestre &&
+              semestres.map((sm) => {
+                const ligado = f.semestre === sm;
+                return (
+                  <Link
+                    key={sm}
+                    href={enderecoProducao(f, {
+                      semestre: ligado ? null : sm,
+                      bimestre: null,
+                      mes: null,
+                      // um período longo se lê melhor em lista
+                      ...(!ligado && f.vista !== "tabela"
+                        ? { vista: "tabela" as const }
+                        : {}),
+                    })}
+                    aria-pressed={ligado}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-sm",
+                      ligado
+                        ? "border-primary bg-accent font-semibold text-accent-foreground"
+                        : "text-muted-foreground hover:bg-muted",
+                    )}
+                  >
+                    {sm.slice(5)}º semestre
+                  </Link>
+                );
+              })}
+          </nav>
         </>
       }
     >
-
       <form
         action="/producao"
         className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3"
@@ -337,6 +340,26 @@ export function BarraProducao({
             </select>
           </div>
         )}
+        {marcasVisiveis.length > 0 && (
+          <div className={campo}>
+            <label htmlFor="f-marca" className={rotulo}>
+              Marca
+            </label>
+            <select
+              id="f-marca"
+              name="marca"
+              defaultValue={f.marca ?? ""}
+              className={cn(seletor, "h-9")}
+            >
+              <option value="">Todas</option>
+              {marcasVisiveis.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         {perfil.plataforma && (
           <div className={campo}>
             <label htmlFor="f-plataforma" className={rotulo}>
@@ -415,6 +438,7 @@ export function BarraProducao({
                 formato: null,
                 tema: null,
                 plataforma: null,
+                marca: null,
                 semestre: null,
                 bimestre: null,
                 q: "",

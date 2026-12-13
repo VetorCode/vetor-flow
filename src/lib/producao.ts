@@ -42,6 +42,8 @@ export type Filtros = {
   tema: string | null;
   /** Canal/plataforma da peça (Instagram, LinkedIn, YouTube...). */
   plataforma: string | null;
+  /** Marca do cliente (um cliente pode ter mais de uma). */
+  marca: string | null;
   /** AAAA-1 ou AAAA-2: semestre da publicação. */
   semestre: string | null;
   /** AAAA-1 a AAAA-6: bimestre da publicação. */
@@ -72,6 +74,7 @@ export function lerFiltros(b: Bruto): Filtros {
   const etapa = um(b.etapa)?.trim().slice(0, 80);
   const tema = um(b.tema);
   const plataforma = um(b.plataforma)?.trim().slice(0, 40);
+  const marca = um(b.marca);
   const semestre = um(b.semestre);
   const bimestre = um(b.bimestre);
   return {
@@ -97,6 +100,7 @@ export function lerFiltros(b: Bruto): Filtros {
     cal: cal && cal in CALENDARIO_POR ? (cal as CalendarioPor) : "pub",
     tema: tema && UUID.test(tema) ? tema : null,
     plataforma: plataforma ? plataforma : null,
+    marca: marca && UUID.test(marca) ? marca : null,
     semestre: semestre && SEMESTRE.test(semestre) ? semestre : null,
     bimestre: bimestre && BIMESTRE.test(bimestre) ? bimestre : null,
     vistaEscolhida: !!vista && vista in VISTAS,
@@ -117,6 +121,7 @@ const PADRAO: Filtros = {
   cal: "pub",
   tema: null,
   plataforma: null,
+  marca: null,
   semestre: null,
   bimestre: null,
   vistaEscolhida: false,
@@ -153,6 +158,7 @@ export function filtrosAtivos(f: Filtros) {
     f.formato,
     f.tema,
     f.plataforma,
+    f.marca,
     f.semestre,
     f.bimestre,
     f.q,

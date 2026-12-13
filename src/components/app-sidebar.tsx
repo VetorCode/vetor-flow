@@ -1,6 +1,7 @@
 import {
   Bell,
   CalendarDays,
+  CalendarRange,
   Building2,
   CheckSquare,
   Clapperboard,
@@ -129,6 +130,15 @@ export function AppSidebar({
       href: "/producao",
       icone: <CalendarDays className="size-4" />,
     },
+    ...(equipe
+      ? [
+          {
+            rotulo: "Planejamento",
+            href: "/planejamento",
+            icone: <CalendarRange className="size-4" />,
+          },
+        ]
+      : []),
     ...(equipe && (podeCriarPedido || podeTriar)
       ? [
           {

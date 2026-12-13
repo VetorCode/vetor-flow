@@ -10,7 +10,15 @@ export const ROTULO_PERFIL: Record<Perfil, string> = {
 };
 
 export type ChaveBloco =
-  "atencao" | "diagnostico" | "carga" | "fluxo" | "devolucoes" | "datas";
+  | "atencao"
+  | "diagnostico"
+  | "magic"
+  | "andamento"
+  | "gargalo"
+  | "carga"
+  | "fluxo"
+  | "devolucoes"
+  | "datas";
 
 export const BLOCOS: {
   chave: ChaveBloco;
@@ -30,6 +38,27 @@ export const BLOCOS: {
     rotulo: "Saúde das parcerias",
     descricao:
       "Risco de ruído por cliente e o que fazer para proteger a parceria.",
+    perfis: ["gestor", "atendimento"],
+  },
+  {
+    chave: "magic",
+    rotulo: "Magic Number: posts aprovados no mês",
+    descricao:
+      "Quantos posts os clientes aprovaram neste mês, comparado ao mês passado e por cliente.",
+    perfis: ["gestor", "atendimento"],
+  },
+  {
+    chave: "andamento",
+    rotulo: "Tarefas em andamento",
+    descricao:
+      "Cada tarefa em andamento: em que etapa está, com quem e desde quando.",
+    perfis: ["gestor", "atendimento"],
+  },
+  {
+    chave: "gargalo",
+    rotulo: "Onde a produção está parada",
+    descricao:
+      "Etapas com mais tarefas acumuladas, atrasadas ou sem dono, e há quantos dias.",
     perfis: ["gestor", "atendimento"],
   },
   {
@@ -196,5 +225,100 @@ export function lerFiltrosPainel(
     cliente: UUID.test(um("cliente")) ? um("cliente") : null,
     gravidade: g === 2 || g === 3 ? g : 1,
     dias: d === 7 || d === 90 ? d : 30,
+  };
+}
+
+export type TarefaAndamento = {
+  etapa: string;
+  tipo: string;
+  prazo: string | null;
+  iniciada_em: string | null;
+  pessoa_id: string | null;
+};
+
+export type Gargalo = {
+  etapa: string;
+  total: number;
+  atrasadas: number;
+  semDono: number;
+  /** dias da tarefa mais antiga na etapa */
+  maisAntigaDias: number;
+  comCliente: boolean;
+};
+
+/** Dias inteiros entre duas datas ISO (data ou timestamp); nunca negativo. */
+export function diasEntre(desdeIso: string | null, hojeIso: string): number {
+  if (!desdeIso) return 0;
+  const a = Date.parse(`${desdeIso.slice(0, 10)}T12:00:00Z`);
+  const b = Date.parse(`${hojeIso}T12:00:00Z`);
+  return Math.max(0, Math.round((b - a) / 86400000));
+}
+
+/** Agrupa as tarefas em andamento por etapa e ordena pelo pior gargalo (atrasadas, depois tempo parado). */
+export function calcularGargalos(
+  tarefas: TarefaAndamento[],
+  hoje: string,
+): Gargalo[] {
+  const por = new Map<string, Gargalo>();
+  for (const t of tarefas) {
+    const g = por.get(t.etapa) ?? {
+      etapa: t.etapa,
+      total: 0,
+      atrasadas: 0,
+      semDono: 0,
+      maisAntigaDias: 0,
+      comCliente: t.tipo === "aprovacao_cliente",
+    };
+    g.total++;
+    if (t.prazo && t.prazo < hoje) g.atrasadas++;
+    if (!t.pessoa_id && t.tipo !== "aprovacao_cliente") g.semDono++;
+    g.maisAntigaDias = Math.max(
+      g.maisAntigaDias,
+      diasEntre(t.iniciada_em, hoje),
+    );
+    por.set(t.etapa, g);
+  }
+  return [...por.values()].sort(
+    (a, b) =>
+      b.atrasadas - a.atrasadas ||
+      b.maisAntigaDias - a.maisAntigaDias ||
+      b.total - a.total,
+  );
+}
+
+/** Primeiro dia do mês de uma data ISO, deslocado em `meses` (pode ser negativo). */
+export function inicioDoMes(hojeIso: string, meses = 0): string {
+  const [a, m] = hojeIso.split("-").map(Number);
+  const d = new Date(Date.UTC(a, m - 1 + meses, 1));
+  return d.toISOString().slice(0, 10);
+}
+
+export type Aprovacao = {
+  peca_id: string;
+  cliente_id: string;
+  decidida_em: string;
+};
+
+/** Posts aprovados (peças distintas) por mês: este mês, o anterior e o ranking por cliente do mês. */
+export function calcularMagicNumber(aprovacoes: Aprovacao[], hojeIso: string) {
+  const ini = inicioDoMes(hojeIso);
+  const ant = inicioDoMes(hojeIso, -1);
+  const fim = inicioDoMes(hojeIso, 1);
+  const esteMes = new Map<string, string>();
+  const mesAnterior = new Set<string>();
+  for (const a of aprovacoes) {
+    const dia = a.decidida_em.slice(0, 10);
+    if (dia >= ini && dia < fim) esteMes.set(a.peca_id, a.cliente_id);
+    else if (dia >= ant && dia < ini) mesAnterior.add(a.peca_id);
+  }
+  const porCliente = new Map<string, number>();
+  for (const c of esteMes.values())
+    porCliente.set(c, (porCliente.get(c) ?? 0) + 1);
+  return {
+    total: esteMes.size,
+    anterior: mesAnterior.size,
+    porCliente: [...porCliente.entries()]
+      .map(([clienteId, total]) => ({ clienteId, total }))
+      .sort((a, b) => b.total - a.total),
   };
 }

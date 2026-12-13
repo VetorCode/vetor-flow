@@ -16,10 +16,18 @@ describe("filtros da produção", () => {
     expect(f).toEqual({
       vista: "kanban", cliente: ID, responsavel: "eu", etapa: "Design", status: "atrasadas",
       prioridade: "urgente", formato: ID, q: "natal", mes: "2026-12", cal: "prazo", servico: null,
-      tema: null, plataforma: null, semestre: null, bimestre: null, vistaEscolhida: true,
+      tema: null, plataforma: null, marca: null, semestre: null, bimestre: null, vistaEscolhida: true,
     });
     const ruim = lerFiltros({ vista: "mapa", cliente: "x'; drop", responsavel: "todos", status: "?", prioridade: "máxima", mes: "2026-13", cal: "x" });
     expect(ruim).toMatchObject({ vista: "tabela", cliente: null, responsavel: null, status: "abertas", prioridade: null, mes: null, cal: "pub" });
+  });
+
+  it("filtra por marca e descarta valor inválido", () => {
+    const f = lerFiltros({ marca: ID });
+    expect(f.marca).toBe(ID);
+    expect(lerFiltros({ marca: "x'; drop" }).marca).toBeNull();
+    expect(enderecoProducao(f)).toBe(`/producao?marca=${ID}`);
+    expect(filtrosAtivos(f)).toBe(1);
   });
 
   it("filtra por tema, plataforma e semestre, descartando o inválido", () => {

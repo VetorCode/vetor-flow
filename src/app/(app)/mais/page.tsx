@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Bell,
+  CalendarRange,
   Clapperboard,
   Building2,
   CircleHelp,
@@ -100,6 +101,11 @@ export default async function MaisPage() {
         {equipe && gerencia && (
           <Link href="/configuracoes" className={botao}>
             <Settings className="size-6" aria-hidden="true" /> Configurações
+          </Link>
+        )}
+        {equipe && (
+          <Link href="/planejamento" className={botao}>
+            <CalendarRange className="size-6" aria-hidden="true" /> Planejamento
           </Link>
         )}
         {equipe &&

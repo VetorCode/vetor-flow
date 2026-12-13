@@ -218,7 +218,7 @@ export function PainelRelatorio({
           }
         />
         <Tile
-          rotulo="Aprovadas"
+          rotulo="Posts aprovados no mês"
           valor={numero(t.aprovadas)}
           detalhe={
             pctAprov !== null

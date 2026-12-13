@@ -91,6 +91,7 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
       : consulta.eq("id", "00000000-0000-0000-0000-000000000000");
   if (f.tema) consulta = consulta.eq("tema_id", f.tema);
   if (f.plataforma) consulta = consulta.eq("plataforma", f.plataforma);
+  if (f.marca) consulta = consulta.eq("marca_id", f.marca);
   if (f.q)
     consulta = consulta.ilike("titulo", `%${f.q.replace(/[\\%_]/g, "\\$&")}%`);
 
@@ -124,6 +125,7 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
     { data: etapasConfig },
     { data: temasBd },
     membros,
+    { data: marcasBd },
   ] = await Promise.all([
     consulta,
     supabase
@@ -152,10 +154,15 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
       .order("frente")
       .order("ordem"),
     carregarMembrosEquipe(agencia),
+    supabase
+      .from("marcas")
+      .select("id, nome, cliente_id")
+      .eq("agencia_id", agencia)
+      .is("excluido_em", null)
+      .order("nome")
+      .limit(500),
   ]);
-  const temas = new Map(
-    (temasBd ?? []).map((t) => [t.id as string, t]),
-  );
+  const temas = new Map((temasBd ?? []).map((t) => [t.id as string, t]));
   const pecas = pecasBd ?? [];
 
   const pedidoIds = [...new Set(pecas.map((p) => p.pedido_id as string))];
@@ -229,7 +236,8 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
           : null,
       motivoDevolucao: (t?.motivo_devolucao as string | null) ?? null,
       temaId: (p.tema_id as string | null) ?? null,
-      tema: (temas.get(p.tema_id as string)?.nome as string | undefined) ?? null,
+      tema:
+        (temas.get(p.tema_id as string)?.nome as string | undefined) ?? null,
       temaCor:
         (temas.get(p.tema_id as string)?.cor as string | undefined) ?? null,
       frente:
@@ -296,6 +304,11 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
       cliente_id: string;
     }[],
     membros,
+    marcas: (marcasBd ?? []) as {
+      id: string;
+      nome: string;
+      cliente_id: string;
+    }[],
     limiteAtingido: pecas.length >= LIMITE,
     hoje,
     euId: pessoa.id,

@@ -13,6 +13,11 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { dataBr } from "@/lib/contratos";
 import { hojeIso, situacaoDoPrazo } from "@/lib/pedidos";
+import {
+  agruparSemana,
+  TITULO_GRUPO_SEMANA,
+  type GrupoSemana,
+} from "@/lib/minha-semana";
 import { temPermissao } from "@/lib/permissoes";
 import { cn } from "@/lib/utils";
 import {
@@ -166,11 +171,15 @@ async function MinhasTarefas() {
       string | undefined,
   }));
   const todas = [...triagens, ...comContexto];
-  const atrasadas = todas.filter((t) => t.situacao === "atrasada");
-  const paraHoje = todas.filter((t) => t.situacao === "hoje");
-  const proximas = todas.filter(
-    (t) => t.situacao === "proxima" || t.situacao === "sem_prazo",
-  );
+  const porGrupo = agruparSemana(todas);
+  const atrasadas = [
+    ...porGrupo.cliente.filter((t) => t.situacao === "atrasada"),
+    ...porGrupo.atrasadas,
+  ];
+  const paraHoje = [
+    ...porGrupo.cliente.filter((t) => t.situacao === "hoje"),
+    ...porGrupo.hoje,
+  ];
 
   const resumo = [
     {
@@ -186,11 +195,13 @@ async function MinhasTarefas() {
     },
     { rotulo: "Menções novas", valor: 0, cor: "" },
   ];
-  const grupos = [
-    { titulo: "Atrasadas", itens: atrasadas },
-    { titulo: "Para hoje", itens: paraHoje },
-    { titulo: "Próximas", itens: proximas },
-  ].filter((g) => g.itens.length);
+  const grupos = (["cliente", "atrasadas", "hoje", "no_prazo"] as GrupoSemana[])
+    .map((g) => ({
+      chave: g,
+      titulo: TITULO_GRUPO_SEMANA[g],
+      itens: porGrupo[g],
+    }))
+    .filter((g) => g.itens.length);
 
   return (
     <>
@@ -226,7 +237,14 @@ async function MinhasTarefas() {
         )}
         {grupos.map((g) => (
           <div key={g.titulo}>
-            <h3 className="bg-muted/40 px-5 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <h3
+              className={cn(
+                "px-5 py-2 text-xs font-semibold tracking-wide uppercase",
+                g.chave === "cliente"
+                  ? "bg-orange-50 text-orange-900"
+                  : "bg-muted/40 text-muted-foreground",
+              )}
+            >
               {g.titulo} ({g.itens.length})
             </h3>
             <ul>
