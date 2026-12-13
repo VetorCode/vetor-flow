@@ -14,7 +14,11 @@ export default function LoginPage() {
       rodape={
         <>
           Ainda não tem conta?{" "}
-          <Suspense fallback={<span className="font-semibold text-primary">Criar conta</span>}>
+          <Suspense
+            fallback={
+              <span className="font-semibold text-primary">Criar conta</span>
+            }
+          >
             <LinkComRetorno href="/cadastro">Criar conta</LinkComRetorno>
           </Suspense>
         </>
@@ -22,7 +26,7 @@ export default function LoginPage() {
     >
       <Suspense fallback={<div className="h-56" />}>
         <AvisoConvite />
-        <LoginForm />
+        <LoginForm google={process.env.LOGIN_GOOGLE === "1"} />
       </Suspense>
     </AuthCard>
   );

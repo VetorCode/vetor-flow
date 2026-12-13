@@ -14,7 +14,11 @@ export default function CadastroPage() {
       rodape={
         <>
           Já tem conta?{" "}
-          <Suspense fallback={<span className="font-semibold text-primary">Entrar</span>}>
+          <Suspense
+            fallback={
+              <span className="font-semibold text-primary">Entrar</span>
+            }
+          >
             <LinkComRetorno href="/login">Entrar</LinkComRetorno>
           </Suspense>
         </>
@@ -22,7 +26,7 @@ export default function CadastroPage() {
     >
       <Suspense fallback={<div className="h-80" />}>
         <AvisoConvite />
-        <CadastroForm />
+        <CadastroForm google={process.env.LOGIN_GOOGLE === "1"} />
       </Suspense>
     </AuthCard>
   );
