@@ -2,6 +2,23 @@
 
 Itens combinados com o dono para construir no futuro. Nada aqui foi iniciado.
 
+## Ordem de construção (definida em 13/12/2026)
+
+Os detalhes de cada item estão nas seções abaixo.
+
+- **Fase 1, pronto para outras agências:** termo de aceite; LGPD própria; aprovação por link sem login;
+  marca branca no portal; entrar com Google; Área Admin da Plataforma.
+- **Fase 2, dia a dia da produção:** Minha semana em 4 grupos; tarefas em andamento e gargalo no Painel;
+  Magic Number; Planejamento mensal no cliente; alerta de entregáveis atrasados e briefing obrigatório;
+  filtro por marca na Produção.
+- **Fase 3, serviços e receita:** pedido Audiovisual (diária) e relatório de despesas; botão de Emergência;
+  cliente com duas empresas; auditoria de último acesso; limite mensal por cliente.
+- **Fase 4, dados, imagens e reuniões:** relatórios com mLabs; teste do Nano Banana 3 e modelos de campos
+  fixos; agendamento de reunião; pauta e transcrição.
+- **Fase 5, financeiro e plataforma:** financeiro enxuto; excluir dados da agência; localização do
+  dispositivo; teste para produtoras; layout do relatório em PDF.
+- **Sem data:** relatório por WhatsApp, assistente de IA, entrar com Apple, prints e vídeos na Central de Ajuda.
+
 ## Pedidos do dono (10/12/2026)
 
 - [ ] Auditoria por usuário: dono e gestor veem quando cada pessoa da equipe e cada cliente entrou no
