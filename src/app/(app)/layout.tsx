@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { BarraInferior } from "@/components/barra-inferior";
 import { TopoMobile } from "@/components/topo-mobile";
+import { BotaoSair } from "@/components/botao-sair";
 import { TourPopup } from "@/components/tour-popup";
 import { temPermissao } from "@/lib/permissoes";
 import { logoDaAgencia } from "@/lib/marca-agencia";
@@ -27,6 +28,8 @@ async function Shell({ children }: { children: React.ReactNode }) {
   if (!sessao.termoAceito) redirect("/conta/termo");
   if (!sessao.perfilCompleto) redirect("/conta/perfil?primeiro=1");
   if (!sessao.vinculos.length) redirect("/comecar");
+  if (sessao.ativo && sessao.ativo.agencia.status !== "ativa")
+    return <AgenciaSuspensa agencia={sessao.ativo.agencia.nome} />;
 
   // avisos não lidos (só a equipe recebe); o RLS já limita aos da própria pessoa
   let naoLidas = 0;
@@ -115,5 +118,21 @@ function EsqueletoShell() {
         <div className="mt-3 h-8 w-64 animate-pulse rounded bg-muted" />
       </div>
     </div>
+  );
+}
+
+/** A plataforma suspendeu a agência: ninguém dela entra até ser reativada. */
+function AgenciaSuspensa({ agencia }: { agencia: string }) {
+  return (
+    <main className="flex min-h-dvh items-center justify-center px-4 py-12">
+      <div className="flex w-full max-w-sm flex-col gap-4 rounded-xl border bg-card p-6 text-center shadow-xs">
+        <h1 className="text-xl font-bold tracking-tight">Acesso suspenso</h1>
+        <p className="text-sm text-muted-foreground">
+          O acesso de {agencia} ao Vetor Flow está suspenso no momento. Fale com
+          a Vetor Digital para saber como reativar.
+        </p>
+        <BotaoSair grande />
+      </div>
+    </main>
   );
 }

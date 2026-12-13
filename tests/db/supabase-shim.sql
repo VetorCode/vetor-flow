@@ -27,7 +27,8 @@ create table auth.users (
   email              text,
   raw_user_meta_data jsonb default '{}'::jsonb,
   encrypted_password text default '',
-  created_at         timestamptz default now()
+  created_at         timestamptz default now(),
+  last_sign_in_at    timestamptz
 );
 
 create function auth.jwt() returns jsonb language sql stable as $$

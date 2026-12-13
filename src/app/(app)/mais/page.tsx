@@ -8,6 +8,7 @@ import {
   FileBarChart2,
   FileText,
   Settings,
+  ShieldCheck,
   UserCog,
 } from "lucide-react";
 import { BotaoSair } from "@/components/botao-sair";
@@ -23,7 +24,7 @@ const botao =
   "flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border bg-card p-3 text-center text-sm font-medium active:bg-muted";
 
 export default async function MaisPage() {
-  const { pessoa, ativo, vinculos } = await obterSessao();
+  const { pessoa, ativo, vinculos, adminPlataforma } = await obterSessao();
   const equipe = ativo?.cargo.tipo === "equipe";
   const permissoes = ativo?.cargo.permissoes;
   const gerencia =
@@ -100,6 +101,11 @@ export default async function MaisPage() {
             <Settings className="size-6" aria-hidden="true" /> Configurações
           </Link>
         )}
+        {adminPlataforma && (
+          <Link href="/plataforma" className={botao}>
+            <ShieldCheck className="size-6" aria-hidden="true" /> Plataforma
+          </Link>
+        )}
         <Link href="/minha-conta" className={botao}>
           <UserCog className="size-6" aria-hidden="true" /> Minha conta
         </Link>
@@ -115,7 +121,11 @@ export default async function MaisPage() {
           </h2>
           <div className="grid grid-cols-2 gap-3">
             {servicos.map((sv) => {
-              const { Icone, cor } = aparenciaDoServico(sv.nome, sv.icone, sv.cor);
+              const { Icone, cor } = aparenciaDoServico(
+                sv.nome,
+                sv.icone,
+                sv.cor,
+              );
               return (
                 <Link
                   key={sv.id}

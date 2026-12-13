@@ -10,6 +10,7 @@ import {
   ListChecks,
   Plus,
   Settings,
+  ShieldCheck,
 } from "lucide-react";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -77,7 +78,7 @@ export function AppSidebar({
   /** Portal do cliente: logo da agência (marca branca). */
   logoAgencia?: string | null;
 }) {
-  const { pessoa, ativo, vinculos } = sessao;
+  const { pessoa, ativo, vinculos, adminPlataforma } = sessao;
   const equipe = ativo?.cargo.tipo === "equipe";
   const gerencia =
     temPermissao(ativo?.cargo.permissoes, "membros.gerenciar") ||
@@ -150,6 +151,15 @@ export function AppSidebar({
             rotulo: "Configurações",
             href: "/configuracoes",
             icone: <Settings className="size-4" />,
+          },
+        ]
+      : []),
+    ...(adminPlataforma
+      ? [
+          {
+            rotulo: "Plataforma",
+            href: "/plataforma",
+            icone: <ShieldCheck className="size-4" />,
           },
         ]
       : []),
