@@ -15,7 +15,9 @@ Os detalhes de cada item estão nas seções abaixo.
   cliente com duas empresas; auditoria de último acesso; limite mensal por cliente.
 - **Propostas dentro do Flow:** etapa 1 feita; o que falta está na seção
   "Propostas" abaixo.
-- **Fase 4, dados, imagens e reuniões:** relatórios com mLabs; teste do Nano Banana 3 e modelos de campos
+- **Fase 4, dados, imagens e reuniões:** CRM de prospecção e leads; ata de reunião com sugestão de
+  tarefas; aviso de contrato a vencer; passagem automática entre áreas (seção "CRM, avisos e passagem
+  entre áreas"); relatórios com mLabs; teste do Nano Banana 3 e modelos de campos
   fixos; agendamento de reunião; pauta e transcrição; MCP do Vetor Flow e skills dos POPs (seção
   "MCP do Vetor Flow" abaixo).
 - **Fase 5, financeiro e plataforma:** financeiro enxuto; excluir dados da agência; localização do
@@ -84,11 +86,30 @@ e revisor de arte por IA. Ata de reunião por IA já está na seção Reuniões.
 ## Reuniões (pedido em 10/12/2026)
 
 - [ ] Agendamento de reunião: pontual e recorrente (semanal, mensal), com cliente, participantes, data,
-      hora e link da chamada. Avisos no Painel e na agenda de quem participa.
+      hora e link da chamada. Avisos no Painel e na agenda de quem participa. (Reforçado em 14/12/2026:
+      vale para reunião comercial, com lead ou prospect, e para reunião com cliente.)
+- [ ] Ata de reunião (pedido em 14/12/2026): registrar decisões e pendências na própria reunião, guardar
+      na ficha do cliente e sugerir tarefas com responsável e prazo a partir da ata; o responsável
+      aprova antes de virar pedido ou tarefa (mesmo fluxo da transcrição abaixo).
 - [ ] Pauta e transcrição da reunião, com sugestão de tarefas a partir do que foi dito (o responsável
       aprova antes de virar pedido ou tarefa). Decidir antes: construir dentro do sistema ou usar parceiro
       por API (ferramenta de transcrição que já grava reunião). Levantar custo, idioma (português) e LGPD:
       gravar e transcrever exige aviso e consentimento dos participantes.
+
+## CRM, avisos e passagem entre áreas (pedido em 14/12/2026)
+
+Ligam os POPs ao sistema (ver seção "POPs"): hoje o Flow começa na proposta e não cobre o que vem antes
+nem o que acontece sozinho entre uma área e outra.
+
+- [ ] Prospecção e leads (CRM): cadastro de lead com origem, responsável e etapa do funil (prospecção,
+      qualificação, reunião de diagnóstico, proposta, ganho ou perdido), motivo de perda, histórico de
+      contatos e próxima ação com data. A proposta nasce do lead, e o lead ganho vira cliente.
+- [ ] Aviso automático de contrato a vencer: avisos no Painel e por e-mail ao responsável pelo contrato
+      e ao comercial, em 90, 75, 60 e 30 dias antes do fim da vigência (prazos propostos no POP 8, a
+      confirmar), com atalho para renovar.
+- [ ] Passagem automática entre áreas: quando uma etapa termina (proposta aprovada, contrato ativado,
+      kickoff feito, peça aprovada, entrega feita), o sistema cria a tarefa da próxima área com
+      responsável e prazo e avisa quem recebe. As regras vêm dos POPs aprovados.
 
 ## Login social (pedido em 10/12/2026)
 
