@@ -119,6 +119,11 @@ Organograma, com "Sem gerente" / "Selecione o gerente").
 - [ ] Novo formato de visualizar o perfil do colaborador: cartão com foto, nome, cargo, status
       (online, off-line), atalhos de contato e abas (por exemplo Atividade, Organograma, Clientes e
       tarefas), no lugar da ficha atual.
+- [ ] Status online ou off-line (pedido em 14/12/2026): mostrar se cada pessoa da equipe está online ou
+      off-line, no perfil e nas listas de equipe. O sistema já guarda o último acesso de cada pessoa;
+      falta registrar a presença em tempo real (online enquanto o sistema está aberto, off-line depois
+      de alguns minutos sem uso). Decidir antes: se o cliente do portal vê o status da equipe e se cada
+      pessoa pode esconder o próprio status.
 - [ ] Organograma da agência: cada pessoa da equipe passa a ter um gestor direto (campo opcional);
       a tela mostra a árvore completa da agência e, no perfil, a linha hierárquica da pessoa. Quem pode
       mudar o gestor: dono e gestor. Os cargos e permissões existentes não mudam por causa disso.
