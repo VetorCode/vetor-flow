@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { exigirAcessoPropostas } from "../dados";
-import { FormularioProposta, itemVazio, type DadosForm } from "../formulario";
+import { FormularioProposta } from "../formulario";
+import { itemVazio, type DadosForm } from "../itens-form";
 
 export const metadata: Metadata = { title: "Nova proposta" };
 

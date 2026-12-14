@@ -2,11 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { carregarProposta } from "../../dados";
-import {
-  FormularioProposta,
-  novaChave,
-  type DadosForm,
-} from "../../formulario";
+import { FormularioProposta } from "../../formulario";
+import { novaChave, type DadosForm } from "../../itens-form";
 
 export const metadata: Metadata = { title: "Editar proposta" };
 
