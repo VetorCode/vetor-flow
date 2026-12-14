@@ -33,8 +33,9 @@ export type DadosForm = {
   itens: ItemForm[];
 };
 
-let contador = 0;
-export const novaChave = () => `i${++contador}`;
+// Chave única: o servidor e o navegador geram chaves na mesma tela, então um contador
+// repetiria "i1" nos dois lados e o ajuste de um serviço mudaria o outro.
+export const novaChave = () => `i${crypto.randomUUID()}`;
 export const itemVazio = (): ItemForm => ({
   chave: novaChave(),
   titulo: "",
