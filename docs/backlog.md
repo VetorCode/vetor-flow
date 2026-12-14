@@ -2,7 +2,26 @@
 
 Itens combinados com o dono para construir no futuro. Nada aqui foi iniciado.
 
-## Ordem de construção (definida em 13/12/2026)
+## Prioridades atuais (definidas pelo dono em 14/12/2026)
+
+Esta é a ordem que vale agora. Os detalhes de cada item estão nas seções abaixo.
+
+1. **Propostas, parte 2:** serviços puxados do catálogo (com aprovação do gestor ou do dono), pacotes de
+   recorrência e o visual da Base44. Liga proposta, contrato e execução.
+2. **Comercial:** CRM de prospecção e leads, agendamento de reunião e ata de reunião com sugestão de
+   tarefas.
+3. **Automações entre áreas:** aviso de contrato a vencer e passagem automática entre áreas.
+4. **Equipe:** novo perfil do colaborador, organograma e status online ou off-line.
+5. **MCP do Vetor Flow e skills dos POPs:** o Claude passa a agir dentro do sistema, primeiro só lendo,
+   depois escrevendo.
+6. **Financeiro enxuto e plataforma:** financeiro, excluir dados da agência, localização do dispositivo
+   e layout do relatório em PDF.
+
+Fora da lista de prioridades, para depois: diárias etapas 3 e 4 (clima, rota, PDF da Ordem do Dia e
+planejamento do dia); aprovar o POP e criar o documento final; dados e imagens (mLabs, Nano Banana 3,
+pauta e transcrição); itens sem data.
+
+## Ordem de construção por fases (definida em 13/12/2026)
 
 Os detalhes de cada item estão nas seções abaixo.
 
