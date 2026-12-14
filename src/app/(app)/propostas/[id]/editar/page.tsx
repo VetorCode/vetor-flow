@@ -31,6 +31,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
     formatos,
     servicos,
     sugestoes,
+    pacotes,
   } = await carregarProposta(id);
   if (p.status === "aprovada" || p.status === "recusada")
     redirect(`/propostas/${p.id}`);
@@ -83,6 +84,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       formatos={formatos}
       servicos={servicos}
       sugestoes={sugestoes}
+      pacotes={pacotes}
     />
   );
 }

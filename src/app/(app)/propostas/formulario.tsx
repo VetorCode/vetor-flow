@@ -15,6 +15,7 @@ import {
   type CobrancaItem,
 } from "@/lib/propostas";
 import { cadastrarServicoNaProposta, salvarProposta } from "./actions";
+import type { Pacote } from "@/lib/pacotes";
 import type { ServicoCatalogo } from "./dados";
 import { itemVazio, type DadosForm, type ItemForm } from "./itens-form";
 
@@ -43,12 +44,14 @@ export function FormularioProposta({
   formatos,
   servicos: servicosIniciais,
   sugestoes: sugestoesIniciais,
+  pacotes,
 }: {
   inicial: DadosForm;
   clientes: Opcao[];
   formatos: Opcao[];
   servicos: ServicoCatalogo[];
   sugestoes: ServicoCatalogo[];
+  pacotes: Pacote[];
 }) {
   const router = useRouter();
   const [d, setD] = useState(inicial);
@@ -134,6 +137,26 @@ export function FormularioProposta({
       setCriando(null);
     });
   }
+  /** Põe todos os serviços do pacote na proposta; o item vazio de partida é aproveitado. */
+  const adicionarPacote = (id: string) => {
+    const pac = pacotes.find((x) => x.id === id);
+    if (!pac) return;
+    const novos = pac.itens.map((p) => ({
+      ...itemVazio(),
+      titulo: p.titulo,
+      descricao: p.descricao ?? "",
+      inclui: p.inclui.join("\n"),
+      vinculo: p.servico_id ? `servico:${p.servico_id}` : "",
+      quantidade: String(p.quantidade),
+      periodicidade: p.periodicidade,
+      valor: String(p.valor_unitario).replace(".", ","),
+    }));
+    setD((x) => {
+      const vazio = (i: ItemForm) => !i.titulo.trim() && !i.vinculo;
+      const atuais = x.itens.length === 1 && vazio(x.itens[0]!) ? [] : x.itens;
+      return { ...x, itens: [...atuais, ...novos] };
+    });
+  };
   const mover = (n: number, delta: number) =>
     setD((x) => {
       const itens = [...x.itens];
@@ -590,6 +613,24 @@ export function FormularioProposta({
         >
           <Plus className="size-4" /> Adicionar serviço
         </Button>
+        {pacotes.length > 0 && (
+          <label className={campo}>
+            Adicionar um pacote de serviços
+            <select
+              className="h-10 max-w-sm rounded-md border border-input bg-card px-3 text-sm font-normal"
+              value=""
+              onChange={(e) => adicionarPacote(e.target.value)}
+            >
+              <option value="">Escolha um pacote…</option>
+              {pacotes.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome} ({p.itens.length}{" "}
+                  {p.itens.length === 1 ? "serviço" : "serviços"})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <p className="text-sm tabular-nums">
           Total: <strong>{dinheiro(totais.mensal)}</strong> por mês ·{" "}
           <strong>{dinheiro(totais.unico)}</strong> pagamento único

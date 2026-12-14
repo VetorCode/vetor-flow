@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { exigirAcessoPropostas, type ServicoCatalogo } from "../dados";
+import {
+  carregarPacotes,
+  exigirAcessoPropostas,
+  type ServicoCatalogo,
+} from "../dados";
 import { FormularioProposta } from "../formulario";
 import { itemVazio, type DadosForm } from "../itens-form";
 
@@ -48,6 +52,7 @@ async function Conteudo() {
         .is("excluido_em", null)
         .order("nome"),
     ]);
+  const pacotes = await carregarPacotes(supabase, ativo.agencia.id);
   const inicial: DadosForm = {
     id: null,
     cliente_id: null,
@@ -70,6 +75,7 @@ async function Conteudo() {
       clientes={cs ?? []}
       formatos={fs ?? []}
       servicos={(ss ?? []) as unknown as ServicoCatalogo[]}
+      pacotes={pacotes}
       sugestoes={(sg ?? []) as unknown as ServicoCatalogo[]}
     />
   );

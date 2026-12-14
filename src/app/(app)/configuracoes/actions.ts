@@ -653,3 +653,76 @@ export async function salvarCorAgencia(
   if (!data?.length) return { erro: "Você não tem permissão para fazer isso." };
   return pronto("Cor salva. Ela já vale nos próximos relatórios.");
 }
+
+// ---------------------------------------------------------------------------
+// Pacotes de serviços
+// ---------------------------------------------------------------------------
+
+const itemPacote = z.object({
+  servico_id: uuid.nullable().default(null),
+  titulo: texto(2, 160, "Nome do serviço do pacote"),
+  descricao: z.string().trim().max(2000).default(""),
+  inclui: z.array(z.string().trim().max(200)).max(30).default([]),
+  quantidade: z.coerce.number().int().min(1).max(100000).default(1),
+  periodicidade: z.enum(["mensal", "vigencia", "avulso"]),
+  valor: z.string().max(20).default(""),
+});
+const pacote = z.object({
+  id: uuid.nullable(),
+  nome: texto(2, 80, "Nome do pacote"),
+  descricao: z.string().trim().max(1000).default(""),
+  itens: z
+    .array(itemPacote)
+    .min(1, "O pacote precisa de pelo menos 1 serviço.")
+    .max(40),
+});
+export type DadosPacote = z.input<typeof pacote>;
+
+export async function salvarPacote(dados: DadosPacote): Promise<EstadoAcao> {
+  const r = pacote.safeParse(dados);
+  if (!r.success)
+    return { erro: r.error.issues[0]?.message ?? "Confira os dados." };
+  const { lerDinheiro } = await import("@/lib/contratos");
+  const itens = [];
+  for (const i of r.data.itens) {
+    const valor = i.valor === "" ? 0 : lerDinheiro(i.valor);
+    if (valor === null || Number.isNaN(valor))
+      return {
+        erro: `Valor de "${i.titulo}": use algo como 1500 ou 1.500,50.`,
+      };
+    itens.push({
+      servico_id: i.servico_id,
+      titulo: i.titulo,
+      descricao: i.descricao,
+      inclui: i.inclui.filter(Boolean),
+      quantidade: i.quantidade,
+      periodicidade: i.periodicidade,
+      valor_unitario: valor,
+    });
+  }
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("salvar_pacote", {
+    p_id: r.data.id,
+    p_nome: r.data.nome,
+    p_descricao: r.data.descricao,
+    p_itens: itens,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/configuracoes/pacotes");
+  revalidatePath("/propostas", "layout");
+  return pronto("Pacote salvo.");
+}
+
+export async function excluirPacote(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { erro: "Pacote inválido." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("excluir_pacote", { p_id: id.data });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/configuracoes/pacotes");
+  revalidatePath("/propostas", "layout");
+  return pronto("Pacote excluído.");
+}

@@ -8,6 +8,7 @@ const ABAS = [
   { href: "/configuracoes/membros", rotulo: "Membros e convites" },
   { href: "/configuracoes/cargos", rotulo: "Cargos" },
   { href: "/configuracoes/servicos", rotulo: "Serviços e formatos" },
+  { href: "/configuracoes/pacotes", rotulo: "Pacotes" },
   { href: "/configuracoes/unidades", rotulo: "Unidades" },
   { href: "/configuracoes/identidade", rotulo: "Identidade" },
   { href: "/configuracoes/painel", rotulo: "Painel" },

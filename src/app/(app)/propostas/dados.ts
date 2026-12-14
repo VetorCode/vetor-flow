@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import type { Pacote } from "@/lib/pacotes";
 import { temPermissao } from "@/lib/permissoes";
 import type { ItemProposta, Pagamento, StatusProposta } from "@/lib/propostas";
 import { obterSessao } from "@/lib/sessao";
@@ -156,9 +157,50 @@ export async function carregarProposta(id: string) {
     formatos: (fs ?? []) as { id: string; nome: string }[],
     servicos: (ss ?? []) as unknown as ServicoCatalogo[],
     sugestoes: (sg ?? []) as unknown as ServicoCatalogo[],
+    pacotes: await carregarPacotes(supabase, ativo.agencia.id),
     destinatario:
       proposta.prospecto_nome ??
       clientes.find((c) => c.id === proposta.cliente_id)?.nome ??
       "—",
   };
+}
+
+/** Pacotes da agência com os seus serviços, na ordem. */
+export async function carregarPacotes(
+  supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
+  agencia: string,
+): Promise<Pacote[]> {
+  const [{ data: ps }, { data: is }] = await Promise.all([
+    supabase
+      .from("pacotes_servicos")
+      .select("id, nome, descricao")
+      .eq("agencia_id", agencia)
+      .is("excluido_em", null)
+      .order("nome"),
+    supabase
+      .from("pacote_itens")
+      .select(
+        "pacote_id, servico_id, titulo, descricao, inclui, quantidade, periodicidade, valor_unitario",
+      )
+      .eq("agencia_id", agencia)
+      .is("excluido_em", null)
+      .order("ordem"),
+  ]);
+  return (ps ?? []).map((p) => ({
+    id: p.id as string,
+    nome: p.nome as string,
+    descricao: p.descricao as string | null,
+    itens: (is ?? [])
+      .filter((i) => i.pacote_id === p.id)
+      .map((i) => ({
+        servico_id: i.servico_id as string | null,
+        titulo: i.titulo as string,
+        descricao: i.descricao as string | null,
+        inclui: (i.inclui ?? []) as string[],
+        quantidade: i.quantidade as number,
+        periodicidade:
+          i.periodicidade as Pacote["itens"][number]["periodicidade"],
+        valor_unitario: i.valor_unitario as number | string,
+      })),
+  }));
 }
