@@ -107,7 +107,7 @@ e revisor de arte por IA. Ata de reunião por IA já está na seção Reuniões.
 - [x] Agendamento de reunião: pontual e recorrente (semanal, mensal), com cliente, participantes, data,
       hora e link da chamada. Avisos no Painel e na agenda de quem participa. (Reforçado em 14/12/2026:
       vale para reunião comercial, com lead ou prospect, e para reunião com cliente.)
-- [ ] Ata de reunião (pedido em 14/12/2026): registrar decisões e pendências na própria reunião, guardar
+- [x] Ata de reunião (pedido em 14/12/2026): registrar decisões e pendências na própria reunião, guardar
       na ficha do cliente e sugerir tarefas com responsável e prazo a partir da ata; o responsável
       aprova antes de virar pedido ou tarefa (mesmo fluxo da transcrição abaixo).
 - [ ] Pauta e transcrição da reunião, com sugestão de tarefas a partir do que foi dito (o responsável
@@ -234,8 +234,8 @@ ligados ao catálogo como franquia.
       que fica "pendente" até o gestor ou o dono confirmar. O item da proposta guarda o vínculo com o
       serviço, para ligar proposta, contrato e o que precisa ser executado.
 - [~] Visual da proposta igual ao da Base44 (etapa 1 feita: link escuro com capa, seções, cartões e investimento em destaque, botão PDF; falta escolher a diagramação de cada serviço e a capa com imagem) (pedido em 14/12/2026): link bonito e impactante, com
-      diagramação e layout dos textos controlados pela agência (capa, seções, ordem, destaque).
-      Avaliar blocos reordenáveis por proposta e um modelo visual padrão por agência.
+  diagramação e layout dos textos controlados pela agência (capa, seções, ordem, destaque).
+  Avaliar blocos reordenáveis por proposta e um modelo visual padrão por agência.
 - [x] Serviços pré-cadastrados e pacotes de recorrência: escolher da lista de serviços e formatos da agência,
       ou aplicar um pacote pronto (itens, valores e periodicidade mensal já preenchidos), em vez de
       digitar item por item.

@@ -24,6 +24,7 @@ export function AbasCliente({
     { href: `${base}/datas`, rotulo: "Datas" },
     { href: `${base}/acessos`, rotulo: "Acesso ao portal" },
     ...(contratos ? [{ href: `${base}/contratos`, rotulo: "Contratos" }] : []),
+    { href: `${base}/reunioes`, rotulo: "Reuniões" },
     { href: `${base}/arquivos`, rotulo: "Arquivos" },
     ...(historico ? [{ href: `${base}/historico`, rotulo: "Histórico" }] : []),
   ];

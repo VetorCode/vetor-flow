@@ -63,98 +63,98 @@ export default async function MarcaPage({
         <KitDeMarca clienteId={cliente.id} podeEditar={podeEditar} />
       </section>
 
-    <FormAcao acao={salvarMarca} mostrarOk className="flex flex-col gap-6">
-      <input type="hidden" name="cliente_id" value={cliente.id} />
-      <fieldset disabled={!podeEditar} className="contents">
-        <section
-          aria-labelledby="t-identidade"
-          className="rounded-xl border bg-card p-5"
-        >
-          <h2 id="t-identidade" className="mb-1 text-base font-semibold">
-            Identidade visual
-          </h2>
-          <p className="mb-4 text-sm text-muted-foreground">
-            A equipe consulta aqui antes de criar.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="cores" className="text-sm font-medium">
-                Cores (códigos, separados por vírgula)
-              </label>
-              <Input
-                id="cores"
-                name="cores"
-                defaultValue={cores.join(", ")}
-                placeholder="#0E7C74, #111827"
-              />
-              {cores.length > 0 && (
-                <div className="mt-1 flex flex-wrap gap-2" aria-hidden="true">
-                  {cores.map((cor) => (
-                    <span
-                      key={cor}
-                      className="flex items-center gap-1.5 text-xs text-muted-foreground"
-                    >
-                      <span
-                        className="size-5 rounded border"
-                        style={{ background: cor }}
-                      />
-                      {cor}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="fontes" className="text-sm font-medium">
-                Fontes
-              </label>
-              <Input
-                id="fontes"
-                name="fontes"
-                defaultValue={(marca.fontes as string) ?? ""}
-                placeholder="Ex.: Montserrat (títulos), Inter (texto)"
-              />
-            </div>
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="t-plataforma"
-          className="rounded-xl border bg-card p-5"
-        >
-          <h2 id="t-plataforma" className="mb-4 text-base font-semibold">
-            Plataforma de marca
-          </h2>
-          <div className="grid gap-4 lg:grid-cols-2">
-            {CAMPOS.map(([nome, rotulo, ajuda]) => (
-              <div
-                key={nome}
-                className={`flex flex-col gap-1.5 ${nome === "briefing" || nome === "padroes_visuais" ? "lg:col-span-2" : ""}`}
-              >
-                <label htmlFor={nome} className="text-sm font-medium">
-                  {rotulo}
+      <FormAcao acao={salvarMarca} mostrarOk className="flex flex-col gap-6">
+        <input type="hidden" name="cliente_id" value={cliente.id} />
+        <fieldset disabled={!podeEditar} className="contents">
+          <section
+            aria-labelledby="t-identidade"
+            className="rounded-xl border bg-card p-5"
+          >
+            <h2 id="t-identidade" className="mb-1 text-base font-semibold">
+              Identidade visual
+            </h2>
+            <p className="mb-4 text-sm text-muted-foreground">
+              A equipe consulta aqui antes de criar.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="cores" className="text-sm font-medium">
+                  Cores (códigos, separados por vírgula)
                 </label>
-                {ajuda && (
-                  <p className="text-xs text-muted-foreground">{ajuda}</p>
+                <Input
+                  id="cores"
+                  name="cores"
+                  defaultValue={cores.join(", ")}
+                  placeholder="#0E7C74, #111827"
+                />
+                {cores.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-2" aria-hidden="true">
+                    {cores.map((cor) => (
+                      <span
+                        key={cor}
+                        className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                      >
+                        <span
+                          className="size-5 rounded border"
+                          style={{ background: cor }}
+                        />
+                        {cor}
+                      </span>
+                    ))}
+                  </div>
                 )}
-                <textarea
-                  id={nome}
-                  name={nome}
-                  defaultValue={(marca[nome] as string) ?? ""}
-                  rows={nome === "briefing" ? 6 : 3}
-                  className={area}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="fontes" className="text-sm font-medium">
+                  Fontes
+                </label>
+                <Input
+                  id="fontes"
+                  name="fontes"
+                  defaultValue={(marca.fontes as string) ?? ""}
+                  placeholder="Ex.: Montserrat (títulos), Inter (texto)"
                 />
               </div>
-            ))}
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="t-plataforma"
+            className="rounded-xl border bg-card p-5"
+          >
+            <h2 id="t-plataforma" className="mb-4 text-base font-semibold">
+              Plataforma de marca
+            </h2>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {CAMPOS.map(([nome, rotulo, ajuda]) => (
+                <div
+                  key={nome}
+                  className={`flex flex-col gap-1.5 ${nome === "briefing" || nome === "padroes_visuais" ? "lg:col-span-2" : ""}`}
+                >
+                  <label htmlFor={nome} className="text-sm font-medium">
+                    {rotulo}
+                  </label>
+                  {ajuda && (
+                    <p className="text-xs text-muted-foreground">{ajuda}</p>
+                  )}
+                  <textarea
+                    id={nome}
+                    name={nome}
+                    defaultValue={(marca[nome] as string) ?? ""}
+                    rows={nome === "briefing" ? 6 : 3}
+                    className={area}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+        </fieldset>
+        {podeEditar && (
+          <div>
+            <BotaoEnviar tamanho="default">Salvar marca</BotaoEnviar>
           </div>
-        </section>
-      </fieldset>
-      {podeEditar && (
-        <div>
-          <BotaoEnviar tamanho="default">Salvar marca</BotaoEnviar>
-        </div>
-      )}
-    </FormAcao>
+        )}
+      </FormAcao>
     </div>
   );
 }

@@ -171,6 +171,12 @@ async function Conteudo({
                 Abrir o lead
               </Link>
             )}
+            <Link
+              href={`/reunioes/${r.id}`}
+              className="text-xs text-primary underline"
+            >
+              Ata e pendências
+            </Link>
             <BotoesReuniao id={r.id} emSerie={r.serie_id != null} />
           </Card>
         ))}

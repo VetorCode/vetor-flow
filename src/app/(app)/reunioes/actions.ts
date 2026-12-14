@@ -100,3 +100,100 @@ export async function concluirReuniao(
   revalidatePath("/reunioes");
   return { ok: "Reunião marcada como realizada." };
 }
+
+export async function salvarAta(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { erro: "Reunião inválida." };
+  const ata = texto(20000).parse(form.get("ata"));
+  const decisoes = texto(8000).parse(form.get("decisoes"));
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("salvar_ata", {
+    p_reuniao: id.data,
+    p_ata: ata,
+    p_decisoes: decisoes,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/reunioes", "layout");
+  revalidatePath("/clientes", "layout");
+  return { ok: "Ata salva." };
+}
+
+export async function sugerirPendencia(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  const resp = uuid.safeParse(form.get("responsavel"));
+  const descricao = z
+    .string()
+    .trim()
+    .min(2, "Descreva a pendência.")
+    .max(500)
+    .safeParse(form.get("descricao"));
+  if (!id.success) return { erro: "Reunião inválida." };
+  if (!resp.success) return { erro: "Escolha o responsável." };
+  if (!descricao.success)
+    return { erro: descricao.error.issues[0]?.message ?? "Confira os dados." };
+  const prazo = String(form.get("prazo") ?? "");
+  if (prazo && !/^\d{4}-\d{2}-\d{2}$/.test(prazo))
+    return { erro: "Prazo inválido." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("sugerir_pendencia", {
+    p_reuniao: id.data,
+    p_descricao: descricao.data,
+    p_responsavel: resp.data,
+    p_prazo: prazo || null,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath(`/reunioes/${id.data}`);
+  return { ok: "Pendência sugerida. O responsável foi avisado." };
+}
+
+export async function removerPendencia(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { erro: "Pendência inválida." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("remover_pendencia", { p_id: id.data });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/reunioes", "layout");
+  return { ok: "Pendência removida." };
+}
+
+export async function decidirPendencia(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  const decisao = z.enum(["aceita", "recusada"]).safeParse(form.get("decisao"));
+  if (!id.success || !decisao.success) return { erro: "Dados inválidos." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("decidir_pendencia", {
+    p_id: id.data,
+    p_decisao: decisao.data,
+    p_motivo: String(form.get("motivo") ?? "").slice(0, 300),
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/reunioes", "layout");
+  return {
+    ok: decisao.data === "aceita" ? "Pendência aceita." : "Pendência recusada.",
+  };
+}
+
+export async function concluirPendencia(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { erro: "Pendência inválida." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("concluir_pendencia", { p_id: id.data });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/reunioes", "layout");
+  return { ok: "Pendência concluída." };
+}
