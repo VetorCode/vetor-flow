@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, Download, FileText } from "lucide-react";
 import { dataBr, dinheiro } from "@/lib/contratos";
 import {
   ROTULO_CATEGORIA_DESPESA,
@@ -77,6 +77,12 @@ export default async function DespesasDasDiariasPage({
             equipe vê este relatório.
           </p>
         </div>
+        <Link
+          href={`/diarias/despesas/relatorio?${consulta}`}
+          className="inline-flex h-9 items-center gap-2 rounded-md border bg-card px-3 text-sm font-medium hover:bg-muted"
+        >
+          <FileText className="size-4" /> Relatório para imprimir
+        </Link>
         <a
           href={`/diarias/despesas/csv?${consulta}`}
           className="inline-flex h-9 items-center gap-2 rounded-md border bg-card px-3 text-sm font-medium hover:bg-muted"

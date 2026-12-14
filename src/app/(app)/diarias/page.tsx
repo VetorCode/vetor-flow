@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { FileBarChart2 } from "lucide-react";
+import { FileBarChart2, FileText } from "lucide-react";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { Input } from "@/components/ui/input";
 import { dataBr, dinheiro } from "@/lib/contratos";
 import {
   COR_STATUS_DIARIA,
-  ROTULO_CATEGORIA_DESPESA,
   ROTULO_COBERTURA,
   ROTULO_PERIODO,
   ROTULO_STATUS_DIARIA,
@@ -16,8 +15,14 @@ import {
 import { temPermissao } from "@/lib/permissoes";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { assinarCaminhos } from "@/lib/supabase/urls-arquivos";
 import { cn } from "@/lib/utils";
-import { decidirDiaria, lancarDespesa, removerDespesa } from "./actions";
+import { decidirDiaria } from "./actions";
+import { DespesaLinha } from "./despesa-linha";
+import {
+  FormularioDespesa,
+  type DespesaParaEditar,
+} from "./formulario-despesa";
 import { FormularioDiaria } from "./formulario-diaria";
 
 export const metadata: Metadata = { title: "Diárias" };
@@ -35,15 +40,19 @@ type Diaria = {
   nota: string | null;
   clientes: { nome: string } | { nome: string }[] | null;
 };
-type DespesaLinha = {
+type DespesaBd = {
   id: string;
   diaria_id: string;
-  categoria: keyof typeof ROTULO_CATEGORIA_DESPESA;
+  categoria: DespesaParaEditar["categoria"];
   descricao: string;
   valor: number | string;
+  comprovante_caminho: string | null;
+  painel_antes_caminho: string | null;
+  painel_depois_caminho: string | null;
+  foto_adicional_caminho: string | null;
+  gps_latitude: number | string | null;
+  gps_longitude: number | string | null;
 };
-
-const seletor = "h-9 rounded-md border border-input bg-card px-2 text-sm";
 
 export default async function DiariasPage() {
   const { ativo } = await obterSessao();
@@ -59,37 +68,71 @@ export default async function DiariasPage() {
   const hoje = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "America/Sao_Paulo",
   }).format(new Date());
-  const [{ data: lista }, { data: despesasBd }, { data: clientes }] =
-    await Promise.all([
-      supabase
-        .from("diarias")
-        .select(
-          "id, cliente_id, data, periodo, local, descricao, cobertura, valor, status, nota, clientes(nome)",
-        )
-        .gte(
-          "data",
-          new Date(new Date(`${hoje}T00:00:00Z`).getTime() - 60 * 86400000)
-            .toISOString()
-            .slice(0, 10),
-        )
-        .order("data")
-        .limit(200),
-      verDespesas
-        ? supabase
-            .from("diaria_despesas")
-            .select("id, diaria_id, categoria, descricao, valor")
-            .order("criado_em")
-        : Promise.resolve({ data: [] as DespesaLinha[] }),
-      supabase
-        .from("clientes")
-        .select("id, nome")
-        .in("status", ["ativo", "prospect"])
-        .is("excluido_em", null)
-        .order("nome")
-        .limit(500),
-    ]);
+  const [
+    { data: lista },
+    { data: despesasBd },
+    { data: clientesTodos },
+    { data: comAudiovisual },
+  ] = await Promise.all([
+    supabase
+      .from("diarias")
+      .select(
+        "id, cliente_id, data, periodo, local, descricao, cobertura, valor, status, nota, clientes(nome)",
+      )
+      .gte(
+        "data",
+        new Date(new Date(`${hoje}T00:00:00Z`).getTime() - 60 * 86400000)
+          .toISOString()
+          .slice(0, 10),
+      )
+      .order("data")
+      .limit(200),
+    verDespesas
+      ? supabase
+          .from("diaria_despesas")
+          .select(
+            "id, diaria_id, categoria, descricao, valor, comprovante_caminho, painel_antes_caminho, painel_depois_caminho, foto_adicional_caminho, gps_latitude, gps_longitude",
+          )
+          .order("criado_em")
+      : Promise.resolve({ data: [] as DespesaBd[] }),
+    supabase
+      .from("clientes")
+      .select("id, nome")
+      .in("status", ["ativo", "prospect"])
+      .is("excluido_em", null)
+      .order("nome")
+      .limit(500),
+    supabase.rpc("clientes_com_audiovisual"),
+  ]);
+  const idsComAudiovisual = new Set((comAudiovisual ?? []) as string[]);
+  const clientes = (clientesTodos ?? []).filter((c) =>
+    idsComAudiovisual.has(c.id as string),
+  );
   const diarias = (lista ?? []) as unknown as Diaria[];
-  const despesas = (despesasBd ?? []) as DespesaLinha[];
+  const despesas = ((despesasBd ?? []) as DespesaBd[]).map(
+    (x): DespesaParaEditar & { diaria_id: string } => ({
+      id: x.id,
+      diaria_id: x.diaria_id,
+      categoria: x.categoria,
+      descricao: x.descricao,
+      valor: x.valor,
+      comprovante: x.comprovante_caminho,
+      painel_antes: x.painel_antes_caminho,
+      painel_depois: x.painel_depois_caminho,
+      foto_adicional: x.foto_adicional_caminho,
+      latitude: x.gps_latitude == null ? null : Number(x.gps_latitude),
+      longitude: x.gps_longitude == null ? null : Number(x.gps_longitude),
+    }),
+  );
+  const urlsMapa = await assinarCaminhos(
+    despesas.flatMap((x) => [
+      x.comprovante,
+      x.painel_antes,
+      x.painel_depois,
+      x.foto_adicional,
+    ]),
+  );
+  const urls = Object.fromEntries(urlsMapa);
   const nomeDe = (d: Diaria) =>
     (Array.isArray(d.clientes) ? d.clientes[0]?.nome : d.clientes?.nome) ??
     "Cliente";
@@ -180,56 +223,32 @@ export default async function DiariasPage() {
               )}
             </p>
             {dessa.map((x) => (
-              <FormAcao
+              <DespesaLinha
                 key={x.id}
-                acao={removerDespesa}
-                className="flex flex-wrap items-center gap-2 text-sm"
-              >
-                <input type="hidden" name="id" value={x.id} />
-                <span className="min-w-0 flex-1">
-                  {ROTULO_CATEGORIA_DESPESA[x.categoria]} · {x.descricao}
-                </span>
-                <span>{dinheiro(x.valor)}</span>
-                {decide && <BotaoEnviar variante="ghost">Remover</BotaoEnviar>}
-              </FormAcao>
+                diariaId={d.id}
+                despesa={x}
+                urls={urls}
+                podeEditar={decide}
+              />
             ))}
             {decide && (
-              <FormAcao
-                acao={lancarDespesa}
-                limparAoSalvar
-                className="flex flex-wrap items-center gap-2"
+              <details className="rounded-lg border bg-muted/20">
+                <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
+                  Registrar despesa
+                </summary>
+                <div className="p-3 pt-1">
+                  <FormularioDespesa diariaId={d.id} />
+                </div>
+              </details>
+            )}
+            {dessa.length > 0 && (
+              <Link
+                href={`/diarias/despesas/relatorio?diaria=${d.id}`}
+                className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-primary hover:underline"
               >
-                <input type="hidden" name="diaria" value={d.id} />
-                <select
-                  name="categoria"
-                  defaultValue="hospedagem"
-                  className={seletor}
-                  aria-label="Categoria"
-                >
-                  {Object.entries(ROTULO_CATEGORIA_DESPESA).map(([v, r]) => (
-                    <option key={v} value={v}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-                <Input
-                  name="descricao"
-                  maxLength={200}
-                  required
-                  className="min-w-40 flex-1"
-                  placeholder="Descrição"
-                  aria-label="Descrição da despesa"
-                />
-                <Input
-                  name="valor"
-                  inputMode="decimal"
-                  required
-                  className="w-28"
-                  placeholder="Valor"
-                  aria-label="Valor"
-                />
-                <BotaoEnviar variante="secondary">Registrar</BotaoEnviar>
-              </FormAcao>
+                <FileText className="size-3.5" /> Relatório de despesas desta
+                diária
+              </Link>
             )}
           </div>
         )}
@@ -274,7 +293,7 @@ export default async function DiariasPage() {
       </header>
       {bloco("Aguardando confirmação", pendentes, "Nenhum pedido esperando.")}
       {bloco("Confirmadas", proximas, "Nenhuma diária confirmada.")}
-      {cria && (clientes?.length ?? 0) > 0 && (
+      {cria && clientes.length > 0 && (
         <details className="max-w-xl rounded-xl border bg-card">
           <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
             Pedir diária para um cliente

@@ -31,14 +31,19 @@ export const COR_STATUS_DIARIA: Record<
 };
 
 export const ROTULO_CATEGORIA_DESPESA = {
+  deslocamento: "Deslocamento",
+  combustivel: "Combustível",
   hospedagem: "Hospedagem",
   alimentacao: "Alimentação",
+  materiais: "Materiais",
   transporte: "Transporte",
-  combustivel: "Combustível",
   equipamento: "Equipamento",
   freelancer: "Freelancer",
   outros: "Outros",
 } as const;
+
+/** Foto de comprovante ou de painel: até 15 MB, só imagem. */
+export const LIMITE_FOTO_DESPESA = 15 * 1024 * 1024;
 export type CategoriaDespesa = keyof typeof ROTULO_CATEGORIA_DESPESA;
 
 export type Despesa = { categoria: CategoriaDespesa; valor: number | string };

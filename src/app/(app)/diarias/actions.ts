@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { dispararAvisos } from "@/lib/avisos-email";
@@ -8,6 +9,7 @@ import { ROTULO_CATEGORIA_DESPESA } from "@/lib/diarias";
 import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { nomeDeArquivoSeguro } from "@/lib/texto";
 
 function atualizar() {
   revalidatePath("/diarias");
@@ -121,8 +123,35 @@ export async function decidirDiaria(
   return { ok: "Diária atualizada." };
 }
 
+export type UploadDespesa = { erro?: string; caminho?: string; token?: string };
+
+/** Passo 1 da foto: reserva o caminho na pasta da diária e devolve o token de envio direto ao Storage. */
+export async function prepararUploadDespesa(
+  diaria: string,
+  nomeArquivo: string,
+): Promise<UploadDespesa> {
+  if (!z.string().uuid().safeParse(diaria).success)
+    return { erro: "Diária inválida." };
+  const { ativo } = await obterSessao();
+  if (!ativo) return { erro: "Sessão expirada. Entre de novo." };
+  const supabase = await criarClienteServidor();
+  const { data: d } = await supabase
+    .from("diarias")
+    .select("cliente_id")
+    .eq("id", diaria)
+    .maybeSingle();
+  if (!d) return { erro: "Diária não encontrada." };
+  const caminho = `${ativo.agencia.id}/diarias/${d.cliente_id}/${diaria}/${randomUUID()}-${nomeDeArquivoSeguro(nomeArquivo)}`;
+  const { data, error } = await supabase.storage
+    .from("arquivos")
+    .createSignedUploadUrl(caminho);
+  if (error || !data)
+    return { erro: "Você não tem permissão para enviar fotos desta diária." };
+  return { caminho, token: data.token };
+}
+
+const caminhoOpcional = z.string().min(10).max(400).nullable();
 const despesa = z.object({
-  diaria: z.string().uuid(),
   categoria: z.enum(
     Object.keys(ROTULO_CATEGORIA_DESPESA) as [string, ...string[]],
   ),
@@ -131,32 +160,69 @@ const despesa = z.object({
     .trim()
     .min(2, "Descreva a despesa.")
     .max(200, "A descrição passa de 200 letras."),
+  valor: z.string().max(20),
+  comprovante: caminhoOpcional,
+  painel_antes: caminhoOpcional,
+  painel_depois: caminhoOpcional,
+  foto_adicional: caminhoOpcional,
+  latitude: z.number().min(-90).max(90).nullable(),
+  longitude: z.number().min(-180).max(180).nullable(),
 });
+const novaDespesa = despesa.extend({ diaria: z.string().uuid() });
+const despesaEditada = despesa.extend({ id: z.string().uuid() });
 
+function argumentosDaDespesa(d: z.infer<typeof despesa>, valor: number) {
+  return {
+    p_categoria: d.categoria,
+    p_descricao: d.descricao,
+    p_valor: valor,
+    p_comprovante: d.comprovante,
+    p_painel_antes: d.painel_antes,
+    p_painel_depois: d.painel_depois,
+    p_foto_adicional: d.foto_adicional,
+    p_latitude: d.latitude,
+    p_longitude: d.longitude,
+  };
+}
+
+/** Passo 2: com as fotos já no Storage, grava a despesa (nova) com os caminhos. */
 export async function lancarDespesa(
-  _: EstadoAcao,
-  form: FormData,
+  dados: z.input<typeof novaDespesa>,
 ): Promise<EstadoAcao> {
-  const r = despesa.safeParse({
-    diaria: form.get("diaria"),
-    categoria: form.get("categoria"),
-    descricao: form.get("descricao"),
-  });
+  const r = novaDespesa.safeParse(dados);
   if (!r.success)
     return { erro: r.error.issues[0]?.message ?? "Confira os dados." };
-  const valor = lerDinheiro(form.get("valor"));
+  const valor = lerDinheiro(r.data.valor);
   if (valor === null || Number.isNaN(valor))
     return { erro: "Informe o valor (ex.: 180,50)." };
   const supabase = await criarClienteServidor();
   const { error } = await supabase.rpc("registrar_despesa_diaria", {
     p_diaria: r.data.diaria,
-    p_categoria: r.data.categoria,
-    p_descricao: r.data.descricao,
-    p_valor: valor,
+    ...argumentosDaDespesa(r.data, valor),
   });
   if (error) return { erro: traduzirErroBanco(error) };
   atualizar();
   return { ok: "Despesa registrada." };
+}
+
+/** Edita uma despesa já lançada (a tela reenvia as fotos que ficam). */
+export async function editarDespesa(
+  dados: z.input<typeof despesaEditada>,
+): Promise<EstadoAcao> {
+  const r = despesaEditada.safeParse(dados);
+  if (!r.success)
+    return { erro: r.error.issues[0]?.message ?? "Confira os dados." };
+  const valor = lerDinheiro(r.data.valor);
+  if (valor === null || Number.isNaN(valor))
+    return { erro: "Informe o valor (ex.: 180,50)." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("editar_despesa_diaria", {
+    p_id: r.data.id,
+    ...argumentosDaDespesa(r.data, valor),
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  atualizar();
+  return { ok: "Despesa atualizada." };
 }
 
 export async function removerDespesa(

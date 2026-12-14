@@ -284,3 +284,259 @@ describe("diária", () => {
     expect(r.rows[0]).toMatchObject({ status: "cancelada" });
   });
 });
+
+describe("diária: só com Audiovisual no contrato", () => {
+  it("cliente sem Audiovisual não pede diária; a lista de clientes só traz quem tem", async () => {
+    await recusa(() => pedir(c.pessoas.atendA, c.clientes.aurora));
+    await expect(pedir(c.pessoas.atendA, c.clientes.aurora)).rejects.toThrow(
+      /Audiovisual/,
+    );
+    const lista = (p: Cenario["pessoas"][keyof Cenario["pessoas"]]) =>
+      como(p, c.agA, (q) =>
+        q<{ clientes_com_audiovisual: string }>(
+          "select clientes_com_audiovisual()",
+        ),
+      ).then((r) => r.map((x) => x.clientes_com_audiovisual));
+    expect(await lista(c.pessoas.atendA)).toEqual([c.clientes.agroSul]);
+    expect(await lista(c.pessoas.clienteA)).toEqual([c.clientes.agroSul]);
+    expect(await lista(c.pessoas.semVinculo)).toEqual([]);
+  });
+
+  it("contrato só de peças (sem diária) ou encerrado não conta como Audiovisual", async () => {
+    const peca = (
+      await db.query<{ id: string }>(
+        "select f.id from formatos f join servicos s on s.id = f.servico_id where f.agencia_id = $1 and s.medida = 'peca' limit 1",
+        [c.agA],
+      )
+    ).rows[0].id;
+    const contrato = (
+      await db.query<{ id: string }>(
+        "insert into contratos (agencia_id, cliente_id, titulo, status, vigencia_inicio) values ($1, $2, 'Só posts', 'ativo', '2026-01-01') returning id",
+        [c.agA, c.clientes.aurora],
+      )
+    ).rows[0].id;
+    await db.query(
+      "insert into contrato_itens (agencia_id, contrato_id, formato_id, quantidade, periodicidade) values ($1, $2, $3, 4, 'mensal')",
+      [c.agA, contrato, peca],
+    );
+    await recusa(() => pedir(c.pessoas.atendA, c.clientes.aurora));
+  });
+});
+
+describe("diária: despesas completas", () => {
+  const pasta = () => `${c.agA}/diarias/${c.clientes.agroSul}/${d1}`;
+  const foto = (nome: string) => `${pasta()}/${nome}`;
+  const lancar = (
+    p: Cenario["pessoas"][keyof Cenario["pessoas"]],
+    args: unknown[],
+  ) =>
+    persistente<{ registrar_despesa_diaria: string }>(
+      p,
+      c.agA,
+      "select registrar_despesa_diaria($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+      args,
+    );
+  const base = (over: Record<number, unknown> = {}) => {
+    const a: unknown[] = [
+      d1,
+      "deslocamento",
+      "Ida a Sorriso",
+      320.4,
+      foto("nota.jpg"),
+      foto("antes.jpg"),
+      foto("depois.jpg"),
+      foto("extra.jpg"),
+      -12.5456,
+      -55.7108,
+    ];
+    for (const [i, v] of Object.entries(over)) a[Number(i)] = v;
+    return a;
+  };
+  let id: string;
+
+  it("deslocamento aceita as 3 fotos, a nota e a localização; novas categorias valem", async () => {
+    id = (await lancar(c.pessoas.atendA, base()))[0].registrar_despesa_diaria;
+    const r = await db.query(
+      "select categoria, painel_antes_caminho, gps_latitude, gps_longitude from public.diaria_despesas where id = $1",
+      [id],
+    );
+    expect(r.rows[0]).toMatchObject({
+      categoria: "deslocamento",
+      painel_antes_caminho: foto("antes.jpg"),
+    });
+    expect(Number(r.rows[0].gps_latitude)).toBeCloseTo(-12.5456, 4);
+    await lancar(
+      c.pessoas.atendA,
+      base({
+        1: "materiais",
+        4: null,
+        5: null,
+        6: null,
+        7: null,
+        8: null,
+        9: null,
+      }),
+    );
+  });
+
+  it("recusa foto de outra diária, painel fora de deslocamento, GPS pela metade e caminho torto", async () => {
+    await recusa(() =>
+      lancar(
+        c.pessoas.atendA,
+        base({ 4: `${c.agA}/diarias/${c.clientes.agroSul}/${d2}/nota.jpg` }),
+      ),
+    );
+    await recusa(() =>
+      lancar(c.pessoas.atendA, base({ 4: `${pasta()}/../x/nota.jpg` })),
+    );
+    await recusa(() =>
+      lancar(c.pessoas.atendA, base({ 4: `${pasta()}/a/b.jpg` })),
+    );
+    await recusa(() => lancar(c.pessoas.atendA, base({ 1: "hospedagem" })));
+    await recusa(() => lancar(c.pessoas.atendA, base({ 9: null })));
+    await recusa(() => lancar(c.pessoas.atendA, base({ 8: 123 })));
+    await recusa(() => lancar(c.pessoas.atendA, base({ 1: "invalida" })));
+    await recusa(() => lancar(c.pessoas.clienteA, base()));
+    await recusa(() => lancar(c.pessoas.designerA, base()));
+  });
+
+  it("edição: quem tria edita; cliente e designer não; categoria sem painel limpa as fotos", async () => {
+    const editar = (
+      p: Cenario["pessoas"][keyof Cenario["pessoas"]],
+      args: unknown[],
+    ) =>
+      persistente(
+        p,
+        c.agA,
+        "select editar_despesa_diaria($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+        [id, ...args],
+      );
+    await recusa(() =>
+      editar(c.pessoas.clienteA, [
+        "deslocamento",
+        "x y",
+        1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+      ]),
+    );
+    await recusa(() =>
+      editar(c.pessoas.designerA, [
+        "deslocamento",
+        "x y",
+        1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+      ]),
+    );
+    await recusa(() =>
+      editar(c.pessoas.atendA, [
+        "hospedagem",
+        "Hotel",
+        1,
+        null,
+        foto("a.jpg"),
+        null,
+        null,
+        null,
+        null,
+      ]),
+    );
+    await editar(c.pessoas.gestorA, [
+      "hospedagem",
+      "Hotel em Sorriso",
+      410,
+      foto("nota2.jpg"),
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+    const r = await db.query(
+      "select categoria, descricao, valor, comprovante_caminho, painel_antes_caminho, gps_latitude from public.diaria_despesas where id = $1",
+      [id],
+    );
+    expect(r.rows[0]).toMatchObject({
+      categoria: "hospedagem",
+      descricao: "Hotel em Sorriso",
+      comprovante_caminho: foto("nota2.jpg"),
+      painel_antes_caminho: null,
+      gps_latitude: null,
+    });
+    expect(Number(r.rows[0].valor)).toBe(410);
+    await persistente(
+      c.pessoas.atendA,
+      c.agA,
+      "select remover_despesa_diaria($1)",
+      [id],
+    );
+    await recusa(() =>
+      editar(c.pessoas.atendA, [
+        "hospedagem",
+        "Hotel",
+        1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+      ]),
+    );
+  });
+
+  it("fotos no Storage: só quem tria envia; só quem vê contratos lê; cliente e outra agência não", async () => {
+    const enviar = (
+      p: Cenario["pessoas"][keyof Cenario["pessoas"]],
+      ag: string,
+      nome: string,
+    ) =>
+      como(p, ag, (q) =>
+        q(
+          "insert into storage.objects (bucket_id, name) values ('arquivos', $1) returning id",
+          [nome],
+        ),
+      );
+    await expect(
+      enviar(c.pessoas.atendA, c.agA, foto("up.jpg")),
+    ).resolves.toHaveLength(1);
+    await expect(
+      enviar(c.pessoas.designerA, c.agA, foto("up2.jpg")),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      enviar(c.pessoas.clienteA, c.agA, foto("up3.jpg")),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      enviar(
+        c.pessoas.atendA,
+        c.agA,
+        `${c.agA}/diarias/${c.clientes.clienteB}/${d1}/up4.jpg`,
+      ),
+    ).rejects.toThrow(/row-level security/);
+
+    await db.query(
+      "insert into storage.objects (bucket_id, name) values ('arquivos', $1)",
+      [foto("lida.jpg")],
+    );
+    const ler = (p: Cenario["pessoas"][keyof Cenario["pessoas"]], ag = c.agA) =>
+      como(p, ag, (q) =>
+        q("select name from storage.objects where name like $1", [
+          `%/diarias/%`,
+        ]),
+      );
+    expect((await ler(c.pessoas.atendA)).length).toBeGreaterThan(0);
+    expect((await ler(c.pessoas.donoA)).length).toBeGreaterThan(0);
+    expect(await ler(c.pessoas.designerA)).toHaveLength(0);
+    expect(await ler(c.pessoas.clienteA)).toHaveLength(0);
+    expect(await ler(c.pessoas.donoB, c.agB)).toHaveLength(0);
+  });
+});

@@ -33,6 +33,13 @@ Os detalhes de cada item estão nas seções abaixo.
       de filmagem. Usa diária já prevista no contrato; se não houver, permite contratar direto ou contratar
       diária adicional.
 - [x] (feito em 13/12/2026, Diárias > Relatório de despesas, com CSV) Relatório de despesas das diárias (no modelo do Officina Schedules, que o dono usa hoje).
+- [x] (feito em 13/12/2026) Diárias, etapa 1 de 4 (paridade com o Officina Schedules): despesas completas
+      (Deslocamento e Materiais, foto da nota, painel do carro antes/depois com localização lida da foto,
+      foto adicional, edição) e relatório para imprimir ou salvar em PDF. Diária só para cliente com
+      Audiovisual no contrato.
+- [ ] Diárias, etapa 2: equipe, checklist, B-roll e roteiro por diária.
+- [ ] Diárias, etapa 3: clima (previsão), rota e PDF da Ordem do Dia.
+- [ ] Diárias, etapa 4: planejamento do dia (horários, local, ordem do dia, duplicar diária).
       Só a ideia do relatório; o app antigo não deve ser lido.
 - [x] (feito em 13/12/2026; cobrança e valor definidos no contrato do cliente; avisos no sistema e por
       e-mail, WhatsApp fica para depois) Botão de Emergência para o cliente: solicitação de ultra urgência e importância, para gestão de

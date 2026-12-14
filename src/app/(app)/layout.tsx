@@ -79,7 +79,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
+    <div className="app-shell flex min-h-dvh flex-col md:flex-row">
       <TopoMobile
         equipe={sessao.ativo?.cargo.tipo === "equipe"}
         naoLidas={naoLidas}

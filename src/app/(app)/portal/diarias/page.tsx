@@ -29,26 +29,33 @@ export default async function DiariasDoClientePage() {
   const hoje = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "America/Sao_Paulo",
   }).format(new Date());
-  const [{ data: acesso }, { data: lista }, { data: saldo }] =
-    await Promise.all([
-      supabase
-        .from("acessos_cliente")
-        .select("id")
-        .eq("cliente_id", ativa.id)
-        .eq("pode_solicitar", true)
-        .is("excluido_em", null)
-        .limit(1),
-      supabase
-        .from("diarias")
-        .select(
-          "id, data, periodo, local, descricao, cobertura, valor, status, nota",
-        )
-        .eq("cliente_id", ativa.id)
-        .order("data", { ascending: false })
-        .limit(30),
-      supabase.rpc("saldo_de_diarias", { p_cliente: ativa.id, p_data: hoje }),
-    ]);
+  const [
+    { data: acesso },
+    { data: lista },
+    { data: saldo },
+    { data: comAudio },
+  ] = await Promise.all([
+    supabase
+      .from("acessos_cliente")
+      .select("id")
+      .eq("cliente_id", ativa.id)
+      .eq("pode_solicitar", true)
+      .is("excluido_em", null)
+      .limit(1),
+    supabase
+      .from("diarias")
+      .select(
+        "id, data, periodo, local, descricao, cobertura, valor, status, nota",
+      )
+      .eq("cliente_id", ativa.id)
+      .order("data", { ascending: false })
+      .limit(30),
+    supabase.rpc("saldo_de_diarias", { p_cliente: ativa.id, p_data: hoje }),
+    supabase.rpc("clientes_com_audiovisual"),
+  ]);
   if (!acesso?.length) notFound();
+  // diária é do Audiovisual: sem esse serviço no contrato, a empresa não agenda
+  if (!((comAudio ?? []) as string[]).includes(ativa.id)) notFound();
   const diarias = (lista ?? []) as {
     id: string;
     data: string;

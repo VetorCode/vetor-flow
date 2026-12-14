@@ -160,3 +160,22 @@
 .dark .relatorio[data-cor] {
   --rel-marca: var(--cliente-cor-escuro);
 }
+
+/* Relatórios para imprimir ou salvar em PDF: some o menu e sobra só a folha. */
+@media print {
+  body:has(.relatorio-impressao) .app-shell > :not(main) {
+    display: none !important;
+  }
+  body:has(.relatorio-impressao) .app-shell {
+    display: block;
+  }
+  body:has(.relatorio-impressao) main {
+    padding: 0;
+  }
+  .relatorio-impressao {
+    break-inside: auto;
+  }
+  .relatorio-bloco {
+    break-inside: avoid;
+  }
+}

@@ -37,32 +37,42 @@ const COR_GRUPO: Record<GrupoPortal, string> = {
 /** Início do portal: o que espera aprovação do cliente, o que está em ajuste e o andamento dos pedidos. */
 export async function InicioPortal({ empresaId }: { empresaId?: string }) {
   const supabase = await criarClienteServidor();
-  const [{ data: pecasBd }, { data: pedidosBd }, { data: acessosBd }] =
-    await Promise.all([
-      supabase
-        .from("pecas")
-        .select("id, pedido_id, titulo, plataforma, data_publicacao, status")
-        .match(empresaId ? { cliente_id: empresaId } : {})
-        .is("excluido_em", null)
-        .order("data_publicacao", { nullsFirst: false })
-        .limit(300),
-      supabase
-        .from("pedidos")
-        .select("id, numero, titulo, estado")
-        .match(empresaId ? { cliente_id: empresaId } : {})
-        .is("excluido_em", null)
-        .in("estado", ["triagem", "em_producao"])
-        .order("numero", { ascending: false })
-        .limit(100),
-      supabase
-        .from("acessos_cliente")
-        .select("id")
-        .eq("pode_solicitar", true)
-        .match(empresaId ? { cliente_id: empresaId } : {})
-        .is("excluido_em", null)
-        .limit(1),
-    ]);
+  const [
+    { data: pecasBd },
+    { data: pedidosBd },
+    { data: acessosBd },
+    { data: comAudiovisual },
+  ] = await Promise.all([
+    supabase
+      .from("pecas")
+      .select("id, pedido_id, titulo, plataforma, data_publicacao, status")
+      .match(empresaId ? { cliente_id: empresaId } : {})
+      .is("excluido_em", null)
+      .order("data_publicacao", { nullsFirst: false })
+      .limit(300),
+    supabase
+      .from("pedidos")
+      .select("id, numero, titulo, estado")
+      .match(empresaId ? { cliente_id: empresaId } : {})
+      .is("excluido_em", null)
+      .in("estado", ["triagem", "em_producao"])
+      .order("numero", { ascending: false })
+      .limit(100),
+    supabase
+      .from("acessos_cliente")
+      .select("id")
+      .eq("pode_solicitar", true)
+      .match(empresaId ? { cliente_id: empresaId } : {})
+      .is("excluido_em", null)
+      .limit(1),
+    supabase.rpc("clientes_com_audiovisual"),
+  ]);
   const podeSolicitar = (acessosBd?.length ?? 0) > 0;
+  // diária é do Audiovisual: o botão só aparece para empresa com esse serviço no contrato
+  const comDiaria = ((comAudiovisual ?? []) as string[]).filter(
+    (id) => !empresaId || id === empresaId,
+  );
+  const podeAgendarDiaria = podeSolicitar && comDiaria.length > 0;
   const pecas = (pecasBd ?? []) as PecaPortal[];
   const pedidos = (pedidosBd ?? []) as PedidoPortal[];
   const grupos = agruparPecas(pecas);
@@ -79,13 +89,15 @@ export async function InicioPortal({ empresaId }: { empresaId?: string }) {
             <Plus className="size-4" />
             Fazer um pedido
           </Link>
-          <Link
-            href="/portal/diarias"
-            className="inline-flex h-10 w-fit items-center gap-2 rounded-md border px-4 text-sm font-semibold hover:bg-muted"
-          >
-            <Clapperboard className="size-4" />
-            Agendar diária
-          </Link>
+          {podeAgendarDiaria && (
+            <Link
+              href="/portal/diarias"
+              className="inline-flex h-10 w-fit items-center gap-2 rounded-md border px-4 text-sm font-semibold hover:bg-muted"
+            >
+              <Clapperboard className="size-4" />
+              Agendar diária
+            </Link>
+          )}
           <Link
             href="/portal/emergencia"
             className="inline-flex h-10 w-fit items-center gap-2 rounded-md border border-red-200 px-4 text-sm font-semibold text-red-700 hover:bg-red-50"
