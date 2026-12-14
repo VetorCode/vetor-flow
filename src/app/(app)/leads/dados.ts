@@ -1,0 +1,64 @@
+import { notFound } from "next/navigation";
+import { temPermissao } from "@/lib/permissoes";
+import { obterSessao } from "@/lib/sessao";
+import { criarClienteServidor } from "@/lib/supabase/server";
+
+export type LeadLinha = {
+  id: string;
+  empresa: string;
+  contato_nome: string | null;
+  contato_email: string | null;
+  contato_telefone: string | null;
+  origem: string;
+  responsavel_id: string | null;
+  etapa: string;
+  motivo_perda: string | null;
+  valor_estimado: number | string | null;
+  proxima_acao: string | null;
+  proxima_acao_em: string | null;
+  observacoes: string | null;
+  cliente_id: string | null;
+};
+
+export const COLUNAS_LEAD =
+  "id, empresa, contato_nome, contato_email, contato_telefone, origem, responsavel_id, etapa, motivo_perda, valor_estimado, proxima_acao, proxima_acao_em, observacoes, cliente_id";
+
+/** Só a equipe com "propostas.editar" (o comercial) entra; o banco confere de novo (RLS). */
+export async function exigirAcessoComercial() {
+  const { ativo } = await obterSessao();
+  if (
+    !ativo ||
+    ativo.cargo.tipo !== "equipe" ||
+    !temPermissao(ativo.cargo.permissoes, "propostas.editar")
+  )
+    notFound();
+  return { ativo, supabase: await criarClienteServidor() };
+}
+
+export type Responsavel = { id: string; nome: string };
+
+/** Membros ativos da agência, para escolher o responsável do lead. */
+export async function carregarResponsaveis(
+  supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
+  agencia: string,
+): Promise<Responsavel[]> {
+  const { data: ms } = await supabase
+    .from("membros")
+    .select("id, pessoa_id")
+    .eq("agencia_id", agencia)
+    .eq("ativo", true)
+    .is("excluido_em", null);
+  const { data: ps } = await supabase
+    .from("pessoas")
+    .select("id, nome")
+    .in(
+      "id",
+      (ms ?? []).map((m) => m.pessoa_id as string),
+    );
+  return (ms ?? [])
+    .map((m) => ({
+      id: m.id as string,
+      nome: (ps?.find((p) => p.id === m.pessoa_id)?.nome as string) ?? "—",
+    }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}

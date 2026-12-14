@@ -9,6 +9,7 @@ import {
   FileBarChart2,
   FilePlus2,
   FileText,
+  Target,
   LayoutGrid,
   ListChecks,
   Plus,
@@ -171,6 +172,11 @@ export function AppSidebar({
       : [{ rotulo: "Contratos", icone: <FileText className="size-4" /> }]),
     ...(equipe && verPropostas
       ? [
+          {
+            rotulo: "Leads",
+            href: "/leads",
+            icone: <Target className="size-4" />,
+          },
           {
             rotulo: "Propostas",
             href: "/propostas",

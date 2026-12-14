@@ -45,6 +45,7 @@ export function FormularioProposta({
   servicos: servicosIniciais,
   sugestoes: sugestoesIniciais,
   pacotes,
+  leadId = null,
 }: {
   inicial: DadosForm;
   clientes: Opcao[];
@@ -52,6 +53,7 @@ export function FormularioProposta({
   servicos: ServicoCatalogo[];
   sugestoes: ServicoCatalogo[];
   pacotes: Pacote[];
+  leadId?: string | null;
 }) {
   const router = useRouter();
   const [d, setD] = useState(inicial);
@@ -181,6 +183,7 @@ export function FormularioProposta({
     iniciar(async () => {
       const r = await salvarProposta({
         id: d.id,
+        lead_id: leadId,
         cliente_id: d.cliente_id,
         prospecto: d.prospecto,
         contato_nome: d.contato_nome,

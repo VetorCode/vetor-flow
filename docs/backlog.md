@@ -120,7 +120,7 @@ e revisor de arte por IA. Ata de reunião por IA já está na seção Reuniões.
 Ligam os POPs ao sistema (ver seção "POPs"): hoje o Flow começa na proposta e não cobre o que vem antes
 nem o que acontece sozinho entre uma área e outra.
 
-- [ ] Prospecção e leads (CRM): cadastro de lead com origem, responsável e etapa do funil (prospecção,
+- [x] Prospecção e leads (CRM): cadastro de lead com origem, responsável e etapa do funil (prospecção,
       qualificação, reunião de diagnóstico, proposta, ganho ou perdido), motivo de perda, histórico de
       contatos e próxima ação com data. A proposta nasce do lead, e o lead ganho vira cliente.
 - [ ] Aviso automático de contrato a vencer: avisos no Painel e por e-mail ao responsável pelo contrato

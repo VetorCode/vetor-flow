@@ -42,6 +42,7 @@ const item = z.object({
 
 const proposta = z.object({
   id: uuid.nullable(),
+  lead_id: uuid.nullable().optional(),
   cliente_id: uuid.nullable(),
   prospecto: texto(120),
   contato_nome: texto(120),
@@ -132,6 +133,15 @@ export async function salvarProposta(
   });
   if (error) return { erro: traduzirErroBanco(error) };
   atualizar(data as string);
+  // proposta nova que nasceu de um lead: guarda o vínculo e leva o lead para "proposta"
+  if (d.lead_id && !d.id) {
+    const { error: e2 } = await supabase.rpc("ligar_proposta_ao_lead", {
+      p_proposta: data as string,
+      p_lead: d.lead_id,
+    });
+    if (e2) return { erro: traduzirErroBanco(e2), id: data as string };
+    revalidatePath("/leads");
+  }
   return { ok: "Proposta salva.", id: data as string };
 }
 

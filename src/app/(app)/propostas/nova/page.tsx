@@ -10,21 +10,46 @@ import { itemVazio, type DadosForm } from "../itens-form";
 
 export const metadata: Metadata = { title: "Nova proposta" };
 
-export default function NovaPropostaPage() {
+export default function NovaPropostaPage({
+  searchParams,
+}: PageProps<"/propostas/nova">) {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-[26px] font-bold tracking-tight">Nova proposta</h1>
       <Suspense
         fallback={<div className="h-96 animate-pulse rounded-xl bg-muted" />}
       >
-        <Conteudo />
+        <Conteudo searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Conteudo() {
+async function Conteudo({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { ativo, supabase } = await exigirAcessoPropostas();
+  // vindo de um lead: o formulário já abre com a empresa e o contato do lead
+  const leadParam = (await searchParams).lead;
+  const leadId =
+    typeof leadParam === "string" && /^[0-9a-f-]{36}$/i.test(leadParam)
+      ? leadParam
+      : null;
+  const { data: lead } = leadId
+    ? await supabase
+        .from("leads")
+        .select(
+          "id, empresa, contato_nome, contato_email, contato_telefone, etapa",
+        )
+        .eq("agencia_id", ativo.agencia.id)
+        .eq("id", leadId)
+        .is("excluido_em", null)
+        .maybeSingle()
+    : { data: null };
+  const doLead =
+    lead && !["ganho", "perdido"].includes(lead.etapa as string) ? lead : null;
   const filtro = (t: "clientes" | "formatos") =>
     supabase
       .from(t)
@@ -56,10 +81,10 @@ async function Conteudo() {
   const inicial: DadosForm = {
     id: null,
     cliente_id: null,
-    prospecto: "",
-    contato_nome: "",
-    contato_email: "",
-    contato_telefone: "",
+    prospecto: (doLead?.empresa as string) ?? "",
+    contato_nome: (doLead?.contato_nome as string) ?? "",
+    contato_email: (doLead?.contato_email as string) ?? "",
+    contato_telefone: (doLead?.contato_telefone as string) ?? "",
     titulo: "",
     introducao: "",
     condicoes: "",
@@ -76,6 +101,7 @@ async function Conteudo() {
       formatos={fs ?? []}
       servicos={(ss ?? []) as unknown as ServicoCatalogo[]}
       pacotes={pacotes}
+      leadId={doLead ? (doLead.id as string) : null}
       sugestoes={(sg ?? []) as unknown as ServicoCatalogo[]}
     />
   );
