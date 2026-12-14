@@ -179,3 +179,35 @@
     break-inside: avoid;
   }
 }
+
+/* Proposta pública (link do cliente): entrada suave e impressão fiel às cores. */
+@keyframes pv-subir {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.pv-subir {
+  animation: pv-subir 0.9s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-subir {
+    animation: none;
+  }
+}
+@media print {
+  .proposta-visual {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .proposta-visual .pv-sem-impressao {
+    display: none !important;
+  }
+  .proposta-visual .pv-bloco {
+    break-inside: avoid;
+  }
+}

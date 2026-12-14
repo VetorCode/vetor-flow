@@ -233,7 +233,7 @@ ligados ao catálogo como franquia.
       valor vêm de um serviço cadastrado; o comercial pode cadastrar um serviço novo na hora da proposta,
       que fica "pendente" até o gestor ou o dono confirmar. O item da proposta guarda o vínculo com o
       serviço, para ligar proposta, contrato e o que precisa ser executado.
-- [ ] Visual da proposta igual ao da Base44 (pedido em 14/12/2026): link bonito e impactante, com
+- [~] Visual da proposta igual ao da Base44 (etapa 1 feita: link escuro com capa, seções, cartões e investimento em destaque, botão PDF; falta escolher a diagramação de cada serviço e a capa com imagem) (pedido em 14/12/2026): link bonito e impactante, com
       diagramação e layout dos textos controlados pela agência (capa, seções, ordem, destaque).
       Avaliar blocos reordenáveis por proposta e um modelo visual padrão por agência.
 - [x] Serviços pré-cadastrados e pacotes de recorrência: escolher da lista de serviços e formatos da agência,

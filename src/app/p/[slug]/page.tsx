@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ApresentacaoProposta } from "@/components/apresentacao-proposta";
 import { Marca, MarcaDaAgencia } from "@/components/marca";
+import { PropostaVisual } from "@/components/proposta-visual";
 import { logoDaAgencia } from "@/lib/marca-agencia";
 import { lerPropostaPublica } from "@/lib/proposta-publica";
 
@@ -15,13 +15,11 @@ export default function PropostaPublicaPage({
   params,
 }: PageProps<"/p/[slug]">) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-5 py-8">
-      <Suspense
-        fallback={<div className="h-96 animate-pulse rounded-xl bg-muted" />}
-      >
-        <Conteudo params={params} />
-      </Suspense>
-    </main>
+    <Suspense
+      fallback={<div className="min-h-dvh animate-pulse bg-[#05080A]" />}
+    >
+      <Conteudo params={params} />
+    </Suspense>
   );
 }
 
@@ -30,7 +28,7 @@ async function Conteudo({ params }: { params: Promise<{ slug: string }> }) {
   const dados = await lerPropostaPublica(slug);
   if (!dados)
     return (
-      <div className="flex flex-col items-center gap-4 py-16 text-center">
+      <div className="mx-auto flex min-h-dvh max-w-3xl flex-col items-center justify-center gap-4 px-5 py-16 text-center">
         <Marca largura={160} />
         <h1 className="text-xl font-bold tracking-tight">
           Esta proposta não está disponível
@@ -43,14 +41,9 @@ async function Conteudo({ params }: { params: Promise<{ slug: string }> }) {
     );
   const logo = await logoDaAgencia(dados.agencia_id);
   return (
-    <>
-      <MarcaDaAgencia
-        nome={dados.agencia}
-        logo={logo}
-        altura={44}
-        className="self-start"
-      />
-      <ApresentacaoProposta d={dados} />
-    </>
+    <PropostaVisual
+      d={dados}
+      logo={<MarcaDaAgencia nome={dados.agencia} logo={logo} altura={44} />}
+    />
   );
 }
