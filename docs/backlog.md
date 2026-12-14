@@ -111,6 +111,18 @@ nem o que acontece sozinho entre uma área e outra.
       kickoff feito, peça aprovada, entrega feita), o sistema cria a tarefa da próxima área com
       responsável e prazo e avisa quem recebe. As regras vêm dos POPs aprovados.
 
+## Perfil do colaborador e organograma (pedido em 14/12/2026)
+
+Referência: o cartão de perfil do Teams (foto grande, nome, status, atalhos e abas como Atividade e
+Organograma, com "Sem gerente" / "Selecione o gerente").
+
+- [ ] Novo formato de visualizar o perfil do colaborador: cartão com foto, nome, cargo, status
+      (online, off-line), atalhos de contato e abas (por exemplo Atividade, Organograma, Clientes e
+      tarefas), no lugar da ficha atual.
+- [ ] Organograma da agência: cada pessoa da equipe passa a ter um gestor direto (campo opcional);
+      a tela mostra a árvore completa da agência e, no perfil, a linha hierárquica da pessoa. Quem pode
+      mudar o gestor: dono e gestor. Os cargos e permissões existentes não mudam por causa disso.
+
 ## Login social (pedido em 10/12/2026)
 
 - [ ] Entrar com Google nas telas de login e de cadastro, mantendo o link por e-mail. Gratuito. O dono cria a
