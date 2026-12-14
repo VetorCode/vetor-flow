@@ -7,6 +7,7 @@ import {
   Clapperboard,
   CircleHelp,
   FileBarChart2,
+  FilePlus2,
   FileText,
   LayoutGrid,
   ListChecks,
@@ -99,6 +100,10 @@ export function AppSidebar({
   );
   const podeTriar = temPermissao(ativo?.cargo.permissoes, "pedidos.triar");
   const verContratos = temPermissao(ativo?.cargo.permissoes, "contratos.ver");
+  const verPropostas = temPermissao(
+    ativo?.cargo.permissoes,
+    "propostas.editar",
+  );
   const verRelatorios =
     temPermissao(ativo?.cargo.permissoes, "relatorios.ver") ||
     temPermissao(ativo?.cargo.permissoes, "clientes.editar");
@@ -164,6 +169,15 @@ export function AppSidebar({
           },
         ]
       : [{ rotulo: "Contratos", icone: <FileText className="size-4" /> }]),
+    ...(equipe && verPropostas
+      ? [
+          {
+            rotulo: "Propostas",
+            href: "/propostas",
+            icone: <FilePlus2 className="size-4" />,
+          },
+        ]
+      : []),
     ...(verRelatorios
       ? [
           {

@@ -1,0 +1,219 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { lerDinheiro } from "@/lib/contratos";
+import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
+import { criarClienteServidor } from "@/lib/supabase/server";
+
+// Quem pode o quê é decidido no banco (propostas.editar, contratos.editar). Aqui: validar e gravar.
+
+function atualizar(id?: string) {
+  revalidatePath("/propostas");
+  if (id) revalidatePath(`/propostas/${id}`);
+  revalidatePath("/clientes", "layout");
+  revalidatePath("/contratos");
+}
+
+const uuid = z.string().uuid();
+const texto = (max: number) => z.string().trim().max(max).default("");
+
+const item = z.object({
+  titulo: z
+    .string()
+    .trim()
+    .min(2, "Cada item precisa de um nome.")
+    .max(160, "Nome do item longo demais."),
+  descricao: texto(2000),
+  inclui: z.array(z.string().trim().max(200)).max(30).default([]),
+  etapa: texto(60),
+  prazo: texto(60),
+  incluido: z.boolean().default(true),
+  vinculo: z.string().default(""), // "formato:<id>", "servico:<id>" ou vazio
+  quantidade: z.coerce
+    .number()
+    .int("Quantidade deve ser um número inteiro.")
+    .min(1, "Quantidade mínima: 1.")
+    .max(100000),
+  periodicidade: z.enum(["mensal", "vigencia", "avulso"]),
+  valor: z.string().max(20),
+});
+
+const proposta = z.object({
+  id: uuid.nullable(),
+  cliente_id: uuid.nullable(),
+  prospecto: texto(120),
+  contato_nome: texto(120),
+  contato_email: texto(160),
+  contato_telefone: texto(30),
+  titulo: z
+    .string()
+    .trim()
+    .min(2, "Dê um título à proposta.")
+    .max(160, "Título longo demais."),
+  introducao: texto(4000),
+  condicoes: texto(4000),
+  validade: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Informe até quando a proposta vale.")
+    .nullable(),
+  pagamento: z
+    .object({
+      avista: z.object({ ativo: z.boolean(), detalhe: texto(300) }),
+      parcelado: z.object({
+        ativo: z.boolean(),
+        parcelas: z.coerce.number().int().min(1).max(60).default(1),
+        detalhe: texto(300),
+      }),
+      recorrente: z.object({ ativo: z.boolean(), detalhe: texto(300) }),
+    })
+    .default({
+      avista: { ativo: false, detalhe: "" },
+      parcelado: { ativo: false, parcelas: 1, detalhe: "" },
+      recorrente: { ativo: false, detalhe: "" },
+    }),
+  itens: z.array(item).max(40, "No máximo 40 itens."),
+});
+
+export type DadosProposta = z.input<typeof proposta>;
+export type RespostaProposta = EstadoAcao & { id?: string };
+
+/** Cria ou atualiza a proposta (rascunho ou enviada) com todos os itens. */
+export async function salvarProposta(
+  dados: DadosProposta,
+): Promise<RespostaProposta> {
+  const r = proposta.safeParse(dados);
+  if (!r.success)
+    return { erro: r.error.issues[0]?.message ?? "Confira os dados." };
+  const d = r.data;
+  if (!d.cliente_id && d.prospecto.length < 2)
+    return { erro: "Informe o nome da empresa ou escolha um cliente." };
+  const itens = [];
+  for (const i of d.itens) {
+    const valor = i.valor === "" ? 0 : lerDinheiro(i.valor);
+    if (valor === null || Number.isNaN(valor))
+      return {
+        erro: `Valor do item "${i.titulo}": use algo como 1500 ou 1.500,50.`,
+      };
+    const [tipo, vid] = i.vinculo.split(":");
+    itens.push({
+      titulo: i.titulo,
+      descricao: i.descricao,
+      inclui: i.inclui.filter(Boolean),
+      etapa: i.etapa,
+      prazo: i.prazo,
+      incluido: i.incluido,
+      formato_id:
+        tipo === "formato" && uuid.safeParse(vid).success ? vid : null,
+      servico_id:
+        tipo === "servico" && uuid.safeParse(vid).success ? vid : null,
+      quantidade: i.quantidade,
+      periodicidade: i.periodicidade,
+      valor_unitario: valor,
+    });
+  }
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("salvar_proposta", {
+    p_id: d.id,
+    p_cliente: d.cliente_id,
+    p_prospecto: d.prospecto,
+    p_contato_nome: d.contato_nome,
+    p_contato_email: d.contato_email,
+    p_contato_telefone: d.contato_telefone,
+    p_titulo: d.titulo,
+    p_introducao: d.introducao,
+    p_condicoes: d.condicoes,
+    p_validade: d.validade,
+    p_pagamento: d.pagamento,
+    p_itens: itens,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  atualizar(data as string);
+  return { ok: "Proposta salva.", id: data as string };
+}
+
+const STATUS_MUDAVEIS = z.enum([
+  "rascunho",
+  "aguardando",
+  "enviada",
+  "em_alteracao",
+]);
+
+/** Muda o status comercial (rascunho, aguardando, enviada, em alteração) e reabre recusadas. */
+export async function mudarStatusProposta(
+  id: string,
+  status: string,
+): Promise<EstadoAcao> {
+  const i = uuid.safeParse(id);
+  const st = STATUS_MUDAVEIS.safeParse(status);
+  if (!i.success || !st.success) return { erro: "Proposta inválida." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("mudar_status_proposta", {
+    p_id: i.data,
+    p_status: st.data,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  atualizar(i.data);
+  return { ok: "Status atualizado." };
+}
+
+/** Cópia em rascunho para outra empresa. */
+export async function duplicarProposta(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao & { id?: string }> {
+  const id = uuid.safeParse(form.get("id"));
+  const nome = String(form.get("prospecto") ?? "").trim();
+  if (!id.success) return { erro: "Proposta inválida." };
+  if (nome.length < 2) return { erro: "Informe o nome da empresa da cópia." };
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("duplicar_proposta", {
+    p_id: id.data,
+    p_prospecto: nome,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  atualizar();
+  redirect(`/propostas/${data as string}/editar`);
+}
+
+/** Aprovar (vira cliente e contrato em rascunho) ou recusar. */
+export async function decidirProposta(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  const decisao = z
+    .enum(["aprovada", "recusada"])
+    .safeParse(form.get("decisao"));
+  if (!id.success || !decisao.success) return { erro: "Proposta inválida." };
+  const inicio = String(form.get("vigencia_inicio") ?? "");
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("decidir_proposta", {
+    p_id: id.data,
+    p_decisao: decisao.data,
+    p_motivo: String(form.get("motivo") ?? "").slice(0, 1000),
+    p_vigencia_inicio: /^\d{4}-\d{2}-\d{2}$/.test(inicio) ? inicio : null,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  atualizar(id.data);
+  return {
+    ok:
+      decisao.data === "aprovada"
+        ? "Proposta aprovada: cliente e contrato em rascunho criados."
+        : "Proposta recusada.",
+  };
+}
+
+export async function excluirProposta(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { erro: "Proposta inválida." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("excluir_proposta", { p_id: id.data });
+  if (error) return { erro: traduzirErroBanco(error) };
+  atualizar();
+  return { ok: "Proposta excluída." };
+}

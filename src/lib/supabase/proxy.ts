@@ -3,7 +3,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
 /** Rotas abertas sem login. */
-const ROTAS_PUBLICAS = ["/login", "/auth", "/cadastro", "/recuperar-senha", "/termos", "/privacidade", "/aprovar"];
+const ROTAS_PUBLICAS = [
+  "/login",
+  "/auth",
+  "/cadastro",
+  "/recuperar-senha",
+  "/termos",
+  "/privacidade",
+  "/aprovar",
+  "/p",
+];
 
 /**
  * Renova a sessão a cada requisição e manda para /login quem não está logado.
@@ -19,10 +28,16 @@ export async function atualizarSessao(request: NextRequest) {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet, headers) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        cookiesToSet.forEach(({ name, value }) =>
+          request.cookies.set(name, value),
+        );
         response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-        Object.entries(headers ?? {}).forEach(([k, v]) => response.headers.set(k, v));
+        cookiesToSet.forEach(({ name, value, options }) =>
+          response.cookies.set(name, value, options),
+        );
+        Object.entries(headers ?? {}).forEach(([k, v]) =>
+          response.headers.set(k, v),
+        );
       },
     },
   });
@@ -33,12 +48,15 @@ export async function atualizarSessao(request: NextRequest) {
   const logado = !!data?.claims;
 
   const caminho = request.nextUrl.pathname;
-  const publica = ROTAS_PUBLICAS.some((r) => caminho === r || caminho.startsWith(`${r}/`));
+  const publica = ROTAS_PUBLICAS.some(
+    (r) => caminho === r || caminho.startsWith(`${r}/`),
+  );
 
   if (!logado && !publica) {
     const destino = request.nextUrl.clone();
     destino.pathname = "/login";
-    destino.search = caminho !== "/" ? `?proximo=${encodeURIComponent(caminho)}` : "";
+    destino.search =
+      caminho !== "/" ? `?proximo=${encodeURIComponent(caminho)}` : "";
     const redirect = NextResponse.redirect(destino);
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;

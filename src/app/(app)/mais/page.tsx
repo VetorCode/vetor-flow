@@ -8,6 +8,7 @@ import {
   Building2,
   CircleHelp,
   FileBarChart2,
+  FilePlus2,
   FileText,
   Settings,
   ShieldCheck,
@@ -89,6 +90,11 @@ export default async function MaisPage() {
         {equipe && temPermissao(permissoes, "contratos.ver") && (
           <Link href="/contratos" className={botao}>
             <FileText className="size-6" aria-hidden="true" /> Contratos
+          </Link>
+        )}
+        {equipe && temPermissao(permissoes, "propostas.editar") && (
+          <Link href="/propostas" className={botao}>
+            <FilePlus2 className="size-6" aria-hidden="true" /> Propostas
           </Link>
         )}
         {(!equipe ||

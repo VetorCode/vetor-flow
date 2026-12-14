@@ -13,7 +13,7 @@ Os detalhes de cada item estão nas seções abaixo.
   filtro por marca na Produção.
 - **Fase 3, serviços e receita:** pedido Audiovisual (diária) e relatório de despesas; botão de Emergência;
   cliente com duas empresas; auditoria de último acesso; limite mensal por cliente.
-- **Propostas dentro do Flow (a combinar a posição):** logo depois da Fase 3 ou junto da Fase 5; ver a seção
+- **Propostas dentro do Flow:** etapa 1 feita; o que falta está na seção
   "Propostas" abaixo.
 - **Fase 4, dados, imagens e reuniões:** relatórios com mLabs; teste do Nano Banana 3 e modelos de campos
   fixos; agendamento de reunião; pauta e transcrição.
@@ -167,17 +167,23 @@ Ordem sugerida:
 
 ## Propostas dentro do Flow (pedido em 13/12/2026)
 
-Trazer para o Flow o sistema de propostas que hoje roda na Base44 ("Vetor Digital Propostas").
-Decisão: refazer a ideia dentro das regras do Flow, sem copiar o código nem ler o app antigo.
+Trazer para o Flow o sistema de propostas que hoje roda na Base44 ("Vetor Digital Propostas"). O dono liberou
+a leitura desse app (só leitura, nada foi alterado lá) e disse que proposta aprovada já pode virar cliente.
 
-- [ ] Descrever o fluxo atual (dono): campos da proposta, modelos, PDF, link público, como o cliente aceita
-      e o que acontece depois do aceite. Prints ou texto; o app antigo não é lido.
-- [ ] Proposta no cliente: itens (formatos e serviços, inclusive diárias), valores, validade e status
-      (rascunho, enviada, aceita, recusada, expirada). Permissão `propostas.editar` já existe no cargo Gestor.
-- [ ] Página pública da proposta, no modelo do link de aprovação (sem login), com aceite do cliente.
-- [ ] Proposta aceita vira contrato com um clique, com os itens da franquia já preenchidos
-      (o contrato já tem o campo `proposta_id` reservado).
-- [ ] PDF da proposta com a marca da agência.
+Etapa 1 (feita): proposta com serviços (etapa, prazo, valor, recorrência mensal ou pagamento único, o que
+inclui, ligação opcional ao catálogo), condições de pagamento, status (rascunho, aguardando, enviada, em
+alteração, aprovada, recusada), link público `/p/<endereço>` só de leitura, imprimir ou salvar em PDF,
+duplicar para outra empresa, resumo comercial (em aberto, aprovadas, taxa de aprovação), filtros e alerta de
+"dias sem alterações". Aprovar cria o cliente (se era prospecto) e um contrato em rascunho com os serviços
+ligados ao catálogo como franquia.
+
+- [ ] Formato "planos" fixos (Vetor Base e Vetor Tração) com diagnóstico do Instagram e modelo de parceria
+      (fee, comissão, mínimo de tráfego).
+- [ ] Referências no fim da apresentação (imagens e vídeos) e frase final personalizada.
+- [ ] Texto e layout dos serviços com ajuda de IA (deixado para o segundo momento da IA).
+- [ ] Tipos de serviço editáveis (cor e nome), como na Base44.
+- [ ] PDF gerado com a marca da agência (hoje é impressão do navegador).
+- [ ] Botão de aceite pelo cliente na página pública (na Base44 não existe: o dono muda o status).
 - [ ] Migração: levar só as propostas ainda abertas. A Base44 continua no ar até o Flow fazer tudo o que
       o dono usa hoje.
 
