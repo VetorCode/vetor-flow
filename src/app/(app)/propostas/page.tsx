@@ -14,6 +14,7 @@ import {
   diasParada,
   situacaoDaProposta,
   totaisDaProposta,
+  valorDoContrato,
   type StatusProposta,
 } from "@/lib/propostas";
 import { cn } from "@/lib/utils";
@@ -66,47 +67,64 @@ async function Conteudo({
   const mostrarRecusadas = um(sp.recusadas) === "1" || filtro === "recusada";
 
   const valores = (p: (typeof propostas)[number]) => totaisDaProposta(p.itens);
-  const abertas = propostas.filter((p) => STATUS_EM_ABERTO.includes(p.status));
-  const aprovadas = propostas.filter((p) => p.status === "aprovada");
-  const recusadas = propostas.filter((p) => p.status === "recusada");
+  const valorFinal = (p: (typeof propostas)[number]) =>
+    valorDoContrato(p.itens);
+
+  // As somas do resumo seguem os filtros: a busca vale para todos os cartões; o filtro de
+  // status e "mostrar recusadas" valem para o cartão "Total".
+  const porBusca = propostas.filter(
+    (p) =>
+      !busca ||
+      p.destinatario.toLowerCase().includes(busca) ||
+      p.titulo.toLowerCase().includes(busca),
+  );
+  const visiveis = porBusca.filter(
+    (p) =>
+      (!filtro || p.status === filtro) &&
+      (mostrarRecusadas || p.status !== "recusada"),
+  );
+  const abertas = porBusca.filter((p) => STATUS_EM_ABERTO.includes(p.status));
+  const aprovadas = porBusca.filter((p) => p.status === "aprovada");
+  const recusadas = porBusca.filter((p) => p.status === "recusada");
   const soma = (l: typeof propostas, k: "mensal" | "unico") =>
     l.reduce((t, p) => t + valores(p)[k], 0);
+  const somaFinal = (l: typeof propostas) =>
+    l.reduce((t, p) => t + (valorFinal(p)?.total ?? 0), 0);
+  const semPrazo = (l: typeof propostas) =>
+    l.filter((p) => valores(p).mensal > 0 && !valorFinal(p)).length;
   const decididas = aprovadas.length + recusadas.length;
   const taxa = decididas
     ? Math.round((aprovadas.length / decididas) * 100)
     : null;
 
-  const visiveis = propostas.filter(
-    (p) =>
-      (!busca ||
-        p.destinatario.toLowerCase().includes(busca) ||
-        p.titulo.toLowerCase().includes(busca)) &&
-      (!filtro || p.status === filtro) &&
-      (mostrarRecusadas || p.status !== "recusada"),
-  );
-
+  const aviso = (l: typeof propostas) =>
+    semPrazo(l) > 0 ? ` · ${semPrazo(l)} sem prazo, fora do valor final` : "";
   const resumo: [string, string, string?][] = [
     [
+      "Total (conforme os filtros)",
+      dinheiro(somaFinal(visiveis)),
+      `${visiveis.length} proposta${visiveis.length === 1 ? "" : "s"} · ${dinheiro(soma(visiveis, "mensal"))}/mês · ${dinheiro(soma(visiveis, "unico"))} único${aviso(visiveis)}`,
+    ],
+    [
       "Em aberto",
-      String(abertas.length),
-      `${dinheiro(soma(abertas, "mensal"))}/mês · ${dinheiro(soma(abertas, "unico"))} único`,
+      dinheiro(somaFinal(abertas)),
+      `${abertas.length} proposta${abertas.length === 1 ? "" : "s"} · ${dinheiro(soma(abertas, "mensal"))}/mês · ${dinheiro(soma(abertas, "unico"))} único${aviso(abertas)}`,
     ],
     [
       "Aprovadas",
-      String(aprovadas.length),
-      `${dinheiro(soma(aprovadas, "mensal"))}/mês · ${dinheiro(soma(aprovadas, "unico"))} único`,
+      dinheiro(somaFinal(aprovadas)),
+      `${aprovadas.length} proposta${aprovadas.length === 1 ? "" : "s"} · ${dinheiro(soma(aprovadas, "mensal"))}/mês · ${dinheiro(soma(aprovadas, "unico"))} único${aviso(aprovadas)}`,
     ],
     [
       "Taxa de aprovação",
       taxa === null ? "—" : `${taxa}%`,
-      `${aprovadas.length} de ${decididas} decididas`,
+      `${aprovadas.length} de ${decididas} decididas · ${recusadas.length} recusada${recusadas.length === 1 ? "" : "s"}`,
     ],
-    ["Recusadas", String(recusadas.length)],
   ];
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {resumo.map(([rotulo, valor, detalhe]) => (
           <Card key={rotulo} className="gap-1 p-4">
             <p className="text-xs text-muted-foreground">{rotulo}</p>
@@ -203,6 +221,12 @@ async function Conteudo({
                     {v.mensal > 0 && v.unico > 0 && " + "}
                     {v.unico > 0 && <>{dinheiro(v.unico)} único</>}
                     {v.mensal === 0 && v.unico === 0 && "Sem valor"}
+                    {valorFinal(p) && (
+                      <strong>
+                        {" "}
+                        · valor final {dinheiro(valorFinal(p)!.total)}
+                      </strong>
+                    )}
                     <span className="text-muted-foreground">
                       {" "}
                       · {p.itens.length} serviço

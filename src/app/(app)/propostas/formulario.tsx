@@ -10,6 +10,7 @@ import { dinheiro } from "@/lib/contratos";
 import {
   ROTULO_COBRANCA_ITEM,
   totaisDaProposta,
+  valorDoContrato,
   type CobrancaItem,
 } from "@/lib/propostas";
 import { salvarProposta } from "./actions";
@@ -57,14 +58,15 @@ export function FormularioProposta({
       return { ...x, itens };
     });
 
-  const totais = totaisDaProposta(
-    d.itens.map((i) => ({
-      quantidade: Number(i.quantidade) || 1,
-      valor_unitario: numero(i.valor),
-      periodicidade: i.periodicidade,
-      incluido: i.incluido,
-    })),
-  );
+  const itensDeValor = d.itens.map((i) => ({
+    quantidade: Number(i.quantidade) || 1,
+    valor_unitario: numero(i.valor),
+    periodicidade: i.periodicidade,
+    incluido: i.incluido,
+    prazo: i.prazo,
+  }));
+  const totais = totaisDaProposta(itensDeValor);
+  const final = valorDoContrato(itensDeValor);
 
   function salvar() {
     setErro("");
@@ -381,6 +383,22 @@ export function FormularioProposta({
         <p className="text-sm tabular-nums">
           Total: <strong>{dinheiro(totais.mensal)}</strong> por mês ·{" "}
           <strong>{dinheiro(totais.unico)}</strong> pagamento único
+        </p>
+        <p className="text-sm tabular-nums">
+          Valor final:{" "}
+          {final ? (
+            <>
+              <strong>{dinheiro(final.total)}</strong>
+              {final.meses > 0 && ` em ${final.meses} meses`}
+            </>
+          ) : totais.mensal > 0 ? (
+            <span className="text-muted-foreground">
+              informe o prazo (ex.: 12 meses) nos serviços mensais para ver o
+              total
+            </span>
+          ) : (
+            <strong>{dinheiro(0)}</strong>
+          )}
         </p>
       </div>
 

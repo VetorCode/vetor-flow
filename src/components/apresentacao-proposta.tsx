@@ -4,6 +4,7 @@ import {
   agruparPorEtapa,
   totaisDaProposta,
   totalDoItem,
+  valorDoContrato,
   type ItemProposta,
   type Pagamento,
 } from "@/lib/propostas";
@@ -24,6 +25,7 @@ export type DadosApresentacao = {
 export function ApresentacaoProposta({ d }: { d: DadosApresentacao }) {
   const itens = d.itens;
   const totais = totaisDaProposta(itens);
+  const final = valorDoContrato(itens);
   const grupos = agruparPorEtapa(itens);
   const pg = d.pagamento ?? {};
   const formas = [
@@ -123,6 +125,17 @@ export function ApresentacaoProposta({ d }: { d: DadosApresentacao }) {
         {totais.unico > 0 && (
           <p className="text-base">
             Pagamento único: <strong>{dinheiro(totais.unico)}</strong>
+          </p>
+        )}
+        {final && (
+          <p className="mt-1 border-t pt-2 text-lg">
+            Valor final: <strong>{dinheiro(final.total)}</strong>
+            {final.meses > 0 && (
+              <span className="text-sm text-muted-foreground">
+                {" "}
+                em {final.meses} {final.meses === 1 ? "mês" : "meses"}
+              </span>
+            )}
           </p>
         )}
         {totais.mensal === 0 && totais.unico === 0 && (
