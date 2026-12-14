@@ -19,6 +19,7 @@ Os detalhes de cada item estão nas seções abaixo.
   fixos; agendamento de reunião; pauta e transcrição.
 - **Fase 5, financeiro e plataforma:** financeiro enxuto; excluir dados da agência; localização do
   dispositivo; teste para produtoras; layout do relatório em PDF.
+- **POPs de todos os processos:** a combinar a posição; ver a seção "POPs" abaixo.
 - **Sem data:** relatório por WhatsApp, assistente de IA, entrar com Apple, prints e vídeos na Central de Ajuda.
 
 ## Pedidos do dono (10/12/2026)
@@ -186,6 +187,36 @@ ligados ao catálogo como franquia.
 - [ ] Botão de aceite pelo cliente na página pública (na Base44 não existe: o dono muda o status).
 - [ ] Migração: levar só as propostas ainda abertas. A Base44 continua no ar até o Flow fazer tudo o que
       o dono usa hoje.
+
+## POPs: processos operacionais padrão de toda a agência (pedido em 13/12/2026)
+
+Construir no Flow todos os processos da agência como POP (Procedimento Operacional Padrão), na ordem em que o
+trabalho passa de área em área. Exemplo de cadeia dado pelo dono:
+Lead > Comercial > ADM/Financeiro > Atendimento > Operação > etc.
+
+Para cada processo, o POP diz: objetivo, quem é o responsável, o que dispara o processo, passo a passo,
+o que precisa estar pronto para passar para a área seguinte, prazos (SLA), e qual tela do Flow executa
+cada passo. Ainda a definir com o dono: onde cada POP "mora" (Central de Ajuda, uma tela própria de
+Processos ou dentro de cada módulo) e se ele só orienta ou também comanda o sistema (por exemplo, uma tarefa
+que nasce sozinha quando o processo muda de área).
+
+- [ ] Mapear a cadeia completa com o dono, área por área, e a passagem entre elas (o que sai de uma área
+      e entra na próxima). Levantar também os processos paralelos (emergência, diária, aprovação de peça,
+      reajuste de contrato, encerramento de cliente).
+- [ ] Lead e Comercial: captação do lead, qualificação, reunião de diagnóstico, proposta (já existe no
+      Flow), aprovação. A proposta aprovada já cria cliente e contrato em rascunho.
+- [ ] ADM e Financeiro: revisão e ativação do contrato, cobrança, reajustes, inadimplência
+      (depende do módulo financeiro enxuto).
+- [ ] Atendimento: onboarding do cliente, briefing, ficha do cliente, ritos de acompanhamento, relatório.
+- [ ] Operação: triagem do pedido, produção, revisão, aprovação do cliente, entrega, diárias de filmagem.
+- [ ] Demais áreas (tráfego, social media, design, vídeo) e rotinas de apoio, conforme o mapeamento.
+- [ ] Modelo único de POP (campos acima), com responsável, versão e data da última revisão.
+- [ ] Ligar o POP ao sistema: cada passo aponta para a tela certa; avaliar tarefas e avisos automáticos na
+      passagem entre áreas.
+- [ ] Treinamento: o POP novo aparece para quem entra na área (relacionar com o tour guiado e a Central
+      de Ajuda).
+- [ ] Os POPs padrão vão para toda agência nova, que pode adaptá-los (relacionar com o cadastro inicial
+      de dados para agência nova).
 
 ## Já conversados, ainda sem data
 
