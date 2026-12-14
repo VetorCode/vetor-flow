@@ -16,7 +16,8 @@ Os detalhes de cada item estão nas seções abaixo.
 - **Propostas dentro do Flow:** etapa 1 feita; o que falta está na seção
   "Propostas" abaixo.
 - **Fase 4, dados, imagens e reuniões:** relatórios com mLabs; teste do Nano Banana 3 e modelos de campos
-  fixos; agendamento de reunião; pauta e transcrição.
+  fixos; agendamento de reunião; pauta e transcrição; MCP do Vetor Flow e skills dos POPs (seção
+  "MCP do Vetor Flow" abaixo).
 - **Fase 5, financeiro e plataforma:** financeiro enxuto; excluir dados da agência; localização do
   dispositivo; teste para produtoras; layout do relatório em PDF.
 - **POPs de todos os processos:** a combinar a posição; ver a seção "POPs" abaixo.
@@ -217,6 +218,25 @@ que nasce sozinha quando o processo muda de área).
       de Ajuda).
 - [ ] Os POPs padrão vão para toda agência nova, que pode adaptá-los (relacionar com o cadastro inicial
       de dados para agência nova).
+
+## MCP do Vetor Flow e skills dos POPs (pedido em 13/12/2026)
+
+Objetivo: o Claude passar a agir dentro do Flow, com o login e as permissões de cada pessoa, seguindo os
+POPs da agência. Duas peças: um servidor MCP no Flow (a ponte) e skills do Claude (o jeito de trabalhar).
+Hoje não existe nada disso no código. O MCP do mLabs (seção acima) é outra coisa: é de terceiros.
+
+- [ ] Etapa A, só leitura: servidor MCP em `/mcp` no próprio Flow, com entrada por login (OAuth, o mesmo
+      login do sistema) e as regras de acesso do banco valendo (RLS: cada pessoa só vê o que já vê no Flow).
+      Ferramentas: listar clientes, pedidos, tarefas e propostas; ficha do cliente; painel.
+      Antes de construir, ler a documentação de MCP e de rotas do Next em `node_modules/next/dist/docs/`.
+- [ ] Skill de teste: "status semanal do cliente" a partir das tarefas reais (usa a skill de atendimento
+      que já existe).
+- [ ] Etapa B, escrita, uma ferramenta por vez: criar pedido ou tarefa, criar e duplicar proposta como
+      rascunho, registrar ata e atualizar a ficha do cliente.
+- [ ] Skills dos POPs: cada POP aprovado vira uma skill que executa os passos no Flow (kickoff, relatório
+      mensal, renovação etc.). Depende dos POPs aprovados.
+- Regras desde o início: enviar ao cliente, aprovar e excluir continuam sendo ação humana; toda ação
+  grava o nome de quem pediu no histórico; nenhuma chave ou senha no chat, no código ou nas skills.
 
 ## Já conversados, ainda sem data
 
