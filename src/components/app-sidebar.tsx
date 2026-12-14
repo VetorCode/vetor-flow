@@ -10,6 +10,7 @@ import {
   FilePlus2,
   FileText,
   Target,
+  Video,
   LayoutGrid,
   ListChecks,
   Plus,
@@ -138,6 +139,11 @@ export function AppSidebar({
     },
     ...(equipe
       ? [
+          {
+            rotulo: "Reuniões",
+            href: "/reunioes",
+            icone: <Video className="size-4" />,
+          },
           {
             rotulo: "Planejamento",
             href: "/planejamento",

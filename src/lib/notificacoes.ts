@@ -10,6 +10,7 @@ export const ROTULO_NOTIFICACAO = {
   relatorio: "Relatório",
   emergencia: "Emergência",
   diaria: "Diária",
+  reuniao: "Reunião",
 } as const;
 export type TipoNotificacao = keyof typeof ROTULO_NOTIFICACAO;
 
@@ -24,6 +25,7 @@ export const COR_NOTIFICACAO: Record<TipoNotificacao, string> = {
   relatorio: "bg-teal-100 text-teal-800",
   emergencia: "bg-red-100 text-red-800",
   diaria: "bg-rose-100 text-rose-800",
+  reuniao: "bg-indigo-100 text-indigo-800",
 };
 
 /** Abre o popup da tarefa na etapa certa; sem peça (triagem), a página do pedido. */
@@ -38,6 +40,8 @@ export function linkDaNotificacao(n: {
   if (n.tipo === "emergencia") return "/emergencias";
   // diária: a equipe abre a agenda de diárias; o cliente, o portal de diárias
   if (n.tipo === "diaria") return "/diarias";
+  // reunião marcada: abre a agenda de reuniões
+  if (n.tipo === "reuniao") return "/reunioes";
   // relatório do mês: abre o relatório do cliente
   if (n.tipo === "relatorio" && n.cliente_id)
     return `/relatorios?cliente=${n.cliente_id}`;

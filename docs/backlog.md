@@ -104,7 +104,7 @@ e revisor de arte por IA. Ata de reunião por IA já está na seção Reuniões.
 
 ## Reuniões (pedido em 10/12/2026)
 
-- [ ] Agendamento de reunião: pontual e recorrente (semanal, mensal), com cliente, participantes, data,
+- [x] Agendamento de reunião: pontual e recorrente (semanal, mensal), com cliente, participantes, data,
       hora e link da chamada. Avisos no Painel e na agenda de quem participa. (Reforçado em 14/12/2026:
       vale para reunião comercial, com lead ou prospect, e para reunião com cliente.)
 - [ ] Ata de reunião (pedido em 14/12/2026): registrar decisões e pendências na própria reunião, guardar

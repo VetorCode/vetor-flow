@@ -101,6 +101,14 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
               Criar proposta
             </Link>
           )}
+          {!encerrado && (
+            <Link
+              href={`/reunioes?lead=${lead.id}`}
+              className={buttonVariants({ size: "sm", variant: "outline" })}
+            >
+              Agendar reunião
+            </Link>
+          )}
           {lead.cliente_id && (
             <Link
               href={`/clientes/${lead.cliente_id}`}
