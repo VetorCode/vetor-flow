@@ -336,9 +336,27 @@ describe("proposta", () => {
       ),
     );
     await recusa(() => salvar(c.pessoas.donoA, { id: p1 }));
+    // aprovada: quem edita propostas mas não é dono não exclui; o dono exclui (exclusão lógica)
+    await recusa(() =>
+      persistente(c.pessoas.gestorA, c.agA, "select excluir_proposta($1)", [
+        p1,
+      ]),
+    );
+    await recusa(() =>
+      persistente(c.pessoas.donoB, c.agB, "select excluir_proposta($1)", [p1]),
+    );
+    await persistente(c.pessoas.donoA, c.agA, "select excluir_proposta($1)", [
+      p1,
+    ]);
+    const apos = await db.query<{ excluido: boolean; contrato: string | null }>(
+      "select excluido_em is not null as excluido, contrato_id as contrato from public.propostas where id = $1",
+      [p1],
+    );
+    expect(apos.rows[0].excluido).toBe(true);
+    expect(apos.rows[0].contrato).toBeTruthy(); // o contrato criado continua
     await recusa(() =>
       persistente(c.pessoas.donoA, c.agA, "select excluir_proposta($1)", [p1]),
-    );
+    ); // já excluída
   });
 
   it("cliente que já existe como prospecto passa a ativo ao aprovar", async () => {

@@ -147,10 +147,19 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           </Card>
         )}
 
-        {p.status !== "aprovada" && (
-          <FormAcao acao={excluirProposta} className="flex">
+        {(p.status !== "aprovada" || ativo?.cargo.chave === "dono") && (
+          <FormAcao
+            acao={excluirProposta}
+            className="flex flex-wrap items-center"
+          >
             <input type="hidden" name="id" value={p.id} />
             <BotaoEnviar variante="ghost">Excluir proposta</BotaoEnviar>
+            {p.status === "aprovada" && (
+              <span className="text-xs text-muted-foreground">
+                Só o dono exclui proposta aprovada. O cliente e o contrato
+                criados por ela continuam no sistema.
+              </span>
+            )}
           </FormAcao>
         )}
       </div>

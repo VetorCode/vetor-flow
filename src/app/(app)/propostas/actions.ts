@@ -215,5 +215,5 @@ export async function excluirProposta(
   const { error } = await supabase.rpc("excluir_proposta", { p_id: id.data });
   if (error) return { erro: traduzirErroBanco(error) };
   atualizar();
-  return { ok: "Proposta excluída." };
+  redirect("/propostas");
 }
