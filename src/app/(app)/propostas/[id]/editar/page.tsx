@@ -30,6 +30,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
     clientes,
     formatos,
     servicos,
+    sugestoes,
   } = await carregarProposta(id);
   if (p.status === "aprovada" || p.status === "recusada")
     redirect(`/propostas/${p.id}`);
@@ -67,7 +68,9 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
         ? `formato:${i.formato_id}`
         : i.servico_id
           ? `servico:${i.servico_id}`
-          : "",
+          : i.sugestao_id
+            ? `sugestao:${i.sugestao_id}`
+            : "",
       quantidade: String(i.quantidade),
       periodicidade: i.periodicidade,
       valor: String(i.valor_unitario).replace(".", ","),
@@ -79,6 +82,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       clientes={clientes}
       formatos={formatos}
       servicos={servicos}
+      sugestoes={sugestoes}
     />
   );
 }

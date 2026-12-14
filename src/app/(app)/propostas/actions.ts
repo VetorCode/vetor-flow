@@ -30,7 +30,7 @@ const item = z.object({
   etapa: texto(60),
   prazo: texto(60),
   incluido: z.boolean().default(true),
-  vinculo: z.string().default(""), // "formato:<id>", "servico:<id>" ou vazio
+  vinculo: z.string().default(""), // "formato:<id>", "servico:<id>", "sugestao:<id>" ou vazio
   quantidade: z.coerce
     .number()
     .int("Quantidade deve ser um número inteiro.")
@@ -108,6 +108,8 @@ export async function salvarProposta(
         tipo === "formato" && uuid.safeParse(vid).success ? vid : null,
       servico_id:
         tipo === "servico" && uuid.safeParse(vid).success ? vid : null,
+      sugestao_id:
+        tipo === "sugestao" && uuid.safeParse(vid).success ? vid : null,
       quantidade: i.quantidade,
       periodicidade: i.periodicidade,
       valor_unitario: valor,
@@ -216,4 +218,48 @@ export async function excluirProposta(
   if (error) return { erro: traduzirErroBanco(error) };
   atualizar();
   redirect("/propostas");
+}
+
+const novoServico = z.object({
+  nome: z
+    .string()
+    .trim()
+    .min(2, "Dê um nome ao serviço.")
+    .max(80, "Nome longo demais."),
+  descricao: texto(2000),
+  inclui: z.array(z.string().trim().max(200)).max(30).default([]),
+  valor: z.string().max(20).default(""),
+  periodicidade: z.enum(["mensal", "vigencia", "avulso"]),
+});
+
+export type RespostaServicoNovo = EstadoAcao & {
+  /** "servico": já entrou no catálogo; "sugestao": espera o gestor ou o dono. */
+  tipo?: "servico" | "sugestao";
+  id?: string;
+};
+
+/** Cadastra um serviço na hora da proposta. O comercial sugere; gestor e dono criam direto. */
+export async function cadastrarServicoNaProposta(
+  dados: z.input<typeof novoServico>,
+): Promise<RespostaServicoNovo> {
+  const r = novoServico.safeParse(dados);
+  if (!r.success)
+    return { erro: r.error.issues[0]?.message ?? "Confira os dados." };
+  const d = r.data;
+  const valor = d.valor === "" ? null : lerDinheiro(d.valor);
+  if (valor === undefined || Number.isNaN(valor))
+    return { erro: "Valor padrão: use algo como 1500 ou 1.500,50." };
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("sugerir_servico", {
+    p_nome: d.nome,
+    p_medida: "peca",
+    p_descricao: d.descricao,
+    p_inclui: d.inclui.filter(Boolean),
+    p_valor: valor,
+    p_periodicidade: d.periodicidade,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  const res = data as { tipo: "servico" | "sugestao"; id: string };
+  revalidatePath("/configuracoes/servicos");
+  return { tipo: res.tipo, id: res.id };
 }

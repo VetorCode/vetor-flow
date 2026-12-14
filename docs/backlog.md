@@ -229,7 +229,7 @@ ligados ao catálogo como franquia.
 - [ ] Tipos de serviço editáveis (cor e nome), como na Base44.
 - [ ] PDF gerado com a marca da agência (hoje é impressão do navegador).
 - [ ] Botão de aceite pelo cliente na página pública (na Base44 não existe: o dono muda o status).
-- [ ] Serviços da proposta puxados do catálogo (pedido em 14/12/2026): nome, descrição, "o que inclui" e
+- [x] Serviços da proposta puxados do catálogo (pedido em 14/12/2026): nome, descrição, "o que inclui" e
       valor vêm de um serviço cadastrado; o comercial pode cadastrar um serviço novo na hora da proposta,
       que fica "pendente" até o gestor ou o dono confirmar. O item da proposta guarda o vínculo com o
       serviço, para ligar proposta, contrato e o que precisa ser executado.

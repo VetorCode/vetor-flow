@@ -15,7 +15,13 @@ import {
   ROTULOS_ICONE,
   aparenciaDoServico,
 } from "@/lib/servicos";
-import { salvarFormato, salvarServico } from "../actions";
+import { dinheiro } from "@/lib/contratos";
+import { ROTULO_COBRANCA_ITEM, type CobrancaItem } from "@/lib/propostas";
+import {
+  decidirServicoSugerido,
+  salvarFormato,
+  salvarServico,
+} from "../actions";
 
 export const metadata: Metadata = { title: "Serviços e formatos" };
 
@@ -100,6 +106,7 @@ export default async function ServicosPage() {
     { data: formatos },
     { data: tarefas },
     { data: unidades },
+    { data: sugeridos },
   ] = await Promise.all([
     supabase
       .from("servicos")
@@ -126,6 +133,13 @@ export default async function ServicosPage() {
       .eq("agencia_id", agencia)
       .is("excluido_em", null)
       .order("nome"),
+    supabase
+      .from("servicos_sugeridos")
+      .select("id, nome, descricao, inclui, valor_padrao, periodicidade_padrao")
+      .eq("agencia_id", agencia)
+      .eq("situacao", "pendente")
+      .is("excluido_em", null)
+      .order("criado_em"),
   ]);
 
   const tarefasDe = (f: string) =>
@@ -139,6 +153,63 @@ export default async function ServicosPage() {
         Cada formato tem as suas tarefas, com quem faz e quantos dias úteis
         leva. É daí que saem os prazos das peças.
       </p>
+
+      {podeEditar && (sugeridos ?? []).length > 0 && (
+        <section
+          aria-labelledby="t-sugeridos"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-5"
+        >
+          <h2 id="t-sugeridos" className="text-base font-bold">
+            Serviços novos esperando confirmação
+          </h2>
+          <p className="mb-3 text-sm text-muted-foreground">
+            Sugeridos pelo comercial ao montar propostas. Enquanto não forem
+            confirmados, as propostas que os usam não podem ser aprovadas.
+          </p>
+          <ul className="flex flex-col gap-3">
+            {(sugeridos ?? []).map((g) => (
+              <li key={g.id} className="rounded-lg border bg-card p-4">
+                <div className="font-semibold">{g.nome}</div>
+                <div className="text-sm text-muted-foreground">
+                  {ROTULO_COBRANCA_ITEM[g.periodicidade_padrao as CobrancaItem]}
+                  {g.valor_padrao != null &&
+                    ` · ${dinheiro(Number(g.valor_padrao))}`}
+                </div>
+                {g.descricao && <p className="mt-1 text-sm">{g.descricao}</p>}
+                {(g.inclui ?? []).length > 0 && (
+                  <ul className="mt-1 list-disc pl-5 text-sm">
+                    {(g.inclui as string[]).map((x) => (
+                      <li key={x}>{x}</li>
+                    ))}
+                  </ul>
+                )}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <FormAcao acao={decidirServicoSugerido}>
+                    <input type="hidden" name="id" value={g.id} />
+                    <input type="hidden" name="decisao" value="confirmado" />
+                    <BotaoEnviar>Confirmar</BotaoEnviar>
+                  </FormAcao>
+                  <FormAcao
+                    acao={decidirServicoSugerido}
+                    className="flex flex-wrap gap-2"
+                  >
+                    <input type="hidden" name="id" value={g.id} />
+                    <input type="hidden" name="decisao" value="recusado" />
+                    <Input
+                      name="motivo"
+                      placeholder="Motivo (opcional)"
+                      maxLength={300}
+                      className="h-9 w-56"
+                      aria-label={`Motivo para recusar ${g.nome}`}
+                    />
+                    <BotaoEnviar variante="outline">Recusar</BotaoEnviar>
+                  </FormAcao>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {((servicos ?? []) as Servico[]).map((s) => {
         const lista = ((formatos ?? []) as Formato[]).filter(

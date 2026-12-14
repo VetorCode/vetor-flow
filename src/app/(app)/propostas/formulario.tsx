@@ -14,10 +14,19 @@ import {
   valorFinalDaProposta,
   type CobrancaItem,
 } from "@/lib/propostas";
-import { salvarProposta } from "./actions";
+import { cadastrarServicoNaProposta, salvarProposta } from "./actions";
+import type { ServicoCatalogo } from "./dados";
 import { itemVazio, type DadosForm, type ItemForm } from "./itens-form";
 
 type Opcao = { id: string; nome: string };
+
+const servicoNovoVazio = {
+  nome: "",
+  descricao: "",
+  inclui: "",
+  valor: "",
+  periodicidade: "mensal" as CobrancaItem,
+};
 
 const campo = "flex flex-col gap-1 text-sm font-medium";
 const area =
@@ -32,16 +41,24 @@ export function FormularioProposta({
   inicial,
   clientes,
   formatos,
-  servicos,
+  servicos: servicosIniciais,
+  sugestoes: sugestoesIniciais,
 }: {
   inicial: DadosForm;
   clientes: Opcao[];
   formatos: Opcao[];
-  servicos: Opcao[];
+  servicos: ServicoCatalogo[];
+  sugestoes: ServicoCatalogo[];
 }) {
   const router = useRouter();
   const [d, setD] = useState(inicial);
   const [erro, setErro] = useState("");
+  const [servicos, setServicos] = useState(servicosIniciais);
+  const [sugestoes, setSugestoes] = useState(sugestoesIniciais);
+  const [criando, setCriando] = useState<string | null>(null);
+  const [novo, setNovo] = useState(servicoNovoVazio);
+  const [erroNovo, setErroNovo] = useState("");
+  const [salvandoNovo, iniciarNovo] = useTransition();
   const [pendente, iniciar] = useTransition();
   const set = <K extends keyof DadosForm>(k: K, v: DadosForm[K]) =>
     setD((x) => ({ ...x, [k]: v }));
@@ -50,6 +67,73 @@ export function FormularioProposta({
       ...x,
       itens: x.itens.map((i) => (i.chave === chave ? { ...i, ...p } : i)),
     }));
+  /** Escolher um serviço do catálogo preenche nome, descrição, o que inclui, cobrança e valor. */
+  const escolherVinculo = (chave: string, vinculo: string) => {
+    const [tipo, vid] = vinculo.split(":");
+    const base =
+      tipo === "servico"
+        ? servicos.find((s) => s.id === vid)
+        : tipo === "sugestao"
+          ? sugestoes.find((s) => s.id === vid)
+          : undefined;
+    if (!base) {
+      setItem(chave, { vinculo });
+      return;
+    }
+    setItem(chave, {
+      vinculo,
+      titulo: base.nome,
+      descricao: base.descricao ?? "",
+      inclui: (base.inclui ?? []).join("\n"),
+      periodicidade: base.periodicidade_padrao,
+      valor:
+        base.valor_padrao == null
+          ? ""
+          : String(base.valor_padrao).replace(".", ","),
+    });
+  };
+  function cadastrarNovo(chave: string) {
+    setErroNovo("");
+    iniciarNovo(async () => {
+      const r = await cadastrarServicoNaProposta({
+        nome: novo.nome,
+        descricao: novo.descricao,
+        inclui: novo.inclui
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean),
+        valor: novo.valor,
+        periodicidade: novo.periodicidade,
+      });
+      if (r.erro || !r.id || !r.tipo) {
+        setErroNovo(r.erro ?? "Não foi possível cadastrar.");
+        return;
+      }
+      const item: ServicoCatalogo = {
+        id: r.id,
+        nome: novo.nome.trim(),
+        descricao: novo.descricao.trim() || null,
+        inclui: novo.inclui
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean),
+        valor_padrao: novo.valor ? numero(novo.valor) : null,
+        periodicidade_padrao: novo.periodicidade,
+      };
+      if (r.tipo === "servico") setServicos((x) => [...x, item]);
+      else setSugestoes((x) => [...x, item]);
+      setItem(chave, {
+        vinculo: `${r.tipo === "servico" ? "servico" : "sugestao"}:${r.id}`,
+        titulo: item.nome,
+        descricao: item.descricao ?? "",
+        inclui: item.inclui.join("\n"),
+        periodicidade: item.periodicidade_padrao,
+        valor: novo.valor,
+      });
+      setNovo(servicoNovoVazio);
+      setCriando(null);
+    });
+  }
   const mover = (n: number, delta: number) =>
     setD((x) => {
       const itens = [...x.itens];
@@ -257,6 +341,155 @@ export function FormularioProposta({
                 </Button>
               </div>
             </div>
+            <div className="flex flex-col gap-2 rounded-lg border border-dashed bg-muted/30 p-3">
+              <label className={campo}>
+                Serviço do catálogo
+                <select
+                  className="h-10 rounded-md border border-input bg-card px-3 text-sm font-normal"
+                  value={i.vinculo}
+                  onChange={(e) => escolherVinculo(i.chave, e.target.value)}
+                >
+                  <option value="">Sem ligação (só texto)</option>
+                  <optgroup label="Serviços">
+                    {servicos.map((s) => (
+                      <option key={s.id} value={`servico:${s.id}`}>
+                        {s.nome}
+                      </option>
+                    ))}
+                  </optgroup>
+                  {sugestoes.length > 0 && (
+                    <optgroup label="Novos, esperando confirmação">
+                      {sugestoes.map((s) => (
+                        <option key={s.id} value={`sugestao:${s.id}`}>
+                          {s.nome} (pendente)
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  <optgroup label="Formatos">
+                    {formatos.map((f) => (
+                      <option key={f.id} value={`formato:${f.id}`}>
+                        {f.nome}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+              </label>
+              <p className="text-xs text-muted-foreground">
+                Ao escolher, o nome, a descrição, o que inclui e o valor entram
+                sozinhos (você pode ajustar para esta proposta). O serviço
+                ligado vira o que é contratado e executado quando a proposta é
+                aprovada.
+              </p>
+              {i.vinculo.startsWith("sugestao:") && (
+                <p className="text-xs font-medium text-amber-700">
+                  Serviço novo: o gestor ou o dono precisa confirmar antes de a
+                  proposta ser aprovada.
+                </p>
+              )}
+              {criando === i.chave ? (
+                <div className="flex flex-col gap-2 rounded-md border bg-card p-3">
+                  <h3 className="text-sm font-bold">Cadastrar serviço novo</h3>
+                  <Input
+                    value={novo.nome}
+                    onChange={(e) => setNovo({ ...novo, nome: e.target.value })}
+                    placeholder="Nome do serviço"
+                    maxLength={80}
+                    aria-label="Nome do novo serviço"
+                  />
+                  <textarea
+                    className={area}
+                    value={novo.descricao}
+                    onChange={(e) =>
+                      setNovo({ ...novo, descricao: e.target.value })
+                    }
+                    placeholder="Descrição"
+                    maxLength={2000}
+                    aria-label="Descrição do novo serviço"
+                  />
+                  <textarea
+                    className={area}
+                    value={novo.inclui}
+                    onChange={(e) =>
+                      setNovo({ ...novo, inclui: e.target.value })
+                    }
+                    placeholder="O que inclui (uma linha por item)"
+                    aria-label="O que o novo serviço inclui"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <select
+                      className="h-10 rounded-md border border-input bg-card px-3 text-sm"
+                      value={novo.periodicidade}
+                      onChange={(e) =>
+                        setNovo({
+                          ...novo,
+                          periodicidade: e.target.value as CobrancaItem,
+                        })
+                      }
+                      aria-label="Cobrança padrão"
+                    >
+                      {(
+                        Object.keys(ROTULO_COBRANCA_ITEM) as CobrancaItem[]
+                      ).map((p) => (
+                        <option key={p} value={p}>
+                          {ROTULO_COBRANCA_ITEM[p]}
+                        </option>
+                      ))}
+                    </select>
+                    <Input
+                      inputMode="decimal"
+                      value={novo.valor}
+                      onChange={(e) =>
+                        setNovo({ ...novo, valor: e.target.value })
+                      }
+                      placeholder="Valor padrão (R$)"
+                      className="w-44"
+                      aria-label="Valor padrão"
+                    />
+                  </div>
+                  {erroNovo && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {erroNovo}
+                    </p>
+                  )}
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={salvandoNovo}
+                      onClick={() => cadastrarNovo(i.chave)}
+                    >
+                      {salvandoNovo ? "Cadastrando…" : "Cadastrar serviço"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setCriando(null);
+                        setErroNovo("");
+                      }}
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="self-start"
+                  onClick={() => {
+                    setNovo(servicoNovoVazio);
+                    setErroNovo("");
+                    setCriando(i.chave);
+                  }}
+                >
+                  <Plus className="size-4" /> Cadastrar serviço novo
+                </Button>
+              )}
+            </div>
             <div className="grid gap-3 md:grid-cols-2">
               <label className={campo}>
                 Nome do serviço
@@ -343,30 +576,6 @@ export function FormularioProposta({
                 value={i.inclui}
                 onChange={(e) => setItem(i.chave, { inclui: e.target.value })}
               />
-            </label>
-            <label className={campo}>
-              Ligar ao catálogo (vira franquia do contrato quando aprovada)
-              <select
-                className="h-10 rounded-md border border-input bg-card px-3 text-sm font-normal"
-                value={i.vinculo}
-                onChange={(e) => setItem(i.chave, { vinculo: e.target.value })}
-              >
-                <option value="">Sem ligação (só texto)</option>
-                <optgroup label="Formatos">
-                  {formatos.map((f) => (
-                    <option key={f.id} value={`formato:${f.id}`}>
-                      {f.nome}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Serviços">
-                  {servicos.map((s) => (
-                    <option key={s.id} value={`servico:${s.id}`}>
-                      {s.nome}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
             </label>
           </Card>
         ))}

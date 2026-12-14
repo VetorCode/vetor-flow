@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { exigirAcessoPropostas } from "../dados";
+import { exigirAcessoPropostas, type ServicoCatalogo } from "../dados";
 import { FormularioProposta } from "../formulario";
 import { itemVazio, type DadosForm } from "../itens-form";
 
@@ -21,18 +21,33 @@ export default function NovaPropostaPage() {
 
 async function Conteudo() {
   const { ativo, supabase } = await exigirAcessoPropostas();
-  const filtro = (t: "clientes" | "formatos" | "servicos") =>
+  const filtro = (t: "clientes" | "formatos") =>
     supabase
       .from(t)
       .select("id, nome")
       .eq("agencia_id", ativo.agencia.id)
       .is("excluido_em", null)
       .order("nome");
-  const [{ data: cs }, { data: fs }, { data: ss }] = await Promise.all([
-    filtro("clientes"),
-    filtro("formatos"),
-    filtro("servicos"),
-  ]);
+  const colunas =
+    "id, nome, descricao, inclui, valor_padrao, periodicidade_padrao";
+  const [{ data: cs }, { data: fs }, { data: ss }, { data: sg }] =
+    await Promise.all([
+      filtro("clientes"),
+      filtro("formatos"),
+      supabase
+        .from("servicos")
+        .select(colunas)
+        .eq("agencia_id", ativo.agencia.id)
+        .is("excluido_em", null)
+        .order("nome"),
+      supabase
+        .from("servicos_sugeridos")
+        .select(colunas)
+        .eq("agencia_id", ativo.agencia.id)
+        .eq("situacao", "pendente")
+        .is("excluido_em", null)
+        .order("nome"),
+    ]);
   const inicial: DadosForm = {
     id: null,
     cliente_id: null,
@@ -54,7 +69,8 @@ async function Conteudo() {
       inicial={inicial}
       clientes={cs ?? []}
       formatos={fs ?? []}
-      servicos={ss ?? []}
+      servicos={(ss ?? []) as unknown as ServicoCatalogo[]}
+      sugestoes={(sg ?? []) as unknown as ServicoCatalogo[]}
     />
   );
 }

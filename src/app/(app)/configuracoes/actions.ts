@@ -365,6 +365,33 @@ export async function salvarServico(
   return pronto(id ? "Serviço salvo." : "Serviço criado.");
 }
 
+/** Gestor ou dono confirma (entra no catálogo) ou recusa um serviço sugerido pelo comercial. */
+export async function decidirServicoSugerido(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  const decisao = z
+    .enum(["confirmado", "recusado"])
+    .safeParse(form.get("decisao"));
+  if (!id.success || !decisao.success) return { erro: "Dados inválidos." };
+  const motivo = String(form.get("motivo") ?? "").slice(0, 300);
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("decidir_servico_sugerido", {
+    p_id: id.data,
+    p_decisao: decisao.data,
+    p_motivo: motivo,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/configuracoes/servicos");
+  revalidatePath("/propostas", "layout");
+  return pronto(
+    decisao.data === "confirmado"
+      ? "Serviço confirmado e incluído no catálogo."
+      : "Serviço recusado.",
+  );
+}
+
 export async function salvarFormato(
   _: EstadoAcao,
   form: FormData,

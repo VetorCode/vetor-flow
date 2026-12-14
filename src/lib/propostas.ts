@@ -44,6 +44,7 @@ export type ItemProposta = {
   valor_unitario: number | string;
   formato_id?: string | null;
   servico_id?: string | null;
+  sugestao_id?: string | null;
 };
 
 export type Pagamento = {
