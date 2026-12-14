@@ -228,6 +228,10 @@ que nasce sozinha quando o processo muda de área).
 - [ ] Atendimento: onboarding do cliente, briefing, ficha do cliente, ritos de acompanhamento, relatório.
 - [ ] Operação: triagem do pedido, produção, revisão, aprovação do cliente, entrega, diárias de filmagem.
 - [ ] Demais áreas (tráfego, social media, design, vídeo) e rotinas de apoio, conforme o mapeamento.
+- [ ] Aprovar o POP da Vetor Digital (pedido em 14/12/2026): o dono revisa o rascunho "POP Vetor Digital:
+      da prospecção à renovação", marca as decisões pendentes ([proposto] e [CONFIRMAR]) e aprova. Depois,
+      criar o documento final personalizado do POP, com a identidade da Vetor Digital (capa, layout e
+      marca), pronto para entregar à equipe e para virar o POP padrão de outras agências.
 - [ ] Modelo único de POP (campos acima), com responsável, versão e data da última revisão.
 - [ ] Ligar o POP ao sistema: cada passo aponta para a tela certa; avaliar tarefas e avisos automáticos na
       passagem entre áreas.
