@@ -39,17 +39,15 @@ Os detalhes de cada item estão nas seções abaixo.
       (Deslocamento e Materiais, foto da nota, painel do carro antes/depois com localização lida da foto,
       foto adicional, edição) e relatório para imprimir ou salvar em PDF. Diária só para cliente com
       Audiovisual no contrato.
-- [ ] Diárias, etapa 2: equipe, checklist, B-roll e roteiro por diária.
+- [x] (feito em 14/12/2026) Diárias, etapa 2: equipe, checklist (com modelo padrão), B-roll e roteiro por
+      diária, na tela de cada diária (Diárias > Preparar diária).
 - [ ] Diárias, etapa 3: clima (previsão), rota e PDF da Ordem do Dia.
 - [ ] Diárias, etapa 4: planejamento do dia (horários, local, ordem do dia, duplicar diária).
       Só a ideia do relatório; o app antigo não deve ser lido.
 - [x] (feito em 13/12/2026; cobrança e valor definidos no contrato do cliente; avisos no sistema e por
       e-mail, WhatsApp fica para depois) Botão de Emergência para o cliente: solicitação de ultra urgência e importância, para gestão de
-      crise.
-      - Quem é avisado: Atendimento, dono da agência e gestores.
-      - Uso raro, só para casos extremos. Pensar em custo adicional (taxa de urgência) e em uma
-        confirmação com aviso claro antes de enviar, para o cliente não usar no dia a dia.
-      - Ainda a definir: canais de aviso (notificação, e-mail, WhatsApp) e o que muda na fila de produção.
+      crise. - Quem é avisado: Atendimento, dono da agência e gestores. - Uso raro, só para casos extremos. Pensar em custo adicional (taxa de urgência) e em uma
+      confirmação com aviso claro antes de enviar, para o cliente não usar no dia a dia. - Ainda a definir: canais de aviso (notificação, e-mail, WhatsApp) e o que muda na fila de produção.
 - [ ] Excluir dados, conta e usuários da agência. Se houver mais de um dono, todos precisam confirmar,
       no sistema e por e-mail. Definir antes: o que é apagado de fato e o que só é desativado, prazo para
       desistir (por exemplo, alguns dias antes da exclusão definitiva), exportação dos dados antes de
@@ -112,15 +110,11 @@ e revisor de arte por IA. Ata de reunião por IA já está na seção Reuniões.
 ## Criação de imagens e relatórios com dados externos
 
 - [ ] Nano Banana (modelos de imagem do Google) dentro do Vetor Flow, com modelos de peça de campos fixos.
-      Ordem sugerida:
-      1. Botão "Gerar imagem" na peça ou no pedido, montando o contexto sozinho: briefing, formato,
-         cores e logos do Kit de Marca, tom de voz. Registrar prompt, modelo, quem gerou e custo.
-      2. Limite mensal por agência e decisão de quem paga (chave da própria agência ou repasse).
-      3. Modelos de peça com campos fixos (feed, story, capa): posição de logo, título, texto e formas
-         definida; quem usa preenche os campos, a marca entra pelo Kit de Marca, sai em PNG ou JPG como
-         versão da peça.
-      4. Só depois avaliar editor livre estilo Canva e importação de PSD simples (AI é pouco confiável;
-         preferir SVG ou PNG por camadas).
+      Ordem sugerida: 1. Botão "Gerar imagem" na peça ou no pedido, montando o contexto sozinho: briefing, formato,
+      cores e logos do Kit de Marca, tom de voz. Registrar prompt, modelo, quem gerou e custo. 2. Limite mensal por agência e decisão de quem paga (chave da própria agência ou repasse). 3. Modelos de peça com campos fixos (feed, story, capa): posição de logo, título, texto e formas
+      definida; quem usa preenche os campos, a marca entra pelo Kit de Marca, sai em PNG ou JPG como
+      versão da peça. 4. Só depois avaliar editor livre estilo Canva e importação de PSD simples (AI é pouco confiável;
+      preferir SVG ou PNG por camadas).
       Cuidados: chave só em variável de ambiente e chamada no servidor; marcar imagem como gerada por IA;
       avisar no termo de aceite e na LGPD que o briefing vai para o Google; conferir versão e preço atuais
       do modelo antes de contratar. Antes de construir, perguntar ao time de design quais peças refazem toda semana.
@@ -131,24 +125,16 @@ e revisor de arte por IA. Ata de reunião por IA já está na seção Reuniões.
       Limite conhecido: as camadas de imagem do SVG são imagens embutidas, não vetores; só o texto e os
       grupos são editáveis. Logo e ícone em vetor de verdade pedem um passo à parte (converter em vetor ou
       redesenhar).
-      Teste barato com um cliente real: um post, um cartaz de impressão e um ícone. Conferir:
-      1. A fonte do texto se mantém, ou só vai o nome dela?
-      2. O SVG abre bem no Illustrator, Figma e Canva?
-      3. A qualidade serve para a gráfica? (SVG é RGB; CMYK, sangria e marcas de corte precisam de
-         conversão e devem ser confirmados com a gráfica.)
-      4. O ícone sai vetorial de verdade?
+      Teste barato com um cliente real: um post, um cartaz de impressão e um ícone. Conferir: 1. A fonte do texto se mantém, ou só vai o nome dela? 2. O SVG abre bem no Illustrator, Figma e Canva? 3. A qualidade serve para a gráfica? (SVG é RGB; CMYK, sangria e marcas de corte precisam de
+      conversão e devem ser confirmados com a gráfica.) 4. O ícone sai vetorial de verdade?
       Se passar, usar o SVG em camadas como base dos modelos de campos fixos: gerar fundo e texto com o
       contexto do briefing e do Kit de Marca, trocar texto e logo pelos campos, exportar em PNG, PDF ou SVG
       como versão da peça.
 - [ ] Relatórios com dados do mLabs (redes sociais). O mLabs informou que existe API e servidor MCP, com
       leitura por cliente e por marca (listagem de clientes e perfis, relatórios e métricas, consolidado
-      de grupos e franquias). Ordem sugerida:
-      1. Validar: criar token só de leitura em Conta > API / MCP Server e testar com um cliente real.
-         O token nunca vai para o chat nem para o código; fica como variável de ambiente e, depois,
-         guardado com segurança por agência.
-      2. Ligar cada cliente do Vetor Flow a um cliente do mLabs.
-      3. Seção de redes sociais no relatório mensal: engajamento, alcance e melhores posts.
-      4. Perguntar ao mLabs se a API traz dados de concorrentes e de tráfego pago (Meta Ads e Google Ads).
+      de grupos e franquias). Ordem sugerida: 1. Validar: criar token só de leitura em Conta > API / MCP Server e testar com um cliente real.
+      O token nunca vai para o chat nem para o código; fica como variável de ambiente e, depois,
+      guardado com segurança por agência. 2. Ligar cada cliente do Vetor Flow a um cliente do mLabs. 3. Seção de redes sociais no relatório mensal: engajamento, alcance e melhores posts. 4. Perguntar ao mLabs se a API traz dados de concorrentes e de tráfego pago (Meta Ads e Google Ads).
       Alternativa a comparar: Reportei Connect (API de relatórios), caso o mLabs não entregue o necessário.
 
 ## Módulo financeiro enxuto (ligado à produção)
@@ -186,6 +172,10 @@ ligados ao catálogo como franquia.
 - [ ] Tipos de serviço editáveis (cor e nome), como na Base44.
 - [ ] PDF gerado com a marca da agência (hoje é impressão do navegador).
 - [ ] Botão de aceite pelo cliente na página pública (na Base44 não existe: o dono muda o status).
+- [ ] Serviços da proposta puxados do catálogo (pedido em 14/12/2026): nome, descrição, "o que inclui" e
+      valor vêm de um serviço cadastrado; o comercial pode cadastrar um serviço novo na hora da proposta,
+      que fica "pendente" até o gestor ou o dono confirmar. O item da proposta guarda o vínculo com o
+      serviço, para ligar proposta, contrato e o que precisa ser executado.
 - [ ] Visual da proposta igual ao da Base44 (pedido em 14/12/2026): link bonito e impactante, com
       diagramação e layout dos textos controlados pela agência (capa, seções, ordem, destaque).
       Avaliar blocos reordenáveis por proposta e um modelo visual padrão por agência.

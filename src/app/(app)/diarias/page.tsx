@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { FileBarChart2, FileText } from "lucide-react";
+import { ClipboardList, FileBarChart2, FileText } from "lucide-react";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { Input } from "@/components/ui/input";
 import { dataBr, dinheiro } from "@/lib/contratos";
@@ -160,6 +160,15 @@ export default async function DiariasPage() {
           </span>
         </div>
         <p className="text-sm">{d.local}</p>
+        {!["recusada", "cancelada"].includes(d.status) && (
+          <Link
+            href={`/diarias/${d.id}`}
+            className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+          >
+            <ClipboardList className="size-3.5" /> Preparar diária: equipe,
+            checklist, B-roll e roteiro
+          </Link>
+        )}
         <p className="text-sm text-muted-foreground">{d.descricao}</p>
         <p className="text-xs text-muted-foreground">
           {ROTULO_COBERTURA[d.cobertura]}

@@ -8,6 +8,7 @@ import {
   totaisDaProposta,
   totalDoItem,
   valorDoContrato,
+  valorFinalDaProposta,
 } from "./propostas";
 
 const mensal = (
@@ -130,5 +131,34 @@ describe("situação, etapas e link", () => {
     expect(linkDaProposta("https://flow.exemplo.com.br/", "abc-12345678")).toBe(
       "https://flow.exemplo.com.br/p/abc-12345678",
     );
+  });
+});
+
+describe("valorFinalDaProposta", () => {
+  it("soma os pagamentos únicos mesmo quando há serviço mensal sem prazo", () => {
+    expect(valorFinalDaProposta([unico(1500), mensal(1000)])).toEqual({
+      total: 1500,
+      meses: 0,
+      semPrazo: 1,
+    });
+  });
+
+  it("únicos mais mensais pelo prazo; opcional fica de fora", () => {
+    expect(
+      valorFinalDaProposta([
+        unico(1500),
+        mensal(1000, "12 meses"),
+        mensal(500, "6 meses", false),
+      ]),
+    ).toEqual({ total: 13500, meses: 12, semPrazo: 0 });
+  });
+
+  it("só únicos; sem nada, null", () => {
+    expect(valorFinalDaProposta([unico(1500), unico(500)])).toEqual({
+      total: 2000,
+      meses: 0,
+      semPrazo: 0,
+    });
+    expect(valorFinalDaProposta([])).toBeNull();
   });
 });

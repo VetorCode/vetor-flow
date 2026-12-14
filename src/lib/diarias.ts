@@ -79,3 +79,37 @@ export function celulaCsv(v: string | number | null | undefined): string {
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return `"${s.replace(/"/g, '""')}"`;
 }
+
+export const ROTULO_CATEGORIA_CHECKLIST = {
+  equipamento: "Equipamento",
+  documentos: "Documentos",
+  logistica: "Logística",
+  pos: "Pós-gravação",
+} as const;
+export type CategoriaChecklist = keyof typeof ROTULO_CATEGORIA_CHECKLIST;
+
+export const ROTULO_CATEGORIA_BROLL = {
+  drone: "Drone",
+  detalhe: "Detalhe / close",
+  wide: "Plano aberto (wide)",
+  entrevista: "Entrevista",
+  timelapse: "Time-lapse",
+  natureza: "Natureza",
+  maquina: "Máquina / equipamento",
+} as const;
+export type CategoriaBroll = keyof typeof ROTULO_CATEGORIA_BROLL;
+
+export const ROTULO_PRIORIDADE_BROLL = {
+  alta: "Alta",
+  media: "Média",
+  baixa: "Baixa",
+} as const;
+export type PrioridadeBroll = keyof typeof ROTULO_PRIORIDADE_BROLL;
+
+/** "3 de 8" e a porcentagem, para o checklist e as listas de cenas. */
+export function progresso(feitos: number, total: number) {
+  return {
+    texto: `${feitos} de ${total}`,
+    percentual: total === 0 ? 0 : Math.round((feitos / total) * 100),
+  };
+}

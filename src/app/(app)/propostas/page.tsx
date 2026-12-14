@@ -14,7 +14,7 @@ import {
   diasParada,
   situacaoDaProposta,
   totaisDaProposta,
-  valorDoContrato,
+  valorFinalDaProposta,
   type StatusProposta,
 } from "@/lib/propostas";
 import { cn } from "@/lib/utils";
@@ -68,7 +68,7 @@ async function Conteudo({
 
   const valores = (p: (typeof propostas)[number]) => totaisDaProposta(p.itens);
   const valorFinal = (p: (typeof propostas)[number]) =>
-    valorDoContrato(p.itens);
+    valorFinalDaProposta(p.itens);
 
   // As somas do resumo seguem os filtros: a busca vale para todos os cartões; o filtro de
   // status e "mostrar recusadas" valem para o cartão "Total".
@@ -91,14 +91,16 @@ async function Conteudo({
   const somaFinal = (l: typeof propostas) =>
     l.reduce((t, p) => t + (valorFinal(p)?.total ?? 0), 0);
   const semPrazo = (l: typeof propostas) =>
-    l.filter((p) => valores(p).mensal > 0 && !valorFinal(p)).length;
+    l.reduce((t, p) => t + (valorFinal(p)?.semPrazo ?? 0), 0);
   const decididas = aprovadas.length + recusadas.length;
   const taxa = decididas
     ? Math.round((aprovadas.length / decididas) * 100)
     : null;
 
   const aviso = (l: typeof propostas) =>
-    semPrazo(l) > 0 ? ` · ${semPrazo(l)} sem prazo, fora do valor final` : "";
+    semPrazo(l) > 0
+      ? ` · ${semPrazo(l)} serviço(s) mensal(is) sem prazo, fora do valor final`
+      : "";
   const resumo: [string, string, string?][] = [
     [
       "Total (conforme os filtros)",

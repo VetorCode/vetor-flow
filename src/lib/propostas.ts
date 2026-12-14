@@ -111,6 +111,38 @@ export function valorDoContrato(
   };
 }
 
+/**
+ * Valor final da proposta: pagamentos únicos mais cada recorrência pelo prazo. Serviço mensal sem
+ * prazo não tem como ser multiplicado: fica fora do total e é contado em `semPrazo`, para a tela
+ * avisar. Os pagamentos únicos entram sempre.
+ */
+export function valorFinalDaProposta(
+  itens: ItemDeValor[],
+  mesesPadrao = 0,
+): { total: number; meses: number; semPrazo: number } | null {
+  const ativos = itens.filter((i) => i.incluido !== false);
+  let centavos = 0;
+  let meses = 0;
+  let semPrazo = 0;
+  for (const i of ativos) {
+    const valor = totalDoItem(i);
+    if (i.periodicidade !== "mensal") {
+      centavos += valor;
+      continue;
+    }
+    if (valor <= 0) continue;
+    const m = mesesDoPrazo(i.prazo) || mesesPadrao;
+    if (!m) {
+      semPrazo += 1;
+      continue;
+    }
+    centavos += valor * m;
+    meses = Math.max(meses, m);
+  }
+  if (centavos <= 0 && semPrazo === 0) return null;
+  return { total: centavos / 100, meses, semPrazo };
+}
+
 /** Situação para mostrar: em aberto com validade vencida aparece como "Vencida". */
 export function situacaoDaProposta(
   status: StatusProposta,

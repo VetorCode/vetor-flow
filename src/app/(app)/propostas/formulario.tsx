@@ -10,7 +10,7 @@ import { dinheiro } from "@/lib/contratos";
 import {
   ROTULO_COBRANCA_ITEM,
   totaisDaProposta,
-  valorDoContrato,
+  valorFinalDaProposta,
   type CobrancaItem,
 } from "@/lib/propostas";
 import { salvarProposta } from "./actions";
@@ -66,7 +66,7 @@ export function FormularioProposta({
     prazo: i.prazo,
   }));
   const totais = totaisDaProposta(itensDeValor);
-  const final = valorDoContrato(itensDeValor);
+  const final = valorFinalDaProposta(itensDeValor);
 
   function salvar() {
     setErro("");
@@ -390,12 +390,15 @@ export function FormularioProposta({
             <>
               <strong>{dinheiro(final.total)}</strong>
               {final.meses > 0 && ` em ${final.meses} meses`}
+              {final.semPrazo > 0 && (
+                <span className="text-amber-700">
+                  {" "}
+                  · {final.semPrazo} serviço{final.semPrazo === 1 ? "" : "s"}{" "}
+                  mensal{final.semPrazo === 1 ? "" : "is"} sem prazo ficou fora
+                  (informe, ex.: 12 meses)
+                </span>
+              )}
             </>
-          ) : totais.mensal > 0 ? (
-            <span className="text-muted-foreground">
-              informe o prazo (ex.: 12 meses) nos serviços mensais para ver o
-              total
-            </span>
           ) : (
             <strong>{dinheiro(0)}</strong>
           )}
