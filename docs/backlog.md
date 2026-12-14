@@ -186,6 +186,12 @@ ligados ao catálogo como franquia.
 - [ ] Tipos de serviço editáveis (cor e nome), como na Base44.
 - [ ] PDF gerado com a marca da agência (hoje é impressão do navegador).
 - [ ] Botão de aceite pelo cliente na página pública (na Base44 não existe: o dono muda o status).
+- [ ] Visual da proposta igual ao da Base44 (pedido em 14/12/2026): link bonito e impactante, com
+      diagramação e layout dos textos controlados pela agência (capa, seções, ordem, destaque).
+      Avaliar blocos reordenáveis por proposta e um modelo visual padrão por agência.
+- [ ] Serviços pré-cadastrados e pacotes de recorrência: escolher da lista de serviços e formatos da agência,
+      ou aplicar um pacote pronto (itens, valores e periodicidade mensal já preenchidos), em vez de
+      digitar item por item.
 - [ ] Migração: levar só as propostas ainda abertas. A Base44 continua no ar até o Flow fazer tudo o que
       o dono usa hoje.
 
