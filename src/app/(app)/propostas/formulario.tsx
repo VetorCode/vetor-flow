@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { voltarSemAviso } from "@/components/aviso-sair-sem-salvar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -115,7 +116,7 @@ export function FormularioProposta({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" data-aviso-sair>
       <Card className="gap-4">
         <h2 className="text-base font-bold">Para quem é</h2>
         <label className={campo}>
@@ -498,7 +499,7 @@ export function FormularioProposta({
         <Button type="button" onClick={salvar} disabled={pendente}>
           {pendente ? "Salvando…" : "Salvar proposta"}
         </Button>
-        <Button type="button" variant="ghost" onClick={() => router.back()}>
+        <Button type="button" variant="ghost" onClick={voltarSemAviso}>
           Cancelar
         </Button>
       </div>

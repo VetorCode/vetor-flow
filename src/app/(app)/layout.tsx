@@ -1,3 +1,4 @@
+import { AvisoSairSemSalvar } from "@/components/aviso-sair-sem-salvar";
 import type { ServicoMenu } from "@/lib/servicos";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -108,6 +109,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
             className="mx-auto mb-4 max-w-[1200px] md:hidden"
           />
         )}
+        <AvisoSairSemSalvar />
         <div className="mx-auto flex max-w-[1200px] flex-col gap-6">
           {children}
         </div>
