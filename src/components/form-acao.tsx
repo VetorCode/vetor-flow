@@ -18,18 +18,23 @@ export function FormAcao({
   className,
   limparAoSalvar = false,
   mostrarOk = false,
+  aoConcluir,
 }: {
   acao: Acao;
   children: React.ReactNode;
   className?: string;
   limparAoSalvar?: boolean;
   mostrarOk?: boolean;
+  /** Chamado uma vez quando a ação devolve { ok } (ex.: fechar uma janela). */
+  aoConcluir?: () => void;
 }) {
   const [estado, formAction] = useActionState<EstadoAcao, FormData>(acao, {});
   const ref = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (estado.ok && limparAoSalvar) ref.current?.reset();
+    if (estado.ok) aoConcluir?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estado, limparAoSalvar]);
 
   return (

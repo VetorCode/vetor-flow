@@ -13,6 +13,7 @@ import {
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { AcoesPendencia, FormAta, FormPendencia } from "../ata";
+import { BotoesReuniao } from "../botoes";
 
 export const metadata: Metadata = { title: "Ata da reunião" };
 
@@ -42,7 +43,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   const { data: r } = await supabase
     .from("reunioes")
     .select(
-      "id, tipo, titulo, lead_id, cliente_id, inicio, duracao_min, link, local, pauta, status, ata, decisoes, criado_por",
+      "id, tipo, titulo, lead_id, cliente_id, inicio, duracao_min, link, local, pauta, status, ata, decisoes, criado_por, serie_id",
     )
     .eq("id", id)
     .eq("agencia_id", ag)
@@ -114,6 +115,35 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           {ROTULO_TIPO_REUNIAO[r.tipo as TipoReuniao]}
           {cli?.nome && ` · ${cli.nome}`} · {r.status}
         </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {r.duracao_min} min
+          {r.local && ` · ${r.local}`}
+        </p>
+        {r.link && (
+          <a
+            href={r.link}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm text-primary underline"
+          >
+            Entrar na chamada
+          </a>
+        )}
+        {r.lead_id && (
+          <p>
+            <Link
+              href={`/leads/${r.lead_id}`}
+              className="text-sm text-primary underline"
+            >
+              Abrir o lead
+            </Link>
+          </p>
+        )}
+        {pode && r.status === "agendada" && (
+          <div className="mt-2">
+            <BotoesReuniao id={r.id} emSerie={r.serie_id != null} />
+          </div>
+        )}
         {r.pauta && (
           <p className="mt-2 whitespace-pre-line text-sm">{r.pauta}</p>
         )}

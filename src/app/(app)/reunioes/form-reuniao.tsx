@@ -26,12 +26,15 @@ export function FormReuniao({
   clientes,
   membros,
   leadInicial,
+  aoConcluir,
 }: {
   tipos: TipoReuniao[];
   leads: Opcao[];
   clientes: Opcao[];
   membros: Opcao[];
   leadInicial?: string;
+  abrirAoCarregar?: boolean;
+  aoConcluir?: () => void;
 }) {
   const [tipo, setTipo] = useState<TipoReuniao>(
     leadInicial && tipos.includes("comercial") ? "comercial" : tipos[0],
@@ -42,6 +45,7 @@ export function FormReuniao({
       acao={agendarReuniao}
       mostrarOk
       limparAoSalvar
+      aoConcluir={aoConcluir}
       className="grid gap-3 md:grid-cols-2"
     >
       <label className={campo}>
@@ -79,6 +83,22 @@ export function FormReuniao({
             ))}
           </select>
         </label>
+      )}
+      {tipo === "comercial" && (
+        <fieldset className="grid gap-3 rounded-md border p-3 md:col-span-2 md:grid-cols-4">
+          <legend className="px-1 text-sm font-medium">
+            Novo contato do lead (opcional)
+          </legend>
+          <Input name="nc_nome" placeholder="Nome" maxLength={120} />
+          <Input name="nc_cargo" placeholder="Cargo" maxLength={80} />
+          <Input
+            name="nc_email"
+            type="email"
+            placeholder="E-mail"
+            maxLength={160}
+          />
+          <Input name="nc_telefone" placeholder="Telefone" maxLength={30} />
+        </fieldset>
       )}
       {tipo === "cliente" && (
         <label className={campo}>

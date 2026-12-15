@@ -15,7 +15,13 @@ import {
   TIPOS_CONTATO,
   type TipoContato,
 } from "@/lib/leads";
-import { excluirLead, mudarEtapaLead, registrarContatoLead } from "../actions";
+import {
+  adicionarPessoaLead,
+  excluirLead,
+  mudarEtapaLead,
+  registrarContatoLead,
+  removerPessoaLead,
+} from "../actions";
 import {
   COLUNAS_LEAD,
   carregarResponsaveis,
@@ -51,31 +57,43 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { ativo, supabase } = await exigirAcessoComercial();
-  const [{ data }, { data: contatos }, { data: props }, responsaveis] =
-    await Promise.all([
-      supabase
-        .from("leads")
-        .select(COLUNAS_LEAD)
-        .eq("agencia_id", ativo.agencia.id)
-        .eq("id", id)
-        .is("excluido_em", null)
-        .maybeSingle(),
-      supabase
-        .from("lead_contatos")
-        .select("id, tipo, resumo, feito_em")
-        .eq("agencia_id", ativo.agencia.id)
-        .eq("lead_id", id)
-        .is("excluido_em", null)
-        .order("feito_em", { ascending: false }),
-      supabase
-        .from("propostas")
-        .select("id, numero, titulo, status")
-        .eq("agencia_id", ativo.agencia.id)
-        .eq("lead_id", id)
-        .is("excluido_em", null)
-        .order("numero"),
-      carregarResponsaveis(supabase, ativo.agencia.id),
-    ]);
+  const [
+    { data },
+    { data: contatos },
+    { data: props },
+    responsaveis,
+    { data: pessoas },
+  ] = await Promise.all([
+    supabase
+      .from("leads")
+      .select(COLUNAS_LEAD)
+      .eq("agencia_id", ativo.agencia.id)
+      .eq("id", id)
+      .is("excluido_em", null)
+      .maybeSingle(),
+    supabase
+      .from("lead_contatos")
+      .select("id, tipo, resumo, feito_em")
+      .eq("agencia_id", ativo.agencia.id)
+      .eq("lead_id", id)
+      .is("excluido_em", null)
+      .order("feito_em", { ascending: false }),
+    supabase
+      .from("propostas")
+      .select("id, numero, titulo, status")
+      .eq("agencia_id", ativo.agencia.id)
+      .eq("lead_id", id)
+      .is("excluido_em", null)
+      .order("numero"),
+    carregarResponsaveis(supabase, ativo.agencia.id),
+    supabase
+      .from("lead_pessoas")
+      .select("id, nome, cargo, email, telefone")
+      .eq("agencia_id", ativo.agencia.id)
+      .eq("lead_id", id)
+      .is("excluido_em", null)
+      .order("criado_em"),
+  ]);
   if (!data) notFound();
   const lead = data as unknown as LeadLinha;
   const encerrado = lead.etapa === "ganho" || lead.etapa === "perdido";
@@ -177,6 +195,51 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           </ul>
         </Card>
       )}
+
+      <Card className="gap-3">
+        <h2 className="text-base font-bold">Pessoas de contato</h2>
+        {(pessoas ?? []).length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Nenhuma pessoa cadastrada além do contato principal.
+          </p>
+        )}
+        {(pessoas ?? []).map((p) => (
+          <div
+            key={p.id as string}
+            className="flex flex-wrap items-center justify-between gap-2 text-sm"
+          >
+            <span>
+              <strong>{p.nome as string}</strong>
+              {p.cargo ? ` · ${p.cargo as string}` : ""}
+              {p.email ? ` · ${p.email as string}` : ""}
+              {p.telefone ? ` · ${p.telefone as string}` : ""}
+            </span>
+            <FormAcao acao={removerPessoaLead} className="flex">
+              <input type="hidden" name="id" value={p.id as string} />
+              <input type="hidden" name="lead" value={lead.id} />
+              <BotaoEnviar variante="ghost">Remover</BotaoEnviar>
+            </FormAcao>
+          </div>
+        ))}
+        <FormAcao
+          acao={adicionarPessoaLead}
+          limparAoSalvar
+          mostrarOk
+          className="grid gap-3 md:grid-cols-5"
+        >
+          <input type="hidden" name="id" value={lead.id} />
+          <Input name="nome" placeholder="Nome" maxLength={120} required />
+          <Input name="cargo" placeholder="Cargo" maxLength={80} />
+          <Input
+            name="email"
+            type="email"
+            placeholder="E-mail"
+            maxLength={160}
+          />
+          <Input name="telefone" placeholder="Telefone" maxLength={30} />
+          <BotaoEnviar>Adicionar</BotaoEnviar>
+        </FormAcao>
+      </Card>
 
       <Card className="gap-3">
         <h2 className="text-base font-bold">Registrar contato</h2>

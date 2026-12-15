@@ -50,6 +50,9 @@ export async function agendarReuniao(
   if (r.data.tipo === "cliente" && !cliente?.data)
     return { erro: "Escolha o cliente da reunião." };
 
+  const ncNome = String(form.get("nc_nome") ?? "").trim();
+  if (ncNome && !(r.data.tipo === "comercial" && lead?.data))
+    return { erro: "Para criar um contato, escolha o lead da reunião." };
   const supabase = await criarClienteServidor();
   const { error } = await supabase.rpc("agendar_reuniao", {
     p_id: null,
@@ -67,6 +70,20 @@ export async function agendarReuniao(
     p_repeticoes: r.data.recorrencia === "nenhuma" ? 1 : r.data.repeticoes,
   });
   if (error) return { erro: traduzirErroBanco(error) };
+  if (ncNome && lead?.data) {
+    const { error: e2 } = await supabase.rpc("adicionar_pessoa_lead", {
+      p_lead: lead.data,
+      p_nome: ncNome,
+      p_cargo: String(form.get("nc_cargo") ?? "").slice(0, 80),
+      p_email: String(form.get("nc_email") ?? "").slice(0, 160),
+      p_telefone: String(form.get("nc_telefone") ?? "").slice(0, 30),
+    });
+    if (e2)
+      return {
+        erro: `A reunião foi agendada, mas o contato não foi salvo: ${traduzirErroBanco(e2)}`,
+      };
+    revalidatePath(`/leads/${lead.data}`);
+  }
   revalidatePath("/reunioes");
   revalidatePath("/notificacoes");
   return { ok: "Reunião agendada. Os participantes foram avisados." };

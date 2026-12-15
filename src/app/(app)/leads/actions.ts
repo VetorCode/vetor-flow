@@ -131,6 +131,49 @@ export async function registrarContatoLead(
   return { ok: "Contato registrado." };
 }
 
+export async function adicionarPessoaLead(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  const nome = z
+    .string()
+    .trim()
+    .min(2, "Informe o nome do contato.")
+    .max(120)
+    .safeParse(form.get("nome"));
+  if (!id.success) return { erro: "Lead inválido." };
+  if (!nome.success)
+    return { erro: nome.error.issues[0]?.message ?? "Confira o nome." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("adicionar_pessoa_lead", {
+    p_lead: id.data,
+    p_nome: nome.data,
+    p_cargo: String(form.get("cargo") ?? "").slice(0, 80),
+    p_email: String(form.get("email") ?? "").slice(0, 160),
+    p_telefone: String(form.get("telefone") ?? "").slice(0, 30),
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  atualizar(id.data);
+  return { ok: "Contato adicionado." };
+}
+
+export async function removerPessoaLead(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  const lead = uuid.safeParse(form.get("lead"));
+  if (!id.success || !lead.success) return { erro: "Contato inválido." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("remover_pessoa_lead", {
+    p_id: id.data,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  atualizar(lead.data);
+  return { ok: "Contato removido." };
+}
+
 export async function excluirLead(
   _: EstadoAcao,
   form: FormData,
