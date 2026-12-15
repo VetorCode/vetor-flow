@@ -138,4 +138,38 @@ describe("passagens entre áreas", () => {
         .rows,
     ).toHaveLength(0);
   });
+
+  it("projeto (pagamento único) vai direto para a operação, sem kickoff", async () => {
+    const proj = (
+      await db.query(
+        "insert into contratos (agencia_id, cliente_id, titulo, tipo, status, vigencia_inicio, vigencia_fim) values ($1, $2, 'Filme', 'projeto', 'rascunho', '2026-12-01', '2027-01-30') returning id",
+        [c.agA, c.clientes.agroSul],
+      )
+    ).rows[0].id;
+    await db.query("update contratos set status = 'ativo' where id = $1", [
+      proj,
+    ]);
+    const p = (
+      await db.query(
+        "select tipo, area from passagens where contrato_id = $1",
+        [proj],
+      )
+    ).rows;
+    expect(p).toEqual([{ tipo: "receber_operacao", area: "operacao" }]);
+    // sem aviso de renovação
+    const antes = (
+      await db.query(
+        "select count(*)::int as n from contrato_avisos where contrato_id = $1",
+        [proj],
+      )
+    ).rows[0].n;
+    await db.query("select app.gerar_avisos_contratos('2026-12-15')");
+    const depois = (
+      await db.query(
+        "select count(*)::int as n from contrato_avisos where contrato_id = $1",
+        [proj],
+      )
+    ).rows[0].n;
+    expect(depois).toBe(antes);
+  });
 });

@@ -154,7 +154,10 @@ nem o que acontece sozinho entre uma área e outra.
       ficha para o atendimento (5 dias úteis); kickoff feito abre a validação da ficha (3 dias úteis);
       ficha validada abre "receber a conta" para a operação (1 dia útil). Renovação não repete o kickoff.
       Tela /passagens e aviso no sino. Os avisos de contrato a vencer agora dizem o passo de cada marco.
-      Fica para depois: passagens de peça aprovada e entrega feita.
+      Contrato de projeto (pagamento único) não tem kickoff nem aviso de renovação: ativado, vai direto
+      para a operação com o briefing da proposta; reunião de briefing só se o briefing não bastar.
+      Fica para depois: passagens de peça aprovada e entrega feita; aviso "oferecer continuidade" no fim
+      do projeto.
 
 ## Perfil do colaborador e organograma (pedido em 14/12/2026)
 
