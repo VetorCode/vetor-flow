@@ -161,7 +161,9 @@ describe("notificações", () => {
         (a) => a.tarefa_id === design,
       );
       expect(d.map((a) => a.tipo).sort()).toEqual(["devolvida", "sua_vez"]);
-      expect(d.find((a) => a.tipo === "devolvida")!.texto).toBe("Ajustar o logotipo");
+      expect(d.find((a) => a.tipo === "devolvida")!.texto).toBe(
+        "Ajustar o logotipo",
+      );
     });
   });
 
@@ -195,7 +197,10 @@ describe("notificações", () => {
         const depois = (await avisosDe(q, c.pessoas.designerA)).filter(
           (a) => a.tarefa_id === design,
         );
-        expect(depois.map((a) => a.tipo).sort()).toEqual(["atribuida", "sua_vez"]);
+        expect(depois.map((a) => a.tipo).sort()).toEqual([
+          "atribuida",
+          "sua_vez",
+        ]);
         expect(
           (await avisosDe(q, c.pessoas.freela)).filter(
             (a) => a.tarefa_id === design,

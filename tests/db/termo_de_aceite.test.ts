@@ -43,16 +43,28 @@ describe("aceite do termo", () => {
   it("a mesma versão não vale duas vezes para a mesma pessoa", async () => {
     await recusa(() =>
       como(c.pessoas.donoA, c.agA, async (q) => {
-        await q("insert into aceites_termos (pessoa_id, versao) values ($1, 'v1')", [c.pessoas.donoA.id]);
-        await q("insert into aceites_termos (pessoa_id, versao) values ($1, 'v1')", [c.pessoas.donoA.id]);
+        await q(
+          "insert into aceites_termos (pessoa_id, versao) values ($1, 'v1')",
+          [c.pessoas.donoA.id],
+        );
+        await q(
+          "insert into aceites_termos (pessoa_id, versao) values ($1, 'v1')",
+          [c.pessoas.donoA.id],
+        );
       }),
     );
   });
 
   it("uma versão nova é um novo aceite", async () => {
     const n = await como(c.pessoas.donoA, c.agA, async (q) => {
-      await q("insert into aceites_termos (pessoa_id, versao) values ($1, 'v1')", [c.pessoas.donoA.id]);
-      await q("insert into aceites_termos (pessoa_id, versao) values ($1, 'v2')", [c.pessoas.donoA.id]);
+      await q(
+        "insert into aceites_termos (pessoa_id, versao) values ($1, 'v1')",
+        [c.pessoas.donoA.id],
+      );
+      await q(
+        "insert into aceites_termos (pessoa_id, versao) values ($1, 'v2')",
+        [c.pessoas.donoA.id],
+      );
       return (await q("select 1 from aceites_termos")).length;
     });
     expect(n).toBe(2);
@@ -65,16 +77,34 @@ describe("quem vê o quê", () => {
       "insert into aceites_termos (pessoa_id, versao) values ($1, 'v9'), ($2, 'v9')",
       [c.pessoas.designerA.id, c.pessoas.clienteA.id],
     );
-    expect(await contar(c.pessoas.designerA, c.agA, "select 1 from aceites_termos")).toBe(1);
-    expect(await contar(c.pessoas.donoA, c.agA, "select 1 from aceites_termos where versao = 'v9'")).toBe(0);
-    expect(await contar(c.pessoas.donoB, c.agB, "select 1 from aceites_termos where versao = 'v9'")).toBe(0);
+    expect(
+      await contar(c.pessoas.designerA, c.agA, "select 1 from aceites_termos"),
+    ).toBe(1);
+    expect(
+      await contar(
+        c.pessoas.donoA,
+        c.agA,
+        "select 1 from aceites_termos where versao = 'v9'",
+      ),
+    ).toBe(0);
+    expect(
+      await contar(
+        c.pessoas.donoB,
+        c.agB,
+        "select 1 from aceites_termos where versao = 'v9'",
+      ),
+    ).toBe(0);
   });
 
   it("anônimo não vê nem grava", async () => {
-    await recusa(() => como(null, null, (q) => q("select 1 from aceites_termos")));
+    await recusa(() =>
+      como(null, null, (q) => q("select 1 from aceites_termos")),
+    );
     await recusa(() =>
       como(null, null, (q) =>
-        q("insert into aceites_termos (pessoa_id, versao) values ($1, 'x')", [c.pessoas.donoA.id]),
+        q("insert into aceites_termos (pessoa_id, versao) values ($1, 'x')", [
+          c.pessoas.donoA.id,
+        ]),
       ),
     );
   });
@@ -82,10 +112,15 @@ describe("quem vê o quê", () => {
 
 describe("o registro é uma prova: não muda e não some", () => {
   it("ninguém altera um aceite", async () => {
-    await db.query("insert into aceites_termos (pessoa_id, versao) values ($1, 'v7')", [c.pessoas.freela.id]);
+    await db.query(
+      "insert into aceites_termos (pessoa_id, versao) values ($1, 'v7')",
+      [c.pessoas.freela.id],
+    );
     await recusa(() =>
       como(c.pessoas.freela, c.agA, (q) =>
-        q("update aceites_termos set versao = 'outra' where versao = 'v7' returning id"),
+        q(
+          "update aceites_termos set versao = 'outra' where versao = 'v7' returning id",
+        ),
       ),
     );
   });

@@ -170,6 +170,15 @@ export function FormReuniao({
         Local (se presencial)
         <Input name="local" maxLength={200} />
       </label>
+      <label className="flex items-start gap-2 text-sm md:col-span-2">
+        <input type="checkbox" name="ia" className="mt-1" />
+        <span>
+          <strong>A IA participa e faz a ata</strong> (precisa do link do Meet,
+          Zoom ou Teams). Um bot chamado “Vetor Flow (anotações da reunião)”
+          entra na chamada e grava. Avise os participantes de que a reunião é
+          gravada.
+        </span>
+      </label>
       <fieldset className="md:col-span-2">
         <legend className="mb-1 text-sm font-medium">
           Participantes da equipe

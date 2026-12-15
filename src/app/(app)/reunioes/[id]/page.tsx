@@ -14,6 +14,7 @@ import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { AcoesPendencia, FormAta, FormPendencia } from "../ata";
 import { BotoesReuniao } from "../botoes";
+import { BotoesIa } from "../botoes-ia";
 
 export const metadata: Metadata = { title: "Ata da reunião" };
 
@@ -22,6 +23,15 @@ const ROTULO_SITUACAO: Record<string, string> = {
   aceita: "Aceita",
   recusada: "Recusada",
   concluida: "Concluída",
+};
+
+const ROTULO_IA: Record<string, string> = {
+  desligada: "A IA não participa desta reunião.",
+  agendada: "A IA vai entrar na chamada no horário e fazer a ata.",
+  gravando: "A IA está na chamada, gravando.",
+  processando: "A chamada acabou. A IA está montando a ata.",
+  pronta: "Ata feita pela IA. Confira e ajuste se precisar.",
+  erro: "A IA não conseguiu",
 };
 
 export default function ReuniaoPage({ params }: PageProps<"/reunioes/[id]">) {
@@ -43,7 +53,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   const { data: r } = await supabase
     .from("reunioes")
     .select(
-      "id, tipo, titulo, lead_id, cliente_id, inicio, duracao_min, link, local, pauta, status, ata, decisoes, criado_por, serie_id",
+      "id, tipo, titulo, lead_id, cliente_id, inicio, duracao_min, link, local, pauta, status, ata, decisoes, criado_por, serie_id, ia_participa, ia_situacao, ia_erro, ia_bot_id",
     )
     .eq("id", id)
     .eq("agencia_id", ag)
@@ -148,6 +158,23 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           <p className="mt-2 whitespace-pre-line text-sm">{r.pauta}</p>
         )}
       </header>
+      {(r.link || r.ia_participa) && (
+        <Card className="gap-2">
+          <h2 className="text-base font-bold">IA na reunião</h2>
+          <p className="text-sm text-muted-foreground">
+            {ROTULO_IA[r.ia_situacao as string] ?? ""}
+            {r.ia_erro && `: ${r.ia_erro}`}
+          </p>
+          {pode && (
+            <BotoesIa
+              id={r.id}
+              situacao={r.ia_situacao as string}
+              agendada={r.status === "agendada"}
+              temBot={!!r.ia_bot_id}
+            />
+          )}
+        </Card>
+      )}
       <Card className="gap-3">
         <h2 className="text-base font-bold">Ata</h2>
         <FormAta

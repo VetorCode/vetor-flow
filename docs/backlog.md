@@ -110,7 +110,7 @@ e revisor de arte por IA. Ata de reunião por IA já está na seção Reuniões.
 - [x] Ata de reunião (pedido em 14/12/2026): registrar decisões e pendências na própria reunião, guardar
       na ficha do cliente e sugerir tarefas com responsável e prazo a partir da ata; o responsável
       aprova antes de virar pedido ou tarefa (mesmo fluxo da transcrição abaixo).
-- [ ] Pauta e transcrição da reunião, com sugestão de tarefas a partir do que foi dito (o responsável
+- [~] Pauta e transcrição da reunião, com sugestão de tarefas a partir do que foi dito (o responsável
       aprova antes de virar pedido ou tarefa). Decidir antes: construir dentro do sistema ou usar parceiro
       por API (ferramenta de transcrição que já grava reunião). Levantar custo, idioma (português) e LGPD:
       gravar e transcrever exige aviso e consentimento dos participantes.

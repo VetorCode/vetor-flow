@@ -12,6 +12,9 @@ const ROTAS_PUBLICAS = [
   "/privacidade",
   "/aprovar",
   "/p",
+  // avisos de serviços de fora: cada rota confere o próprio segredo
+  "/api/recall",
+  "/api/cron",
 ];
 
 /**

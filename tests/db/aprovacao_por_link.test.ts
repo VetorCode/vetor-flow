@@ -5,7 +5,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bancoDeTeste, type Consulta } from "./banco-teste";
-import { criarCenario, fluxoComEtapaAtendimento, type Cenario, type Pessoa } from "./cenario";
+import {
+  criarCenario,
+  fluxoComEtapaAtendimento,
+  type Cenario,
+  type Pessoa,
+} from "./cenario";
 
 const t = bancoDeTeste();
 const { db, como, contar } = t;
@@ -17,8 +22,14 @@ beforeAll(async () => {
   await t.iniciar();
   c = await criarCenario(db);
   await fluxoComEtapaAtendimento(db, c.agA);
-  const um = async <T>(sql: string, p: unknown[]) => (await db.query(sql, p)).rows[0] as T;
-  fPost = (await um<{ id: string }>("select id from formatos where agencia_id = $1 and nome = 'Post de feed'", [c.agA])).id;
+  const um = async <T>(sql: string, p: unknown[]) =>
+    (await db.query(sql, p)).rows[0] as T;
+  fPost = (
+    await um<{ id: string }>(
+      "select id from formatos where agencia_id = $1 and nome = 'Post de feed'",
+      [c.agA],
+    )
+  ).id;
   contrato = (
     await um<{ id: string }>(
       "insert into contratos (agencia_id, cliente_id, titulo, status, vigencia_inicio) values ($1, $2, 'Social 2026', 'ativo', '2026-10-01') returning id",
@@ -34,14 +45,22 @@ afterAll(() => t.encerrar());
 
 const eu = (p: Pessoa) =>
   db.query("select set_config('request.jwt.claims', $1, true)", [
-    JSON.stringify({ sub: p.id, email: p.email, role: "authenticated", agencia_id: c.agA }),
+    JSON.stringify({
+      sub: p.id,
+      email: p.email,
+      role: "authenticated",
+      agencia_id: c.agA,
+    }),
   ]);
 const comoAnonimo = async () => {
   await db.query("reset role");
-  await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "anon" })]);
+  await db.query("select set_config('request.jwt.claims', $1, true)", [
+    JSON.stringify({ role: "anon" }),
+  ]);
   await db.query("set local role anon");
 };
-const caminho = (peca: string) => `${c.agA}/pecas/${c.clientes.agroSul}/${peca}/${randomUUID()}.png`;
+const caminho = (peca: string) =>
+  `${c.agA}/pecas/${c.clientes.agroSul}/${peca}/${randomUUID()}.png`;
 
 /** Peça já na aprovação do cliente, com uma versão enviada (como a gestão). */
 async function pecaAguardandoCliente(q: Consulta) {
@@ -50,12 +69,22 @@ async function pecaAguardandoCliente(q: Consulta) {
     [c.agA, c.clientes.agroSul],
   );
   await q("select triar_pedido($1, $2, $3::jsonb)", [
-    p.id, contrato, JSON.stringify([{ formato_id: fPost, quantidade: 1, data_publicacao: "2026-12-18" }]),
+    p.id,
+    contrato,
+    JSON.stringify([
+      { formato_id: fPost, quantidade: 1, data_publicacao: "2026-12-18" },
+    ]),
   ]);
-  const [peca] = await q<{ id: string }>("select id from pecas where pedido_id = $1", [p.id]);
+  const [peca] = await q<{ id: string }>(
+    "select id from pecas where pedido_id = $1",
+    [p.id],
+  );
   const concluir = async (...ordens: number[]) => {
     for (const o of ordens) {
-      const [tarefa] = await q<{ id: string }>("select id from tarefas where peca_id = $1 and ordem = $2", [peca.id, o]);
+      const [tarefa] = await q<{ id: string }>(
+        "select id from tarefas where peca_id = $1 and ordem = $2",
+        [peca.id, o],
+      );
       await q("select concluir_tarefa($1)", [tarefa.id]);
     }
   };
@@ -69,7 +98,12 @@ async function pecaAguardandoCliente(q: Consulta) {
 }
 
 const gerarLink = async (q: Consulta, peca: string) =>
-  (await q<{ criar_link_aprovacao: string }>("select criar_link_aprovacao($1)", [peca]))[0].criar_link_aprovacao;
+  (
+    await q<{ criar_link_aprovacao: string }>(
+      "select criar_link_aprovacao($1)",
+      [peca],
+    )
+  )[0].criar_link_aprovacao;
 
 describe("gerar o link", () => {
   it("a equipe gera; só o hash fica guardado e o código tem 64 caracteres", async () => {
@@ -78,7 +112,10 @@ describe("gerar o link", () => {
       const token = await gerarLink(q, x.peca);
       expect(token).toMatch(/^[0-9a-f]{64}$/);
       await db.query("reset role");
-      const guardado = await db.query("select token_hash from links_aprovacao where peca_id = $1", [x.peca]);
+      const guardado = await db.query(
+        "select token_hash from links_aprovacao where peca_id = $1",
+        [x.peca],
+      );
       expect(guardado.rows[0].token_hash).not.toBe(token);
       expect(guardado.rows[0].token_hash).toMatch(/^[0-9a-f]{64}$/);
     });
@@ -88,7 +125,9 @@ describe("gerar o link", () => {
     await como(c.pessoas.gestorA, c.agA, async (q) => {
       const x = await pecaAguardandoCliente(q);
       await gerarLink(q, x.peca);
-      await expect(t.isolado(() => q("select token_hash from links_aprovacao"))).rejects.toThrow(/permission denied/);
+      await expect(
+        t.isolado(() => q("select token_hash from links_aprovacao")),
+      ).rejects.toThrow(/permission denied/);
     });
   });
 
@@ -99,10 +138,19 @@ describe("gerar o link", () => {
         [c.agA, c.clientes.agroSul],
       );
       await q("select triar_pedido($1, $2, $3::jsonb)", [
-        p.id, contrato, JSON.stringify([{ formato_id: fPost, quantidade: 1, data_publicacao: "2026-12-18" }]),
+        p.id,
+        contrato,
+        JSON.stringify([
+          { formato_id: fPost, quantidade: 1, data_publicacao: "2026-12-18" },
+        ]),
       ]);
-      const [peca] = await q<{ id: string }>("select id from pecas where pedido_id = $1", [p.id]);
-      await expect(t.isolado(() => gerarLink(q, peca.id))).rejects.toThrow(/antes de gerar o link/);
+      const [peca] = await q<{ id: string }>(
+        "select id from pecas where pedido_id = $1",
+        [p.id],
+      );
+      await expect(t.isolado(() => gerarLink(q, peca.id))).rejects.toThrow(
+        /antes de gerar o link/,
+      );
     });
   });
 
@@ -124,16 +172,26 @@ describe("gerar o link", () => {
       await eu(c.pessoas.clienteA);
       expect(await q("select id from links_aprovacao")).toHaveLength(0);
     });
-    expect(await contar(c.pessoas.donoB, c.agB, "select id from links_aprovacao")).toBe(0);
+    expect(
+      await contar(c.pessoas.donoB, c.agB, "select id from links_aprovacao"),
+    ).toBe(0);
   });
 
   it("revogar é só preencher a data: não dá para reabrir um link", async () => {
     await como(c.pessoas.gestorA, c.agA, async (q) => {
       const x = await pecaAguardandoCliente(q);
       await gerarLink(q, x.peca);
-      await q("update links_aprovacao set revogado_em = now() where peca_id = $1", [x.peca]);
+      await q(
+        "update links_aprovacao set revogado_em = now() where peca_id = $1",
+        [x.peca],
+      );
       await expect(
-        t.isolado(() => q("update links_aprovacao set revogado_em = null where peca_id = $1", [x.peca])),
+        t.isolado(() =>
+          q(
+            "update links_aprovacao set revogado_em = null where peca_id = $1",
+            [x.peca],
+          ),
+        ),
       ).rejects.toThrow(/row-level security/);
     });
   });
@@ -145,10 +203,13 @@ describe("quem abre o link (sem login)", () => {
       const x = await pecaAguardandoCliente(q);
       const token = await gerarLink(q, x.peca);
       await comoAnonimo();
-      const [r] = await q<{ v: { cliente: string; pode_decidir: boolean; versoes: { id: string }[] } }>(
-        "select link_aprovacao_ver($1) as v",
-        [token],
-      );
+      const [r] = await q<{
+        v: {
+          cliente: string;
+          pode_decidir: boolean;
+          versoes: { id: string }[];
+        };
+      }>("select link_aprovacao_ver($1) as v", [token]);
       expect(r.v.cliente).toBeTruthy();
       expect((r.v as unknown as { agencia_id: string }).agencia_id).toBe(c.agA);
       expect(r.v.pode_decidir).toBe(true);
@@ -162,7 +223,10 @@ describe("quem abre o link (sem login)", () => {
       await gerarLink(q, x.peca);
       await comoAnonimo();
       for (const falso of ["", "abc", "0".repeat(64), "x".repeat(300)]) {
-        const [r] = await q<{ v: unknown }>("select link_aprovacao_ver($1) as v", [falso]);
+        const [r] = await q<{ v: unknown }>(
+          "select link_aprovacao_ver($1) as v",
+          [falso],
+        );
         expect(r.v).toBeNull();
       }
     });
@@ -171,7 +235,9 @@ describe("quem abre o link (sem login)", () => {
   it("anônimo não lê tabela nenhuma", async () => {
     await como(null, null, async (q) => {
       for (const tabela of ["links_aprovacao", "versoes", "pecas", "clientes"])
-        await expect(t.isolado(() => q(`select 1 from ${tabela}`))).rejects.toThrow(/permission denied/);
+        await expect(
+          t.isolado(() => q(`select 1 from ${tabela}`)),
+        ).rejects.toThrow(/permission denied/);
     });
   });
 
@@ -179,20 +245,39 @@ describe("quem abre o link (sem login)", () => {
     await como(c.pessoas.gestorA, c.agA, async (q) => {
       const x = await pecaAguardandoCliente(q);
       const token = await gerarLink(q, x.peca);
-      await q("update links_aprovacao set revogado_em = now() where peca_id = $1", [x.peca]);
+      await q(
+        "update links_aprovacao set revogado_em = now() where peca_id = $1",
+        [x.peca],
+      );
       await comoAnonimo();
-      expect((await q<{ v: unknown }>("select link_aprovacao_ver($1) as v", [token]))[0].v).toBeNull();
+      expect(
+        (
+          await q<{ v: unknown }>("select link_aprovacao_ver($1) as v", [token])
+        )[0].v,
+      ).toBeNull();
       await expect(
-        t.isolado(() => q("select link_aprovacao_decidir($1, $2, 'aprovar', null, 'Maria')", [token, x.versao])),
+        t.isolado(() =>
+          q("select link_aprovacao_decidir($1, $2, 'aprovar', null, 'Maria')", [
+            token,
+            x.versao,
+          ]),
+        ),
       ).rejects.toThrow(/não é válido ou já expirou/);
     });
     await como(c.pessoas.gestorA, c.agA, async (q) => {
       const x = await pecaAguardandoCliente(q);
       const token = await gerarLink(q, x.peca);
       await db.query("reset role");
-      await db.query("update links_aprovacao set expira_em = now() - interval '1 minute' where peca_id = $1", [x.peca]);
+      await db.query(
+        "update links_aprovacao set expira_em = now() - interval '1 minute' where peca_id = $1",
+        [x.peca],
+      );
       await comoAnonimo();
-      expect((await q<{ v: unknown }>("select link_aprovacao_ver($1) as v", [token]))[0].v).toBeNull();
+      expect(
+        (
+          await q<{ v: unknown }>("select link_aprovacao_ver($1) as v", [token])
+        )[0].v,
+      ).toBeNull();
     });
   });
 });
@@ -203,7 +288,10 @@ describe("decidir pelo link", () => {
       const x = await pecaAguardandoCliente(q);
       const token = await gerarLink(q, x.peca);
       await comoAnonimo();
-      await q("select link_aprovacao_decidir($1, $2, 'aprovar', 'Ficou ótimo', ' Maria da Silva ')", [token, x.versao]);
+      await q(
+        "select link_aprovacao_decidir($1, $2, 'aprovar', 'Ficou ótimo', ' Maria da Silva ')",
+        [token, x.versao],
+      );
       await db.query("reset role");
       const { rows } = await db.query(
         "select estado, decidida_via_link, decidida_por_nome, decidida_por, comentario_decisao from versoes where id = $1",
@@ -216,13 +304,22 @@ describe("decidir pelo link", () => {
         decidida_por: null,
         comentario_decisao: "Ficou ótimo",
       });
-      const { rows: peca } = await db.query("select status from pecas where id = $1", [x.peca]);
+      const { rows: peca } = await db.query(
+        "select status from pecas where id = $1",
+        [x.peca],
+      );
       expect(peca[0].status).not.toBe("aprovacao_cliente");
       const { rows: ativ } = await db.query(
         "select depois from atividades where tabela = 'versoes' and registro_id = $1 and acao = 'alterar'",
         [x.versao],
       );
-      expect(ativ.some((a) => a.depois.decidida_via_link === true && a.depois.decidida_por_nome === "Maria da Silva")).toBe(true);
+      expect(
+        ativ.some(
+          (a) =>
+            a.depois.decidida_via_link === true &&
+            a.depois.decidida_por_nome === "Maria da Silva",
+        ),
+      ).toBe(true);
     });
   });
 
@@ -232,15 +329,27 @@ describe("decidir pelo link", () => {
       const token = await gerarLink(q, x.peca);
       await comoAnonimo();
       await expect(
-        t.isolado(() => q("select link_aprovacao_decidir($1, $2, 'ajuste', '', 'Maria')", [token, x.versao])),
+        t.isolado(() =>
+          q("select link_aprovacao_decidir($1, $2, 'ajuste', '', 'Maria')", [
+            token,
+            x.versao,
+          ]),
+        ),
       ).rejects.toThrow(/Explique o que precisa ser ajustado/);
-      await q("select link_aprovacao_decidir($1, $2, 'ajuste', 'Troque a foto', 'Maria')", [token, x.versao]);
+      await q(
+        "select link_aprovacao_decidir($1, $2, 'ajuste', 'Troque a foto', 'Maria')",
+        [token, x.versao],
+      );
       await db.query("reset role");
       const { rows } = await db.query(
         "select p.status, p.rodadas_ajuste_usadas, v.estado from pecas p join versoes v on v.peca_id = p.id where p.id = $1",
         [x.peca],
       );
-      expect(rows[0]).toMatchObject({ status: "em_ajuste", rodadas_ajuste_usadas: 1, estado: "ajuste" });
+      expect(rows[0]).toMatchObject({
+        status: "em_ajuste",
+        rodadas_ajuste_usadas: 1,
+        estado: "ajuste",
+      });
     });
   });
 
@@ -250,10 +359,20 @@ describe("decidir pelo link", () => {
       const token = await gerarLink(q, x.peca);
       await comoAnonimo();
       await expect(
-        t.isolado(() => q("select link_aprovacao_decidir($1, $2, 'aprovar', null, ' ')", [token, x.versao])),
+        t.isolado(() =>
+          q("select link_aprovacao_decidir($1, $2, 'aprovar', null, ' ')", [
+            token,
+            x.versao,
+          ]),
+        ),
       ).rejects.toThrow(/Informe seu nome/);
       await expect(
-        t.isolado(() => q("select link_aprovacao_decidir($1, $2, 'apagar', null, 'Maria')", [token, x.versao])),
+        t.isolado(() =>
+          q("select link_aprovacao_decidir($1, $2, 'apagar', null, 'Maria')", [
+            token,
+            x.versao,
+          ]),
+        ),
       ).rejects.toThrow(/Decisão inválida/);
     });
   });
@@ -265,11 +384,24 @@ describe("decidir pelo link", () => {
       const tokenA = await gerarLink(q, a.peca);
       await comoAnonimo();
       await expect(
-        t.isolado(() => q("select link_aprovacao_decidir($1, $2, 'aprovar', null, 'Maria')", [tokenA, b.versao])),
+        t.isolado(() =>
+          q("select link_aprovacao_decidir($1, $2, 'aprovar', null, 'Maria')", [
+            tokenA,
+            b.versao,
+          ]),
+        ),
       ).rejects.toThrow(/Versão não encontrada/);
-      await q("select link_aprovacao_decidir($1, $2, 'aprovar', null, 'Maria')", [tokenA, a.versao]);
+      await q(
+        "select link_aprovacao_decidir($1, $2, 'aprovar', null, 'Maria')",
+        [tokenA, a.versao],
+      );
       await expect(
-        t.isolado(() => q("select link_aprovacao_decidir($1, $2, 'aprovar', null, 'Maria')", [tokenA, a.versao])),
+        t.isolado(() =>
+          q("select link_aprovacao_decidir($1, $2, 'aprovar', null, 'Maria')", [
+            tokenA,
+            a.versao,
+          ]),
+        ),
       ).rejects.toThrow(/não está aguardando decisão/);
     });
   });
