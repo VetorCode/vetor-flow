@@ -17,6 +17,18 @@ describe("linkDaNotificacao", () => {
     ).toBe("/");
   });
 
+  it("a passagem entre áreas abre a lista de passagens", () => {
+    expect(
+      linkDaNotificacao({
+        tipo: "passagem",
+        pedido_id: null,
+        peca_id: null,
+        tarefa_id: null,
+        cliente_id: "c9",
+      }),
+    ).toBe("/passagens");
+  });
+
   it("o contrato a vencer abre os contratos do cliente", () => {
     expect(
       linkDaNotificacao({

@@ -11,6 +11,7 @@ import {
   FileText,
   Target,
   Video,
+  ArrowRightLeft,
   LayoutGrid,
   ListChecks,
   Plus,
@@ -143,6 +144,11 @@ export function AppSidebar({
             rotulo: "Reuniões",
             href: "/reunioes",
             icone: <Video className="size-4" />,
+          },
+          {
+            rotulo: "Passagens",
+            href: "/passagens",
+            icone: <ArrowRightLeft className="size-4" />,
           },
           {
             rotulo: "Planejamento",

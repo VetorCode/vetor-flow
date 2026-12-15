@@ -149,9 +149,12 @@ nem o que acontece sozinho entre uma área e outra.
 - [x] (feito em 15/12/2026; sem botão de renovar: o aviso abre os contratos do cliente) Aviso automático de contrato a vencer: avisos no Painel e por e-mail ao responsável pelo contrato
       e ao comercial, em 90, 75, 60 e 30 dias antes do fim da vigência (prazos propostos no POP 8, a
       confirmar), com atalho para renovar.
-- [ ] Passagem automática entre áreas: quando uma etapa termina (proposta aprovada, contrato ativado,
-      kickoff feito, peça aprovada, entrega feita), o sistema cria a tarefa da próxima área com
-      responsável e prazo e avisa quem recebe. As regras vêm dos POPs aprovados.
+- [x] Passagem automática entre áreas (POP aprovado em 15/12/2026): contrato criado pela proposta aprovada
+      abre "revisar o contrato" para a administração (2 dias úteis); contrato ativado abre o kickoff e a
+      ficha para o atendimento (5 dias úteis); kickoff feito abre a validação da ficha (3 dias úteis);
+      ficha validada abre "receber a conta" para a operação (1 dia útil). Renovação não repete o kickoff.
+      Tela /passagens e aviso no sino. Os avisos de contrato a vencer agora dizem o passo de cada marco.
+      Fica para depois: passagens de peça aprovada e entrega feita.
 
 ## Perfil do colaborador e organograma (pedido em 14/12/2026)
 
@@ -287,7 +290,7 @@ que nasce sozinha quando o processo muda de área).
 - [ ] Atendimento: onboarding do cliente, briefing, ficha do cliente, ritos de acompanhamento, relatório.
 - [ ] Operação: triagem do pedido, produção, revisão, aprovação do cliente, entrega, diárias de filmagem.
 - [ ] Demais áreas (tráfego, social media, design, vídeo) e rotinas de apoio, conforme o mapeamento.
-- [ ] Aprovar o POP da Vetor Digital (pedido em 14/12/2026): o dono revisa o rascunho "POP Vetor Digital:
+- [x] Aprovar o POP da Vetor Digital (pedido em 14/12/2026): o dono revisa o rascunho "POP Vetor Digital:
       da prospecção à renovação", marca as decisões pendentes ([proposto] e [CONFIRMAR]) e aprova. Depois,
       criar o documento final personalizado do POP, com a identidade da Vetor Digital (capa, layout e
       marca), pronto para entregar à equipe e para virar o POP padrão de outras agências.

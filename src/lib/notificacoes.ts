@@ -12,6 +12,7 @@ export const ROTULO_NOTIFICACAO = {
   diaria: "Diária",
   reuniao: "Reunião",
   contrato: "Contrato",
+  passagem: "Passagem",
 } as const;
 export type TipoNotificacao = keyof typeof ROTULO_NOTIFICACAO;
 
@@ -28,6 +29,7 @@ export const COR_NOTIFICACAO: Record<TipoNotificacao, string> = {
   diaria: "bg-rose-100 text-rose-800",
   reuniao: "bg-indigo-100 text-indigo-800",
   contrato: "bg-yellow-100 text-yellow-900",
+  passagem: "bg-cyan-100 text-cyan-800",
 };
 
 /** Abre o popup da tarefa na etapa certa; sem peça (triagem), a página do pedido. */
@@ -44,6 +46,8 @@ export function linkDaNotificacao(n: {
   if (n.tipo === "diaria") return "/diarias";
   // reunião marcada: abre a agenda de reuniões
   if (n.tipo === "reuniao") return "/reunioes";
+  // passagem entre áreas: abre a lista de passagens
+  if (n.tipo === "passagem") return "/passagens";
   // contrato a vencer: abre os contratos do cliente
   if (n.tipo === "contrato" && n.cliente_id)
     return `/clientes/${n.cliente_id}/contratos`;
