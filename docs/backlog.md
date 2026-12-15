@@ -146,7 +146,7 @@ nem o que acontece sozinho entre uma área e outra.
 - [x] Prospecção e leads (CRM): cadastro de lead com origem, responsável e etapa do funil (prospecção,
       qualificação, reunião de diagnóstico, proposta, ganho ou perdido), motivo de perda, histórico de
       contatos e próxima ação com data. A proposta nasce do lead, e o lead ganho vira cliente.
-- [ ] Aviso automático de contrato a vencer: avisos no Painel e por e-mail ao responsável pelo contrato
+- [x] (feito em 15/12/2026; sem botão de renovar: o aviso abre os contratos do cliente) Aviso automático de contrato a vencer: avisos no Painel e por e-mail ao responsável pelo contrato
       e ao comercial, em 90, 75, 60 e 30 dias antes do fim da vigência (prazos propostos no POP 8, a
       confirmar), com atalho para renovar.
 - [ ] Passagem automática entre áreas: quando uma etapa termina (proposta aprovada, contrato ativado,

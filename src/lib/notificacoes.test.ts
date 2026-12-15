@@ -17,6 +17,18 @@ describe("linkDaNotificacao", () => {
     ).toBe("/");
   });
 
+  it("o contrato a vencer abre os contratos do cliente", () => {
+    expect(
+      linkDaNotificacao({
+        tipo: "contrato",
+        cliente_id: "c9",
+        pedido_id: null,
+        peca_id: null,
+        tarefa_id: null,
+      }),
+    ).toBe("/clientes/c9/contratos");
+  });
+
   it("a emergência abre a lista de emergências", () => {
     expect(
       linkDaNotificacao({
