@@ -17,6 +17,21 @@ Esta é a ordem que vale agora. Os detalhes de cada item estão nas seções aba
 6. **Financeiro enxuto e plataforma:** financeiro, excluir dados da agência, localização do dispositivo
    e layout do relatório em PDF.
 
+**Regra do dono (15/12/2026): tudo o que envolve investimento (serviço pago, chave de API com cobrança por
+uso, mensalidade) fica para as últimas etapas, depois das prioridades 1 a 6.** Fica nessa fila final:
+
+- **IA na reunião** (Recall.ai para o bot na chamada e API da Anthropic para a ata): o código já está
+  pronto desde 15/12/2026 e fica desligado, sem chaves no Vercel, até esta etapa. Passo a passo em
+  `docs/ia-reuniao.md`.
+- **Gravar reunião presencial pelo celular** e transcrever o áudio (serviço de transcrição pago).
+- **Relatórios com mLabs** e o teste do **Nano Banana** nos modelos de peça (custo por imagem).
+- **Relatório por WhatsApp** e **assistente de IA** (API paga).
+- **Integração com o Asaas** (cobranças), quando chegar a vez do financeiro.
+- Antes de ligar qualquer um deles: levantar o custo atual, definir o limite mensal e decidir quem paga.
+
+Sem custo, continuam na ordem normal: assinatura da agenda no Google e no Apple (link privado) e a
+conexão com o Google Agenda (o app no Google Cloud é gratuito; ver nota na seção "Reuniões").
+
 Fora da lista de prioridades, para depois: diárias etapas 3 e 4 (clima, rota, PDF da Ordem do Dia e
 planejamento do dia); aprovar o POP e criar o documento final; dados e imagens (mLabs, Nano Banana 3,
 pauta e transcrição); itens sem data.
@@ -111,9 +126,17 @@ e revisor de arte por IA. Ata de reunião por IA já está na seção Reuniões.
       na ficha do cliente e sugerir tarefas com responsável e prazo a partir da ata; o responsável
       aprova antes de virar pedido ou tarefa (mesmo fluxo da transcrição abaixo).
 - [~] Pauta e transcrição da reunião, com sugestão de tarefas a partir do que foi dito (o responsável
-      aprova antes de virar pedido ou tarefa). Decidir antes: construir dentro do sistema ou usar parceiro
-      por API (ferramenta de transcrição que já grava reunião). Levantar custo, idioma (português) e LGPD:
-      gravar e transcrever exige aviso e consentimento dos participantes.
+  aprova antes de virar pedido ou tarefa). Decidir antes: construir dentro do sistema ou usar parceiro
+  por API (ferramenta de transcrição que já grava reunião). Levantar custo, idioma (português) e LGPD:
+  gravar e transcrever exige aviso e consentimento dos participantes. Feito em 15/12/2026, mas
+  desligado: bot Recall.ai na chamada + ata pela API da Anthropic (`docs/ia-reuniao.md`). Por envolver
+  investimento, só será ligado nas últimas etapas (regra do dono, 15/12/2026). Falta: gravação
+  presencial pelo celular.
+- [ ] Agenda do Google e do Apple (pedido em 15/12/2026), sem custo: 1. Link privado de assinatura
+      (iCal) por pessoa, com as reuniões em que participa; é só de ida e o Google demora a atualizar. 2. Conexão com o Google Agenda nos dois sentidos (app no Google Cloud; se o e-mail da Vetor for
+      Google Workspace, o app pode ser interno e dispensa a verificação do Google), com os compromissos
+      do Google aparecendo no Flow como "ocupado". O iCloud não tem conexão para apps: quem usa Apple
+      recebe pelo link ou pela conta Google no Calendário da Apple.
 
 ## CRM, avisos e passagem entre áreas (pedido em 14/12/2026)
 
