@@ -343,7 +343,11 @@ Hoje não existe nada disso no código. O MCP do mLabs (seção acima) é outra 
 ## Já conversados, ainda sem data
 
 - Envio do relatório por WhatsApp (precisa de provedor).
-- Assistente de IA (deixado para um segundo momento).
+- [ ] Assistente de IA no canto inferior (pedido em 16/12/2026): um chat flutuante, no canto inferior da
+      tela, em todo o sistema (equipe e portal do cliente). Responde dúvidas de uso, explica a tela aberta
+      (usando o llm.txt da tela) e, no futuro, executa ações pelo MCP com as permissões de quem pediu.
+      Usa API paga (Anthropic), então entra nas últimas etapas, pela regra de investimento de 15/12.
+      Para o cliente, só responde sobre os próprios pedidos, sem expor dado interno da agência.
 - Limite mensal por cliente ("rampa"). Falta definir o que é: confirmar com o dono antes de construir.
 - [x] Alerta no Painel para entregáveis atrasados: já coberto pelos avisos de "Atenção agora" e pelas marcas de atraso em "Tarefas em andamento" e "Onde a produção está parada".
 - Cadastro inicial de dados para agência nova.
