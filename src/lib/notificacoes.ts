@@ -14,6 +14,7 @@ export const ROTULO_NOTIFICACAO = {
   contrato: "Contrato",
   passagem: "Passagem",
   prazo: "Prazo",
+  mencao: "Menção",
 } as const;
 export type TipoNotificacao = keyof typeof ROTULO_NOTIFICACAO;
 
@@ -32,6 +33,7 @@ export const COR_NOTIFICACAO: Record<TipoNotificacao, string> = {
   contrato: "bg-yellow-100 text-yellow-900",
   passagem: "bg-cyan-100 text-cyan-800",
   prazo: "bg-orange-100 text-orange-800",
+  mencao: "bg-sky-100 text-sky-800",
 };
 
 /** Abre o popup da tarefa na etapa certa; sem peça (triagem), a página do pedido. */

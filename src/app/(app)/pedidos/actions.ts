@@ -704,12 +704,22 @@ export async function comentar(
   if (!texto) return { erro: "Escreva o comentário." };
   if (texto.length > 4000)
     return { erro: "Comentário longo demais (máximo 4.000 letras)." };
+  // pessoas marcadas com @: o banco confere quem realmente enxerga o cliente
+  const mencoes = [
+    ...new Set(
+      form
+        .getAll("mencoes")
+        .map(String)
+        .filter((m) => uuid.safeParse(m).success),
+    ),
+  ].slice(0, 20);
   const { supabase, agencia } = await contexto();
   const { error } = await supabase.from("comentarios").insert({
     agencia_id: agencia,
     peca_id: peca.data,
     tarefa_id: tarefa,
     texto,
+    mencoes,
   });
   if (error) return { erro: traduzirErroBanco(error) };
   return pronto(pedido.data, "Comentário enviado.");

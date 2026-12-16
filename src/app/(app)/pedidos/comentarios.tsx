@@ -2,6 +2,11 @@ import { Trash2 } from "lucide-react";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { dataHoraBr } from "@/lib/arquivos";
 import { comentar, removerComentario } from "./actions";
+import {
+  CaixaComentario,
+  TextoComMencoes,
+  type Mencionavel,
+} from "./caixa-comentario";
 
 export type ComentarioItem = {
   id: string;
@@ -20,13 +25,20 @@ export function Comentarios({
   tarefaId,
   itens,
   podeComentar,
+  equipe = [],
+  euId,
 }: {
   pedidoId: string;
   pecaId: string;
   tarefaId: string | null;
   itens: ComentarioItem[];
   podeComentar: boolean;
+  /** Pessoas da equipe do cliente que podem ser marcadas com @. */
+  equipe?: Mencionavel[];
+  /** Quem escreve: não aparece na lista de marcações. */
+  euId?: string;
 }) {
+  const marcaveis = equipe.filter((p) => p.id !== euId);
   return (
     <section aria-label="Comentários" className="flex h-full min-h-0 flex-col">
       <h3 className="text-sm font-semibold">
@@ -66,7 +78,12 @@ export function Comentarios({
                   Etapa: {c.etapa}
                 </div>
               )}
-              <p className="whitespace-pre-wrap">{c.texto}</p>
+              <p className="whitespace-pre-wrap">
+                <TextoComMencoes
+                  texto={c.texto}
+                  nomes={equipe.map((p) => p.nome)}
+                />
+              </p>
             </li>
           ))}
         </ul>
@@ -85,14 +102,10 @@ export function Comentarios({
           <label htmlFor={`com-${pecaId}`} className="sr-only">
             Escreva um comentário
           </label>
-          <textarea
+          <CaixaComentario
             id={`com-${pecaId}`}
-            name="texto"
-            rows={3}
-            required
-            maxLength={4000}
+            pessoas={marcaveis}
             placeholder="Escreva um comentário para a equipe…"
-            className="rounded-md border border-input bg-card px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
           />
           <BotaoEnviar className="h-8 self-end">Comentar</BotaoEnviar>
         </FormAcao>

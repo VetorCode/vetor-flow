@@ -77,25 +77,27 @@ export const obterSessao = cache(async (): Promise<Sessao> => {
     supabase.rpc("sou_admin_plataforma"),
   ]);
 
-  // foto no bucket privado: link assinado por 1 hora
+  // foto no bucket privado (link assinado por 1 hora) e cargos extras: uma busca não espera a outra
   const caminhoFoto = (pessoa?.avatar_url as string | null) ?? null;
-  const avatarUrl = caminhoFoto
-    ? ((
-        await supabase.storage
-          .from("avatares")
-          .createSignedUrl(caminhoFoto, 3600)
-      ).data?.signedUrl ?? null)
-    : null;
-
   const agenciaIds = (membros ?? []).map((m) => m.agencia_id as string);
   const membroIds = (membros ?? []).map((m) => m.id as string);
-  const { data: extras } = membroIds.length
-    ? await supabase
-        .from("membros_cargos")
-        .select("membro_id, cargo_id")
-        .in("membro_id", membroIds)
-        .is("excluido_em", null)
-    : { data: [] as { membro_id: string; cargo_id: string }[] };
+  const [avatarUrl, { data: extras }] = await Promise.all([
+    caminhoFoto
+      ? supabase.storage
+          .from("avatares")
+          .createSignedUrl(caminhoFoto, 3600)
+          .then((r) => r.data?.signedUrl ?? null)
+      : Promise.resolve<string | null>(null),
+    membroIds.length
+      ? supabase
+          .from("membros_cargos")
+          .select("membro_id, cargo_id")
+          .in("membro_id", membroIds)
+          .is("excluido_em", null)
+      : Promise.resolve({
+          data: [] as { membro_id: string; cargo_id: string }[],
+        }),
+  ]);
   const cargoIds = [
     ...new Set([
       ...(membros ?? []).map((m) => m.cargo_id as string),

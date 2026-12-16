@@ -184,6 +184,12 @@ nem o que acontece sozinho entre uma área e outra.
       Briefing, Conteúdo e outras em datas que já passaram. Agora vencem no máximo hoje. As tarefas abertas
       que já nasceram assim foram corrigidas. Se o prazo de entrega for apertado demais para o fluxo, a
       triagem ainda precisa avisar o atendimento (fica como melhoria).
+- [x] Menções nos comentários da tarefa (16/12/2026): digitar @ lista a equipe do cliente; quem é marcado recebe
+      aviso do tipo "Menção" que abre a tarefa. Fica para depois: aviso por e-mail das menções e menção nos
+      comentários em cima da arte.
+- [x] Velocidade (16/12/2026): consultas do menu e da sessão em paralelo, tela de carregamento imediata ao trocar
+      de página e botões de envio com indicador de "carregando".
+- [ ] Modo claro e escuro com botão deslizante embaixo do botão Ajuda (proposta enviada, aguardando aprovação).
 
 ## Perfil do colaborador e organograma (pedido em 14/12/2026)
 

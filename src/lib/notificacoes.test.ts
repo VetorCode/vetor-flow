@@ -33,6 +33,19 @@ describe("linkDaNotificacao", () => {
     );
   });
 
+  it("a menção abre o popup da tarefa onde a pessoa foi marcada", () => {
+    expect(
+      linkDaNotificacao({
+        tipo: "mencao",
+        pedido_id: "p1",
+        peca_id: "pc1",
+        tarefa_id: "t1",
+      }),
+    ).toBe(
+      linkDaNotificacao({ pedido_id: "p1", peca_id: "pc1", tarefa_id: "t1" }),
+    );
+  });
+
   it("a passagem entre áreas abre a lista de passagens", () => {
     expect(
       linkDaNotificacao({

@@ -38,57 +38,66 @@ async function Shell({ children }: { children: React.ReactNode }) {
   let naoLidas = 0;
   let mostrarTour = false;
   let servicos: ServicoMenu[] = [];
-  // cliente com mais de uma empresa escolhe qual ver (troca abaixo da logo)
-  const { empresas, ativa } =
-    sessao.ativo?.cargo.tipo === "cliente"
-      ? await empresaAtiva()
-      : { empresas: [], ativa: null };
-  // marca branca: o cliente vê o logo da agência no lugar do Vetor Flow
-  const [logoAgencia, iconeAgencia] =
-    sessao.ativo && sessao.ativo.cargo.tipo === "cliente"
-      ? await Promise.all([
-          logoDaAgencia(sessao.ativo.agencia.id),
-          iconeDaAgencia(sessao.ativo.agencia.id),
-        ])
-      : [null, null];
-  if (sessao.ativo?.cargo.tipo === "cliente") {
-    const supabase = await criarClienteServidor();
-    const { count } = await supabase
+  let empresas: Awaited<ReturnType<typeof empresaAtiva>>["empresas"] = [];
+  let ativa: Awaited<ReturnType<typeof empresaAtiva>>["ativa"] = null;
+  let logoAgencia: string | null = null;
+  let iconeAgencia: string | null = null;
+  const supabase = await criarClienteServidor();
+  const contaNaoLidas = () =>
+    supabase
       .from("notificacoes")
       .select("id", { count: "exact", head: true })
       .is("lida_em", null)
       .is("excluido_em", null);
-    naoLidas = count ?? 0;
+
+  if (sessao.ativo?.cargo.tipo === "cliente") {
+    // tudo em paralelo: cliente com mais de uma empresa escolhe qual ver; marca branca (logo da agência)
+    const [empresaSel, logo, icone, nl] = await Promise.all([
+      empresaAtiva(),
+      logoDaAgencia(sessao.ativo.agencia.id),
+      iconeDaAgencia(sessao.ativo.agencia.id),
+      contaNaoLidas(),
+    ]);
+    empresas = empresaSel.empresas;
+    ativa = empresaSel.ativa;
+    logoAgencia = logo;
+    iconeAgencia = icone;
+    naoLidas = nl.count ?? 0;
   }
   if (sessao.ativo?.cargo.tipo === "equipe") {
-    const supabase = await criarClienteServidor();
-    // só os serviços que algum cliente seu tem em contrato ativo
-    const { data: contratados } = await supabase.rpc("servicos_contratados");
-    const ids = ((contratados ?? []) as string[]).filter(Boolean);
-    const { data: lista } = await supabase
-      .from("servicos")
-      .select("id, nome, icone, cor")
-      .eq("agencia_id", sessao.ativo.agencia.id)
-      .eq("ativo", true)
-      .in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"])
-      .is("excluido_em", null)
-      .order("ordem")
-      .order("nome");
+    const agenciaId = sessao.ativo.agencia.id;
+    const pessoaId = sessao.pessoa.id;
+    // as quatro buscas não dependem uma da outra, só os serviços dependem dos contratados
+    const [lista, nl, tour] = await Promise.all([
+      (async () => {
+        // só os serviços que algum cliente seu tem em contrato ativo
+        const { data: contratados } = await supabase.rpc(
+          "servicos_contratados",
+        );
+        const ids = ((contratados ?? []) as string[]).filter(Boolean);
+        const { data } = await supabase
+          .from("servicos")
+          .select("id, nome, icone, cor")
+          .eq("agencia_id", agenciaId)
+          .eq("ativo", true)
+          .in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"])
+          .is("excluido_em", null)
+          .order("ordem")
+          .order("nome");
+        return data;
+      })(),
+      contaNaoLidas(),
+      // pop-up do tour: só quem ainda está com ele pendente (o dono de agência nova)
+      supabase
+        .from("tours_guiados")
+        .select("estado")
+        .eq("pessoa_id", pessoaId)
+        .eq("agencia_id", agenciaId)
+        .maybeSingle(),
+    ]);
     servicos = (lista ?? []) as ServicoMenu[];
-    const { count } = await supabase
-      .from("notificacoes")
-      .select("id", { count: "exact", head: true })
-      .is("lida_em", null)
-      .is("excluido_em", null);
-    naoLidas = count ?? 0;
-    // pop-up do tour: só quem ainda está com ele pendente (o dono de agência nova)
-    const { data: tour } = await supabase
-      .from("tours_guiados")
-      .select("estado")
-      .eq("pessoa_id", sessao.pessoa.id)
-      .eq("agencia_id", sessao.ativo.agencia.id)
-      .maybeSingle();
-    mostrarTour = tour?.estado === "pendente";
+    naoLidas = nl.count ?? 0;
+    mostrarTour = tour.data?.estado === "pendente";
   }
 
   return (

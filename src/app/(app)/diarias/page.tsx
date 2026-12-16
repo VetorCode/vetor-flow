@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ClipboardList, FileBarChart2, FileText } from "lucide-react";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Input } from "@/components/ui/input";
 import { dataBr, dinheiro } from "@/lib/contratos";
 import {

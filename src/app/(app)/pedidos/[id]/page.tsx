@@ -1225,6 +1225,8 @@ export default async function PedidoPage({
               tarefaId={t.id}
               itens={comentarios}
               podeComentar={pedido.estado !== "cancelado"}
+              equipe={equipe.map((m) => ({ id: m.id, nome: m.nome }))}
+              euId={pessoa.id}
             />
           </aside>
         </div>
