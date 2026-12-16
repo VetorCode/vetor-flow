@@ -184,6 +184,7 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
       )
       .eq("agencia_id", agencia)
       .eq("status", "em_andamento")
+      .is("excluido_em", null)
       .limit(2000)
       .then((r) => r.data ?? []),
   ]);

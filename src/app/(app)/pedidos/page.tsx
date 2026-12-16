@@ -99,6 +99,7 @@ export default async function PedidosPage({
           pecas.map((x) => x.id),
         )
         .eq("status", "em_andamento")
+        .is("excluido_em", null)
     : { data: [] };
   const [membros, { data: cargos }] = await Promise.all([
     carregarMembrosEquipe(ativo.agencia.id),

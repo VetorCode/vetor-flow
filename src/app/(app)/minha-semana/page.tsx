@@ -84,6 +84,7 @@ async function MinhasTarefas() {
     )
     .eq("agencia_id", ativo.agencia.id)
     .eq("status", "em_andamento")
+    .is("excluido_em", null)
     .neq("tipo", "aprovacao_cliente")
     .or(
       `pessoa_id.eq.${pessoa.id},and(pessoa_id.is.null,cargo_id.in.(${ativo.cargoIds.join(",")}))`,
