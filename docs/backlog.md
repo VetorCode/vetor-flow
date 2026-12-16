@@ -332,6 +332,14 @@ Hoje não existe nada disso no código. O MCP do mLabs (seção acima) é outra 
 - Regras desde o início: enviar ao cliente, aprovar e excluir continuam sendo ação humana; toda ação
   grava o nome de quem pediu no histórico; nenhuma chave ou senha no chat, no código ou nas skills.
 
+- [ ] Área MCP (pedido em 16/12/2026): uma área dentro do Flow (em Configurações) para gerenciar o MCP:
+      endereço do servidor, como conectar no Claude, quais pessoas têm acesso, quais ferramentas estão
+      ligadas (leitura ou escrita) e o histórico de uso (quem pediu o quê e quando). Vem junto da etapa A.
+- [ ] LLM.TXT de cada tela (pedido em 16/12/2026): para cada tela do sistema, um arquivo `llm.txt` curto
+      que diz ao Claude o que a tela mostra, quais dados e ações existem, quem pode usá-la e qual POP ela
+      cumpre. Serve de mapa para o MCP e para as skills dos POPs. Manter atualizado a cada mudança de tela
+      (checagem no CI para tela nova sem arquivo).
+
 ## Já conversados, ainda sem data
 
 - Envio do relatório por WhatsApp (precisa de provedor).
