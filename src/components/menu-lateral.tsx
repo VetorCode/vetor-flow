@@ -88,7 +88,9 @@ export function MenuLateral({
           )}
         </button>
       </div>
-      {children}
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+        {children}
+      </div>
     </aside>
   );
 }

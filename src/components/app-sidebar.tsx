@@ -25,6 +25,7 @@ import { TrocaEmpresa } from "@/components/troca-empresa";
 import type { Empresa } from "@/lib/empresa-ativa";
 import { MenuLateral } from "@/components/menu-lateral";
 import { NavLink } from "@/components/nav-link";
+import { GrupoProducao } from "@/components/grupo-producao";
 import { NavServico } from "@/components/nav-servico";
 import type { ServicoMenu } from "@/lib/servicos";
 import { trocarAgencia } from "@/app/(app)/actions";
@@ -286,17 +287,22 @@ export function AppSidebar({
           </div>
           {trabalho.map((i) => (
             <Fragment key={i.rotulo}>
-              <ItemMenu item={i} />
-              {i.rotulo === "Produção" &&
-                servicos.map((sv) => (
-                  <NavServico
-                    key={sv.id}
-                    id={sv.id}
-                    nome={sv.nome}
-                    icone={sv.icone}
-                    cor={sv.cor}
-                  />
-                ))}
+              {i.rotulo === "Produção" && servicos.length > 0 ? (
+                <GrupoProducao
+                  item={<ItemMenu item={i} />}
+                  servicos={servicos.map((sv) => (
+                    <NavServico
+                      key={sv.id}
+                      id={sv.id}
+                      nome={sv.nome}
+                      icone={sv.icone}
+                      cor={sv.cor}
+                    />
+                  ))}
+                />
+              ) : (
+                <ItemMenu item={i} />
+              )}
             </Fragment>
           ))}
           <div

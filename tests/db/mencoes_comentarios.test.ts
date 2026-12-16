@@ -60,7 +60,7 @@ async function umaPeca(q: Consulta) {
     [p.id],
   );
   const [tarefa] = await q<{ id: string }>(
-    "select id from tarefas where peca_id = $1 order by ordem limit 1",
+    "select id from tarefas where peca_id = $1 and tipo = 'trabalho' and titulo not ilike '%briefing%' order by ordem limit 1",
     [peca.id],
   );
   return { peca: peca.id, tarefa: tarefa.id };
