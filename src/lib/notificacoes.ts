@@ -15,6 +15,7 @@ export const ROTULO_NOTIFICACAO = {
   passagem: "Passagem",
   prazo: "Prazo",
   mencao: "Menção",
+  planejamento: "Planejamento",
 } as const;
 export type TipoNotificacao = keyof typeof ROTULO_NOTIFICACAO;
 
@@ -34,6 +35,7 @@ export const COR_NOTIFICACAO: Record<TipoNotificacao, string> = {
   passagem: "bg-cyan-100 text-cyan-800",
   prazo: "bg-orange-100 text-orange-800",
   mencao: "bg-sky-100 text-sky-800",
+  planejamento: "bg-emerald-100 text-emerald-800",
 };
 
 /** Abre o popup da tarefa na etapa certa; sem peça (triagem), a página do pedido. */
@@ -49,6 +51,7 @@ export function linkDaNotificacao(n: {
   if (n.portal) {
     if (n.tipo === "emergencia") return "/portal/emergencia";
     if (n.tipo === "diaria") return "/portal/diarias";
+    if (n.tipo === "planejamento") return "/portal/planejamento";
     if (n.tipo === "mencao" && n.peca_id)
       return `/portal/conversas/${n.peca_id}`;
     if (n.tipo === "versao_enviada" && n.peca_id)
@@ -57,6 +60,9 @@ export function linkDaNotificacao(n: {
     if (n.tipo === "prazo") return "/portal/pedidos";
     return "/";
   }
+  // planejamento aprovado ou com ajustes: abre o planejamento do cliente
+  if (n.tipo === "planejamento" && n.cliente_id)
+    return `/clientes/${n.cliente_id}/planejamento`;
   // emergência do cliente: a equipe abre a lista de emergências
   if (n.tipo === "emergencia") return "/emergencias";
   // diária: a equipe abre a agenda de diárias; o cliente, o portal de diárias

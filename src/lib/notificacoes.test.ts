@@ -33,6 +33,20 @@ describe("linkDaNotificacao", () => {
     );
   });
 
+  it("planejamento: a equipe abre o plano do cliente e o cliente, o portal", () => {
+    const base = {
+      tipo: "planejamento",
+      pedido_id: null,
+      peca_id: null,
+      tarefa_id: null,
+      cliente_id: "c1",
+    };
+    expect(linkDaNotificacao(base)).toBe("/clientes/c1/planejamento");
+    expect(linkDaNotificacao({ ...base, portal: true })).toBe(
+      "/portal/planejamento",
+    );
+  });
+
   it("o cliente marcado abre a conversa da peça no portal", () => {
     expect(
       linkDaNotificacao({

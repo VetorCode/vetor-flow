@@ -5,6 +5,7 @@ import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { Input } from "@/components/ui/input";
 import { seletor } from "@/lib/estilos";
 import { temPermissao } from "@/lib/permissoes";
+import { dataHoraBr } from "@/lib/arquivos";
 import { hojeIso } from "@/lib/pedidos";
 import {
   CORES_TEMA,
@@ -12,7 +13,10 @@ import {
   NIVEIS,
   nomeDoMesPlano,
   rotuloDoPeriodo,
+  SITUACAO_PLANO,
+  COR_SITUACAO_PLANO,
   type Nivel,
+  type SituacaoPlano,
 } from "@/lib/planejamento";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -22,6 +26,8 @@ import {
   arquivarTema,
   criarPlano,
   criarTema,
+  enviarPlano,
+  reabrirPlano,
   salvarPlano,
 } from "../../actions";
 import { carregarCliente } from "../../dados";
@@ -36,6 +42,11 @@ type Plano = {
   titulo: string;
   diretriz: string | null;
   pai_id: string | null;
+  situacao: SituacaoPlano;
+  enviado_em: string | null;
+  decidido_em: string | null;
+  decidido_por_nome: string | null;
+  comentario_cliente: string | null;
 };
 type Tema = {
   id: string;
@@ -71,7 +82,9 @@ export default async function PlanejamentoPage({
   const supabase = await criarClienteServidor();
   const { data: planosBd } = await supabase
     .from("planejamentos_editoriais")
-    .select("id, nivel, inicio, fim, titulo, diretriz, pai_id")
+    .select(
+      "id, nivel, inicio, fim, titulo, diretriz, pai_id, situacao, enviado_em, decidido_em, decidido_por_nome, comentario_cliente",
+    )
     .eq("cliente_id", cliente.id)
     .is("excluido_em", null)
     .lte("inicio", `${ano}-12-31`)
@@ -148,6 +161,8 @@ export default async function PlanejamentoPage({
         {planos.map((p) => {
           const doPlano = temas.filter((t) => t.planejamento_id === p.id);
           const frentes = [...new Set(doPlano.map((t) => t.frente))];
+          const travado = p.situacao === "enviado" || p.situacao === "aprovado";
+          const editavel = podeEditar && !travado;
           return (
             <section
               key={p.id}
@@ -166,9 +181,69 @@ export default async function PlanejamentoPage({
                 <span className="text-sm text-muted-foreground first-letter:uppercase">
                   {rotuloDoPeriodo(p.nivel, p.inicio)}
                 </span>
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                    COR_SITUACAO_PLANO[p.situacao],
+                  )}
+                >
+                  {SITUACAO_PLANO[p.situacao]}
+                </span>
               </header>
+              {p.situacao === "enviado" && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Enviado ao cliente em {dataHoraBr(p.enviado_em ?? "")}.
+                  Aguardando a decisão dele.
+                </p>
+              )}
+              {p.situacao === "aprovado" && (
+                <p className="mt-2 text-sm text-green-800">
+                  Aprovado por {p.decidido_por_nome ?? "o cliente"} em{" "}
+                  {dataHoraBr(p.decidido_em ?? "")}.
+                </p>
+              )}
+              {p.situacao === "ajustes" && (
+                <p className="mt-2 rounded-md bg-orange-50 px-3 py-2 text-sm text-orange-900">
+                  <strong>
+                    {p.decidido_por_nome ?? "O cliente"} pediu ajustes:
+                  </strong>{" "}
+                  {p.comentario_cliente}
+                </p>
+              )}
+              {podeEditar && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {!travado && (
+                    <FormAcao acao={enviarPlano} mostrarOk>
+                      <input
+                        type="hidden"
+                        name="cliente_id"
+                        value={cliente.id}
+                      />
+                      <input type="hidden" name="id" value={p.id} />
+                      <BotaoEnviar className="h-9">
+                        {p.situacao === "ajustes"
+                          ? "Reenviar para aprovação"
+                          : "Enviar para aprovação do cliente"}
+                      </BotaoEnviar>
+                    </FormAcao>
+                  )}
+                  {travado && (
+                    <FormAcao acao={reabrirPlano}>
+                      <input
+                        type="hidden"
+                        name="cliente_id"
+                        value={cliente.id}
+                      />
+                      <input type="hidden" name="id" value={p.id} />
+                      <BotaoEnviar variante="outline" className="h-9">
+                        Reabrir para editar
+                      </BotaoEnviar>
+                    </FormAcao>
+                  )}
+                </div>
+              )}
 
-              {podeEditar ? (
+              {editavel ? (
                 <details className="mt-3">
                   <summary className="cursor-pointer text-sm text-primary">
                     Editar título e diretriz
@@ -229,7 +304,7 @@ export default async function PlanejamentoPage({
                   </p>
                 )
               )}
-              {podeEditar && p.diretriz && (
+              {editavel && p.diretriz && (
                 <p className="mt-2 text-sm whitespace-pre-line text-muted-foreground">
                   {p.diretriz}
                 </p>
@@ -265,7 +340,7 @@ export default async function PlanejamentoPage({
                               {uso.get(t.id) ?? 0}{" "}
                               {(uso.get(t.id) ?? 0) === 1 ? "peça" : "peças"}
                             </span>
-                            {podeEditar && (
+                            {editavel && (
                               <FormAcao acao={arquivarTema}>
                                 <input
                                   type="hidden"
@@ -289,7 +364,7 @@ export default async function PlanejamentoPage({
                 ))}
               </div>
 
-              {podeEditar && (
+              {editavel && (
                 <FormAcao
                   acao={criarTema}
                   limparAoSalvar

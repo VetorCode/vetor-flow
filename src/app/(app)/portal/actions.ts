@@ -175,3 +175,27 @@ export async function editarPedidoDoCliente(
   revalidatePath("/", "layout");
   return { ok: "Pedido atualizado. O atendimento foi avisado." };
 }
+
+/** O cliente aprova o planejamento ou pede ajustes (o banco confere que ele pode aprovar). */
+export async function decidirPlanejamento(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = z.string().uuid().safeParse(form.get("id"));
+  const aprovar = form.get("decisao") === "aprovar";
+  const comentario = String(form.get("comentario") ?? "").trim();
+  if (!id.success) return { erro: "Planejamento inválido." };
+  if (!aprovar && !comentario) return { erro: "Conte o que precisa mudar." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("decidir_planejamento", {
+    p_plano: id.data,
+    p_aprovar: aprovar,
+    p_comentario: comentario || undefined,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/portal/planejamento");
+  revalidatePath("/clientes", "layout");
+  return {
+    ok: aprovar ? "Planejamento aprovado." : "Ajustes enviados à equipe.",
+  };
+}

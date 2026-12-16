@@ -92,3 +92,17 @@ export function limitesDoBimestre(bimestre: string) {
     fim: `${a}-${dois(primeiro + 1)}-${dois(ultimoDia(a, primeiro + 1))}`,
   };
 }
+
+export type SituacaoPlano = "rascunho" | "enviado" | "ajustes" | "aprovado";
+export const SITUACAO_PLANO: Record<SituacaoPlano, string> = {
+  rascunho: "Rascunho",
+  enviado: "Aguardando o cliente",
+  ajustes: "Ajustes pedidos",
+  aprovado: "Aprovado",
+};
+export const COR_SITUACAO_PLANO: Record<SituacaoPlano, string> = {
+  rascunho: "bg-slate-100 text-slate-700",
+  enviado: "bg-amber-100 text-amber-800",
+  ajustes: "bg-orange-100 text-orange-800",
+  aprovado: "bg-green-100 text-green-800",
+};

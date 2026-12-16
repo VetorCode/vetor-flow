@@ -369,6 +369,13 @@ export function AppSidebar({
           />
           <ItemMenu
             item={{
+              rotulo: "Planejamento",
+              href: "/portal/planejamento",
+              icone: <CalendarRange className="size-4" />,
+            }}
+          />
+          <ItemMenu
+            item={{
               rotulo: "Relatórios",
               href: "/relatorios",
               icone: <FileBarChart2 className="size-4" />,

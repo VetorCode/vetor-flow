@@ -184,6 +184,11 @@ nem o que acontece sozinho entre uma área e outra.
       Briefing, Conteúdo e outras em datas que já passaram. Agora vencem no máximo hoje. As tarefas abertas
       que já nasceram assim foram corrigidas. Se o prazo de entrega for apertado demais para o fluxo, a
       triagem ainda precisa avisar o atendimento (fica como melhoria).
+- [x] Aprovação do planejamento pelo cliente (16/12/2026): a equipe envia o plano (anual, semestral ou mensal) com
+      "Enviar para aprovação do cliente"; o cliente que pode aprovar vê o plano e os temas em Planejamento (portal),
+      aprova ou pede ajustes com comentário; a equipe é avisada. Plano enviado ou aprovado fica travado; "Reabrir
+      para editar" tira o plano da vista do cliente. Fica para depois: aviso por e-mail e peças só liberadas depois
+      do plano aprovado.
 - [x] Marcar o cliente e anexar arquivos nos comentários (16/12/2026): nas etapas Briefing e Aprovação do cliente,
       @ também lista os contatos do cliente (com permissão de comentar). O cliente marcado vê só aquela conversa
       (portal, "Menção" abre /portal/conversas/<peça>) e responde; a equipe que o marcou e o dono da etapa

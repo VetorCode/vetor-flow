@@ -117,7 +117,8 @@ export async function salvarCliente(
     .update({
       ...r.data,
       redes,
-      aprovador_final: opcional(form.get("aprovador_final"))?.slice(0, 200) ?? null,
+      aprovador_final:
+        opcional(form.get("aprovador_final"))?.slice(0, 200) ?? null,
     })
     .eq("id", id.data)
     .select("id");
@@ -565,10 +566,22 @@ export async function removerArquivo(
 
 const planoSchema = z.object({
   nivel: z.enum(["anual", "semestral", "mensal"]),
-  ano: z.coerce.number().int().min(2020, "Ano inválido.").max(2100, "Ano inválido."),
+  ano: z.coerce
+    .number()
+    .int()
+    .min(2020, "Ano inválido.")
+    .max(2100, "Ano inválido."),
   parte: z.coerce.number().int().min(1).max(12),
-  titulo: z.string().trim().min(1, "Dê um título ao plano.").max(120, "Título: no máximo 120 caracteres."),
-  diretriz: z.string().trim().max(4000, "Diretriz: no máximo 4000 caracteres.").nullable(),
+  titulo: z
+    .string()
+    .trim()
+    .min(1, "Dê um título ao plano.")
+    .max(120, "Título: no máximo 120 caracteres."),
+  diretriz: z
+    .string()
+    .trim()
+    .max(4000, "Diretriz: no máximo 4000 caracteres.")
+    .nullable(),
 });
 
 /** Cria um plano. O período vem do nível; o plano "pai" (ano ou semestre) é ligado sozinho. */
@@ -586,7 +599,11 @@ export async function criarPlano(
   });
   if (!cliente.success) return { erro: "Cliente inválido." };
   if (!r.success) return { erro: r.error.issues[0].message };
-  const { inicio, fim } = periodoDoPlano(r.data.nivel, r.data.ano, r.data.parte);
+  const { inicio, fim } = periodoDoPlano(
+    r.data.nivel,
+    r.data.ano,
+    r.data.parte,
+  );
   const { supabase, agencia } = await contexto();
 
   const { data: existe } = await supabase
@@ -609,7 +626,8 @@ export async function criarPlano(
       .is("excluido_em", null)
       .lte("inicio", inicio)
       .gte("fim", fim);
-    const ordem = r.data.nivel === "mensal" ? ["semestral", "anual"] : ["anual"];
+    const ordem =
+      r.data.nivel === "mensal" ? ["semestral", "anual"] : ["anual"];
     for (const n of ordem) {
       const achado = (candidatos ?? []).find((c) => c.nivel === n);
       if (achado) {
@@ -643,8 +661,18 @@ export async function salvarPlano(
 ): Promise<EstadoAcao> {
   const cliente = uuid.safeParse(form.get("cliente_id"));
   const id = uuid.safeParse(form.get("id"));
-  const titulo = z.string().trim().min(1, "Dê um título ao plano.").max(120).safeParse(form.get("titulo"));
-  const diretriz = z.string().trim().max(4000, "Diretriz: no máximo 4000 caracteres.").nullable().safeParse(opcional(form.get("diretriz")));
+  const titulo = z
+    .string()
+    .trim()
+    .min(1, "Dê um título ao plano.")
+    .max(120)
+    .safeParse(form.get("titulo"));
+  const diretriz = z
+    .string()
+    .trim()
+    .max(4000, "Diretriz: no máximo 4000 caracteres.")
+    .nullable()
+    .safeParse(opcional(form.get("diretriz")));
   if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
   if (!titulo.success) return { erro: titulo.error.issues[0].message };
   if (!diretriz.success) return { erro: diretriz.error.issues[0].message };
@@ -687,9 +715,21 @@ export async function arquivarPlano(
 }
 
 const temaSchema = z.object({
-  frente: z.string().trim().min(1, "Informe a frente.").max(60, "Frente: no máximo 60 caracteres."),
-  nome: z.string().trim().min(1, "Dê um nome ao tema.").max(120, "Tema: no máximo 120 caracteres."),
-  descricao: z.string().trim().max(2000, "Descrição: no máximo 2000 caracteres.").nullable(),
+  frente: z
+    .string()
+    .trim()
+    .min(1, "Informe a frente.")
+    .max(60, "Frente: no máximo 60 caracteres."),
+  nome: z
+    .string()
+    .trim()
+    .min(1, "Dê um nome ao tema.")
+    .max(120, "Tema: no máximo 120 caracteres."),
+  descricao: z
+    .string()
+    .trim()
+    .max(2000, "Descrição: no máximo 2000 caracteres.")
+    .nullable(),
   cor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Cor inválida."),
 });
 
@@ -821,7 +861,13 @@ export async function criarAviso(
   const { supabase, agencia } = await contexto();
   const { data, error } = await supabase
     .from("cliente_avisos")
-    .insert({ agencia_id: agencia, cliente_id: cliente.data, titulo, texto, ate })
+    .insert({
+      agencia_id: agencia,
+      cliente_id: cliente.data,
+      titulo,
+      texto,
+      ate,
+    })
     .select("id");
   if (error) return { erro: traduzirErroBanco(error) };
   if (!data?.length) return { erro: SEM_PERMISSAO };
@@ -850,4 +896,38 @@ export async function encerrarAviso(
   revalidatePath("/producao");
   revalidatePath("/pedidos", "layout");
   return pronto(cliente.data, "Aviso encerrado.");
+}
+
+/** A equipe envia o plano para o cliente aprovar (o banco confere permissão e avisa o cliente). */
+export async function enviarPlano(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("enviar_planejamento", {
+    p_plano: id.data,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/portal", "layout");
+  return pronto(cliente.data, "Plano enviado ao cliente.");
+}
+
+/** Reabre o plano para editar (o cliente deixa de vê-lo até o próximo envio). */
+export async function reabrirPlano(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const cliente = uuid.safeParse(form.get("cliente_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!cliente.success || !id.success) return { erro: "Dados inválidos." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("reabrir_planejamento", {
+    p_plano: id.data,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/portal", "layout");
+  return pronto(cliente.data, "Plano reaberto.");
 }
