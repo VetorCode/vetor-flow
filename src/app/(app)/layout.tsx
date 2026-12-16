@@ -10,7 +10,7 @@ import { TourPopup } from "@/components/tour-popup";
 import { temPermissao } from "@/lib/permissoes";
 import { TrocaEmpresa } from "@/components/troca-empresa";
 import { empresaAtiva } from "@/lib/empresa-ativa";
-import { logoDaAgencia } from "@/lib/marca-agencia";
+import { iconeDaAgencia, logoDaAgencia } from "@/lib/marca-agencia";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -44,10 +44,13 @@ async function Shell({ children }: { children: React.ReactNode }) {
       ? await empresaAtiva()
       : { empresas: [], ativa: null };
   // marca branca: o cliente vê o logo da agência no lugar do Vetor Flow
-  const logoAgencia =
+  const [logoAgencia, iconeAgencia] =
     sessao.ativo && sessao.ativo.cargo.tipo === "cliente"
-      ? await logoDaAgencia(sessao.ativo.agencia.id)
-      : null;
+      ? await Promise.all([
+          logoDaAgencia(sessao.ativo.agencia.id),
+          iconeDaAgencia(sessao.ativo.agencia.id),
+        ])
+      : [null, null];
   if (sessao.ativo?.cargo.tipo === "equipe") {
     const supabase = await criarClienteServidor();
     // só os serviços que algum cliente seu tem em contrato ativo
@@ -92,6 +95,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         naoLidas={naoLidas}
         servicos={servicos}
         logoAgencia={logoAgencia}
+        iconeAgencia={iconeAgencia}
         empresas={empresas}
         empresaAtivaId={ativa?.id}
       />

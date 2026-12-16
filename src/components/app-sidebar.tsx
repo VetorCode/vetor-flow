@@ -79,6 +79,7 @@ export function AppSidebar({
   naoLidas = 0,
   servicos = [],
   logoAgencia = null,
+  iconeAgencia = null,
   empresas = [],
   empresaAtivaId,
 }: {
@@ -87,6 +88,8 @@ export function AppSidebar({
   servicos?: ServicoMenu[];
   /** Portal do cliente: logo da agência (marca branca). */
   logoAgencia?: string | null;
+  /** Portal do cliente: ícone da agência para o menu recolhido. */
+  iconeAgencia?: string | null;
   /** Cliente com mais de uma empresa: lista e a que está aberta. */
   empresas?: Empresa[];
   empresaAtivaId?: string;
@@ -227,6 +230,26 @@ export function AppSidebar({
 
   return (
     <MenuLateral
+      simbolo={
+        !equipe && ativo ? (
+          <span
+            key="simbolo-agencia"
+            className="flex size-9 items-center justify-center overflow-hidden rounded-md bg-muted text-sm font-bold"
+            title={ativo.agencia.nome}
+          >
+            {iconeAgencia || logoAgencia ? (
+              // eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage
+              <img
+                src={(iconeAgencia ?? logoAgencia) as string}
+                alt={ativo.agencia.nome}
+                className="size-full object-contain"
+              />
+            ) : (
+              ativo.agencia.nome.charAt(0).toUpperCase()
+            )}
+          </span>
+        ) : undefined
+      }
       marca={
         !equipe && ativo ? (
           <MarcaDaAgencia nome={ativo.agencia.nome} logo={logoAgencia} />
@@ -303,6 +326,20 @@ export function AppSidebar({
             <CheckSquare className="size-4" />
             <span className={TXT}>Aprovações</span>
           </NavLink>
+          <ItemMenu
+            item={{
+              rotulo: "Pedidos",
+              href: "/portal/pedidos",
+              icone: <ListChecks className="size-4" />,
+            }}
+          />
+          <ItemMenu
+            item={{
+              rotulo: "Produção",
+              href: "/portal/producao",
+              icone: <CalendarDays className="size-4" />,
+            }}
+          />
           <ItemMenu
             item={{
               rotulo: "Relatórios",

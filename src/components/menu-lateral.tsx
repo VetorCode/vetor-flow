@@ -39,9 +39,12 @@ function assinar(f: () => void) {
  */
 export function MenuLateral({
   marca,
+  simbolo,
   children,
 }: {
   marca: React.ReactNode;
+  /** Marca do menu recolhido; sem ela, o símbolo do Vetor Flow. No portal do cliente vai a marca da agência. */
+  simbolo?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const modo = useSyncExternalStore(assinar, ler, () => "expandido" as Modo);
@@ -65,7 +68,7 @@ export function MenuLateral({
       >
         {/* a key faz a animação tocar de novo a cada troca de modo */}
         {modo === "icones" ? (
-          <SimboloVetor key="simbolo" />
+          (simbolo ?? <SimboloVetor key="simbolo" />)
         ) : (
           <div key="logo" className="vetor-entra px-1.5">
             {marca}

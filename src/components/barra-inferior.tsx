@@ -68,18 +68,25 @@ export function BarraInferior({
           rotulo: "Aprovações",
           icone: <CheckSquare className={icone} />,
         },
-        ...(podeSolicitar
-          ? [
-              {
-                href: "/portal/pedidos/novo",
-                rotulo: "Novo pedido",
-                icone: <Plus className={icone} />,
-              },
-            ]
-          : []),
+        {
+          href: "/portal/pedidos",
+          rotulo: "Pedidos",
+          icone: <ListChecks className={icone} />,
+        },
+        {
+          href: "/portal/producao",
+          rotulo: "Produção",
+          icone: <CalendarDays className={icone} />,
+        },
         { href: "/mais", rotulo: "Mais", icone: <Menu className={icone} /> },
       ];
-  const novoHref = equipe && podeCriarPedido ? "/pedidos/novo" : null;
+  const novoHref = equipe
+    ? podeCriarPedido
+      ? "/pedidos/novo"
+      : null
+    : podeSolicitar
+      ? "/portal/pedidos/novo"
+      : null;
 
   return (
     <>
