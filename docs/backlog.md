@@ -180,6 +180,10 @@ nem o que acontece sozinho entre uma área e outra.
       com título, briefing, objetivo e prazo sugerido editáveis só enquanto o pedido está em triagem; quem faz a
       triagem é avisado. O prazo não muda depois que o atendimento responde. Fica para depois: trocar ou
       remover links e arquivos já anexados (o cliente ainda não vê as referências do pedido).
+- [x] Tarefas nasciam atrasadas (16/12/2026): quando a entrega está perto, o prazo calculado para trás deixava
+      Briefing, Conteúdo e outras em datas que já passaram. Agora vencem no máximo hoje. As tarefas abertas
+      que já nasceram assim foram corrigidas. Se o prazo de entrega for apertado demais para o fluxo, a
+      triagem ainda precisa avisar o atendimento (fica como melhoria).
 
 ## Perfil do colaborador e organograma (pedido em 14/12/2026)
 

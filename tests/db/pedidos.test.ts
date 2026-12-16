@@ -289,7 +289,7 @@ describe("triagem: peças, reserva e tarefas", () => {
   it("prazos em dias úteis, para trás a partir da publicação", async () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const pedido = await novoPedido(q);
-      await triar(q, pedido, contratoAgro, linhas(fPost, 1, "2026-12-18")); // sexta
+      await triar(q, pedido, contratoAgro, linhas(fPost, 1, "2027-12-17")); // sexta
       const tarefas = await q<{
         titulo: string;
         prazo: string;
@@ -300,20 +300,38 @@ describe("triagem: peças, reserva e tarefas", () => {
         [pedido],
       );
       expect(tarefas.map((x) => [x.titulo, x.prazo])).toEqual([
-        ["Atendimento", "2026-12-07"],
-        ["Briefing", "2026-12-08"],
-        ["Conteúdo", "2026-12-09"],
-        ["Aprovação interna", "2026-12-10"],
-        ["Design", "2026-12-14"],
-        ["Aprovação interna", "2026-12-15"],
-        ["Aprovação do cliente", "2026-12-17"],
-        ["Agendamento", "2026-12-18"],
+        ["Atendimento", "2027-12-06"],
+        ["Briefing", "2027-12-07"],
+        ["Conteúdo", "2027-12-08"],
+        ["Aprovação interna", "2027-12-09"],
+        ["Design", "2027-12-13"],
+        ["Aprovação interna", "2027-12-14"],
+        ["Aprovação do cliente", "2027-12-16"],
+        ["Agendamento", "2027-12-17"],
       ]);
       // só a primeira começa; a última antes da publicação vence na própria data
       expect(tarefas.map((x) => x.status)).toEqual([
         "em_andamento",
         ...Array(7).fill("pendente"),
       ]);
+    });
+  });
+
+  it("entrega perto: nenhuma tarefa nasce com prazo no passado", async () => {
+    await como(c.pessoas.atendA, c.agA, async (q) => {
+      const pedido = await novoPedido(q);
+      const emTresDias = new Date(Date.now() + 3 * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      await triar(q, pedido, contratoAgro, linhas(fPost, 1, emTresDias));
+      const [r] = await q<{ passadas: number; fora_de_ordem: number }>(
+        `select count(*) filter (where t.prazo < app.hoje())::int as passadas,
+                count(*) filter (where t.prazo < lag_prazo)::int as fora_de_ordem
+           from (select t.prazo, lag(t.prazo) over (order by t.ordem) as lag_prazo
+                   from tarefas t join pecas p on p.id = t.peca_id where p.pedido_id = $1) t`,
+        [pedido],
+      );
+      expect(r).toEqual({ passadas: 0, fora_de_ordem: 0 });
     });
   });
 
