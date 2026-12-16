@@ -36,6 +36,15 @@ export default async function MaisPage() {
 
   let naoLidas = 0;
   let servicos: ServicoMenu[] = [];
+  if (ativo && !equipe) {
+    const supabase = await criarClienteServidor();
+    const { count } = await supabase
+      .from("notificacoes")
+      .select("id", { count: "exact", head: true })
+      .is("lida_em", null)
+      .is("excluido_em", null);
+    naoLidas = count ?? 0;
+  }
   if (equipe && ativo) {
     const supabase = await criarClienteServidor();
     const { data: contratados } = await supabase.rpc("servicos_contratados");
@@ -69,7 +78,7 @@ export default async function MaisPage() {
       </header>
 
       <div className="grid grid-cols-2 gap-3">
-        {equipe && (
+        {ativo && (
           <Link href="/notificacoes" className={botao}>
             <span className="relative">
               <Bell className="size-6" aria-hidden="true" />

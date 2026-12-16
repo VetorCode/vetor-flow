@@ -39,7 +39,17 @@ export function linkDaNotificacao(n: {
   peca_id: string | null;
   tarefa_id: string | null;
   cliente_id?: string | null;
+  /** Quem abre é o cliente: os avisos levam às telas do portal. */
+  portal?: boolean;
 }): string {
+  if (n.portal) {
+    if (n.tipo === "emergencia") return "/portal/emergencia";
+    if (n.tipo === "diaria") return "/portal/diarias";
+    if (n.tipo === "versao_enviada" && n.peca_id)
+      return `/portal/pecas/${n.peca_id}`;
+    if (n.tipo === "relatorio") return "/relatorios";
+    return "/";
+  }
   // emergência do cliente: a equipe abre a lista de emergências
   if (n.tipo === "emergencia") return "/emergencias";
   // diária: a equipe abre a agenda de diárias; o cliente, o portal de diárias

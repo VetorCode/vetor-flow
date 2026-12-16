@@ -328,6 +328,14 @@ export function AppSidebar({
           </NavLink>
           <ItemMenu
             item={{
+              rotulo: "Notificações",
+              href: "/notificacoes",
+              icone: <Bell className="size-4" />,
+              selo: naoLidas,
+            }}
+          />
+          <ItemMenu
+            item={{
               rotulo: "Pedidos",
               href: "/portal/pedidos",
               icone: <ListChecks className="size-4" />,

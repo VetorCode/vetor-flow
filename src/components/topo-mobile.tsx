@@ -24,22 +24,20 @@ export function TopoMobile({
           <Marca largura={110} />
         )}
       </div>
-      {equipe && (
-        <Link
-          href="/notificacoes"
-          aria-label={
-            naoLidas ? `Notificações, ${naoLidas} novas` : "Notificações"
-          }
-          className="relative flex size-11 items-center justify-center rounded-full text-muted-foreground active:bg-muted"
-        >
-          <Bell className="size-5" aria-hidden="true" />
-          {naoLidas ? (
-            <span className="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-semibold text-primary-foreground">
-              {naoLidas > 99 ? "99+" : naoLidas}
-            </span>
-          ) : null}
-        </Link>
-      )}
+      <Link
+        href="/notificacoes"
+        aria-label={
+          naoLidas ? `Notificações, ${naoLidas} novas` : "Notificações"
+        }
+        className="relative flex size-11 items-center justify-center rounded-full text-muted-foreground active:bg-muted"
+      >
+        <Bell className="size-5" aria-hidden="true" />
+        {naoLidas ? (
+          <span className="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-semibold text-primary-foreground">
+            {naoLidas > 99 ? "99+" : naoLidas}
+          </span>
+        ) : null}
+      </Link>
       <Link
         href="/minha-conta"
         aria-label="Minha conta"

@@ -17,6 +17,19 @@ describe("linkDaNotificacao", () => {
     ).toBe("/");
   });
 
+  it("no portal, o aviso leva às telas do cliente", () => {
+    const base = { pedido_id: null, peca_id: "p1", tarefa_id: null };
+    expect(
+      linkDaNotificacao({ ...base, tipo: "versao_enviada", portal: true }),
+    ).toBe("/portal/pecas/p1");
+    expect(linkDaNotificacao({ ...base, tipo: "diaria", portal: true })).toBe(
+      "/portal/diarias",
+    );
+    expect(
+      linkDaNotificacao({ ...base, tipo: "emergencia", portal: true }),
+    ).toBe("/portal/emergencia");
+  });
+
   it("a passagem entre áreas abre a lista de passagens", () => {
     expect(
       linkDaNotificacao({

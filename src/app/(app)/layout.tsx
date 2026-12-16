@@ -34,7 +34,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   if (sessao.ativo && sessao.ativo.agencia.status !== "ativa")
     return <AgenciaSuspensa agencia={sessao.ativo.agencia.nome} />;
 
-  // avisos não lidos (só a equipe recebe); o RLS já limita aos da própria pessoa
+  // avisos não lidos; o RLS já limita aos da própria pessoa
   let naoLidas = 0;
   let mostrarTour = false;
   let servicos: ServicoMenu[] = [];
@@ -51,6 +51,15 @@ async function Shell({ children }: { children: React.ReactNode }) {
           iconeDaAgencia(sessao.ativo.agencia.id),
         ])
       : [null, null];
+  if (sessao.ativo?.cargo.tipo === "cliente") {
+    const supabase = await criarClienteServidor();
+    const { count } = await supabase
+      .from("notificacoes")
+      .select("id", { count: "exact", head: true })
+      .is("lida_em", null)
+      .is("excluido_em", null);
+    naoLidas = count ?? 0;
+  }
   if (sessao.ativo?.cargo.tipo === "equipe") {
     const supabase = await criarClienteServidor();
     // só os serviços que algum cliente seu tem em contrato ativo

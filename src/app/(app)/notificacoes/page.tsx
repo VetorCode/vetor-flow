@@ -17,7 +17,8 @@ export const metadata: Metadata = { title: "Notificações" };
 /** Avisos de quem precisa agir: a etapa chegou, foi escalado, devolveram, comentaram, pedido para triar. */
 export default async function NotificacoesPage() {
   const { ativo } = await obterSessao();
-  if (!ativo || ativo.cargo.tipo !== "equipe") notFound();
+  if (!ativo) notFound();
+  const cliente = ativo.cargo.tipo === "cliente";
   const supabase = await criarClienteServidor();
   const { data } = await supabase
     .from("notificacoes")
@@ -37,7 +38,7 @@ export default async function NotificacoesPage() {
             {naoLidas > 0
               ? `${naoLidas} ${naoLidas === 1 ? "aviso novo" : "avisos novos"}`
               : "Tudo em dia."}{" "}
-            Clique para abrir a tarefa.
+            {cliente ? "Clique para abrir." : "Clique para abrir a tarefa."}
           </p>
         </div>
         {naoLidas > 0 && (
@@ -55,7 +56,9 @@ export default async function NotificacoesPage() {
       {itens.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border bg-card px-5 py-12 text-center text-sm text-muted-foreground">
           <Bell className="size-8" />
-          Você será avisado aqui quando uma etapa chegar até você.
+          {cliente
+            ? "Você será avisado aqui quando houver peça para aprovar, relatório novo ou resposta da agência."
+            : "Você será avisado aqui quando uma etapa chegar até você."}
         </div>
       ) : (
         <ul className="overflow-hidden rounded-xl border bg-card">
