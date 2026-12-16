@@ -158,6 +158,14 @@ nem o que acontece sozinho entre uma área e outra.
       para a operação com o briefing da proposta; reunião de briefing só se o briefing não bastar.
       Fica para depois: passagens de peça aprovada e entrega feita; aviso "oferecer continuidade" no fim
       do projeto.
+- [ ] Kickoff (pedido em 16/12/2026): o dono começou a pedir um acréscimo ao kickoff, mas a mensagem veio
+      cortada ("No Kickoff colocar"). Perguntar o que entra antes de construir.
+- [ ] Confirmação de recebimento do pedido (pedido em 16/12/2026): quando o cliente solicitar algo novo no
+      portal, abrir um pop-up de confirmação de que a demanda foi recebida, com o que acontece agora (quem
+      vai triar e o prazo de confirmação do POP: até 4 horas úteis).
+- [ ] Sugerir tarefas na triagem (pedido em 16/12/2026): ao triar um pedido, o Flow sugere as peças e
+      tarefas (etapas, responsável e prazo) a partir do serviço do catálogo e do histórico, e quem tria
+      aceita, edita ou recusa cada sugestão.
 
 ## Perfil do colaborador e organograma (pedido em 14/12/2026)
 
