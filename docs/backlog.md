@@ -176,6 +176,10 @@ nem o que acontece sozinho entre uma área e outra.
       10 arquivos de 50 MB, enviados logo depois de criar o pedido. Só o autor, enquanto o pedido está em
       triagem; a equipe vê os arquivos nas referências do pedido. Fica para depois: anexar mais arquivos
       depois da triagem.
+- [x] Cliente edita o próprio pedido (pedido em 16/12/2026): tela do pedido no portal (`/portal/pedidos/[id]`),
+      com título, briefing, objetivo e prazo sugerido editáveis só enquanto o pedido está em triagem; quem faz a
+      triagem é avisado. O prazo não muda depois que o atendimento responde. Fica para depois: trocar ou
+      remover links e arquivos já anexados (o cliente ainda não vê as referências do pedido).
 
 ## Perfil do colaborador e organograma (pedido em 14/12/2026)
 

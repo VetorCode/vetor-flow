@@ -139,3 +139,39 @@ export async function registrarAnexoPortal(dados: {
   if (error) return { erro: traduzirErroBanco(error) };
   return {};
 }
+
+const schemaEdicao = schema
+  .pick({ titulo: true, briefing: true, objetivo: true, prazo: true })
+  .extend({
+    pedido: z.string().uuid(),
+  });
+
+/** O cliente corrige o próprio pedido enquanto ele está em triagem. */
+export async function editarPedidoDoCliente(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const r = schemaEdicao.safeParse({
+    pedido: form.get("pedido"),
+    titulo: form.get("titulo"),
+    briefing: form.get("briefing"),
+    objetivo: form.get("objetivo") ?? "",
+    prazo: form.get("prazo") ?? "",
+  });
+  if (!r.success)
+    return { erro: r.error.issues[0]?.message ?? "Confira os dados." };
+  const { ativo } = await obterSessao();
+  if (!ativo || ativo.cargo.tipo !== "cliente")
+    return { erro: "Só o cliente edita o pedido pelo portal." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("editar_pedido_portal", {
+    p_pedido: r.data.pedido,
+    p_titulo: r.data.titulo,
+    p_briefing: r.data.briefing,
+    p_objetivo: r.data.objetivo || null,
+    p_prazo_sugerido: r.data.prazo || null,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  revalidatePath("/", "layout");
+  return { ok: "Pedido atualizado. O atendimento foi avisado." };
+}

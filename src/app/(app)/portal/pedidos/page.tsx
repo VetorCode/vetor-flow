@@ -132,7 +132,12 @@ async function Conteudo({
               >
                 <span className="text-muted-foreground">#{p.numero}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{p.titulo}</div>
+                  <Link
+                    href={`/portal/pedidos/${p.id}`}
+                    className="block truncate font-medium hover:underline"
+                  >
+                    {p.titulo}
+                  </Link>
                   <div className="text-xs text-muted-foreground">
                     Pedido em {dataBr(String(p.criado_em).slice(0, 10))}
                     {textoPrazoCliente(
@@ -148,6 +153,14 @@ async function Conteudo({
                       ` · ${textoPrazoCliente({ prazo_prometido: p.prazo_prometido as string | null, prazo_sugerido: p.prazo_sugerido as string | null, prazo_situacao: p.prazo_situacao as string | null, prazo_justificativa: p.prazo_justificativa as string | null }, dataBr)}`}
                   </div>
                 </div>
+                {p.estado === "triagem" && (
+                  <Link
+                    href={`/portal/pedidos/${p.id}`}
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    Editar
+                  </Link>
+                )}
                 <span
                   className={cn(
                     "rounded-full px-2.5 py-0.5 text-xs font-medium",
