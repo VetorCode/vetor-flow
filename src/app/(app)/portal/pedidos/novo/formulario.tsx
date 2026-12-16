@@ -1,13 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { Paperclip } from "lucide-react";
 import { Mensagem } from "@/components/auth-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { EstadoAcao } from "@/lib/erros-banco";
-import { solicitarPedido } from "../../actions";
+import { LIMITE_REFERENCIA } from "@/lib/referencias";
+import { criarClienteNavegador } from "@/lib/supabase/client";
+import { tamanhoLegivel } from "@/lib/texto";
+import {
+  prepararAnexoPortal,
+  registrarAnexoPortal,
+  solicitarPedido,
+} from "../../actions";
 
 const areaDeTexto =
   "min-h-28 w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30";
@@ -22,12 +30,92 @@ export function FormularioPedidoCliente({
     {},
   );
 
+  const [arquivos, setArquivos] = useState<File[]>([]);
+  const entrada = useRef<HTMLInputElement>(null);
+  const [envio, setEnvio] = useState<{
+    andamento: boolean;
+    texto: string;
+    falhas: string[];
+  }>({ andamento: false, texto: "", falhas: [] });
+  const iniciou = useRef(false);
+
+  // Depois que o pedido existe, sobe cada arquivo: reserva o caminho, envia ao Storage e registra.
+  useEffect(() => {
+    if (!estado.ok || !estado.id || !arquivos.length || iniciou.current) return;
+    iniciou.current = true;
+    const pedidoId = estado.id;
+    (async () => {
+      const falhas: string[] = [];
+      for (const [i, arquivo] of arquivos.entries()) {
+        setEnvio({
+          andamento: true,
+          texto: `Enviando ${arquivo.name} (${i + 1} de ${arquivos.length})…`,
+          falhas,
+        });
+        const reserva = await prepararAnexoPortal(
+          pedidoId,
+          arquivo.name,
+          arquivo.size,
+        );
+        if (reserva.erro || !reserva.caminho || !reserva.token) {
+          falhas.push(
+            reserva.erro ?? `${arquivo.name}: não foi possível enviar.`,
+          );
+          continue;
+        }
+        const { error } = await criarClienteNavegador()
+          .storage.from("arquivos")
+          .uploadToSignedUrl(reserva.caminho, reserva.token, arquivo, {
+            contentType: arquivo.type || undefined,
+          });
+        if (error) {
+          falhas.push(`${arquivo.name}: o envio falhou.`);
+          continue;
+        }
+        const r = await registrarAnexoPortal({
+          pedido: pedidoId,
+          caminho: reserva.caminho,
+          nome: arquivo.name,
+          tamanho: arquivo.size,
+          tipo_mime: arquivo.type || null,
+        });
+        if (r.erro) falhas.push(`${arquivo.name}: ${r.erro}`);
+      }
+      setEnvio({ andamento: false, texto: "", falhas });
+    })();
+  }, [estado, arquivos]);
+
+  function escolher(lista: FileList | null) {
+    const novos = Array.from(lista ?? []);
+    const grandes = novos.filter((f) => f.size > LIMITE_REFERENCIA);
+    const ok = novos.filter((f) => f.size <= LIMITE_REFERENCIA);
+    setArquivos((atuais) => [...atuais, ...ok].slice(0, 10));
+    setAviso(
+      grandes.length
+        ? `${grandes.map((g) => g.name).join(", ")}: maior que 50 MB, não foi anexado.`
+        : null,
+    );
+    if (entrada.current) entrada.current.value = "";
+  }
+  const [aviso, setAviso] = useState<string | null>(null);
+
   if (estado.ok) {
     return (
       <div className="flex max-w-xl flex-col gap-4 rounded-xl border bg-card p-6">
         <Mensagem tipo="aviso">{estado.ok}</Mensagem>
+        {envio.andamento && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {envio.texto} Não feche esta página.
+          </p>
+        )}
+        {!envio.andamento && envio.falhas.length > 0 && (
+          <Mensagem tipo="erro">
+            Alguns arquivos não subiram: {envio.falhas.join(" ")} Mande-os ao
+            atendimento por mensagem.
+          </Mensagem>
+        )}
         <Button asChild className="w-fit">
-          <Link href="/">Voltar ao início</Link>
+          <Link href="/portal/pedidos">Ver meus pedidos</Link>
         </Button>
       </div>
     );
@@ -105,6 +193,53 @@ export function FormularioPedidoCliente({
           className={`${areaDeTexto} min-h-20`}
           placeholder="Um link por linha: posts, vídeos, pastas com fotos…"
         />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="arquivos">Arquivos de referência (opcional)</Label>
+        <input
+          ref={entrada}
+          id="arquivos"
+          type="file"
+          multiple
+          className="sr-only"
+          onChange={(e) => escolher(e.target.files)}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          className="w-fit"
+          onClick={() => entrada.current?.click()}
+        >
+          <Paperclip /> Anexar arquivos
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          Fotos, logos, textos, PDFs… até 10 arquivos de 50 MB cada.
+        </p>
+        {arquivos.length > 0 && (
+          <ul className="flex flex-col gap-1 text-sm">
+            {arquivos.map((a, i) => (
+              <li
+                key={`${a.name}-${i}`}
+                className="flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-1.5"
+              >
+                <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                <span className="text-xs text-muted-foreground">
+                  {tamanhoLegivel(a.size)}
+                </span>
+                <button
+                  type="button"
+                  className="text-xs text-destructive hover:underline"
+                  onClick={() =>
+                    setArquivos((l) => l.filter((_, j) => j !== i))
+                  }
+                >
+                  Remover
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {aviso && <p className="text-xs text-destructive">{aviso}</p>}
       </div>
       {estado.erro && <Mensagem tipo="erro">{estado.erro}</Mensagem>}
       <Button type="submit" disabled={enviando} className="w-fit">

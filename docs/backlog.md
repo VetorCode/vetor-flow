@@ -172,6 +172,10 @@ nem o que acontece sozinho entre uma área e outra.
 - [x] Prazo sugerido x prazo oficial do pedido (pedido em 16/12/2026): o prazo que o cliente coloca é só
       sugestão; o atendimento confirma ou defende outra data com justificativa, o cliente é avisado e vê
       o motivo. O prazo oficial só muda por essa tela (não mais pelo formulário de edição).
+- [x] Cliente anexa arquivos de referência ao pedido (pedido em 16/12/2026): no formulário de novo pedido, até
+      10 arquivos de 50 MB, enviados logo depois de criar o pedido. Só o autor, enquanto o pedido está em
+      triagem; a equipe vê os arquivos nas referências do pedido. Fica para depois: anexar mais arquivos
+      depois da triagem.
 
 ## Perfil do colaborador e organograma (pedido em 14/12/2026)
 

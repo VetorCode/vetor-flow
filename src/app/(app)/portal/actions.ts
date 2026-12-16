@@ -1,11 +1,15 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { dispararAvisos } from "@/lib/avisos-email";
 import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
 import { obterSessao } from "@/lib/sessao";
+import { LIMITE_REFERENCIA } from "@/lib/referencias";
+import { criarClienteServico } from "@/lib/supabase/servico";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { nomeDeArquivoSeguro } from "@/lib/texto";
 
 const schema = z.object({
   cliente_id: z.string().uuid("Escolha para qual empresa é o pedido."),
@@ -56,7 +60,7 @@ export async function solicitarPedido(
     };
 
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.rpc("solicitar_pedido", {
+  const { data: pedidoId, error } = await supabase.rpc("solicitar_pedido", {
     p_cliente: r.data.cliente_id,
     p_titulo: r.data.titulo,
     p_briefing: r.data.briefing,
@@ -71,5 +75,67 @@ export async function solicitarPedido(
   return {
     ok: "Pedido enviado! O atendimento da agência vai analisar e responder em breve.",
     link: "/",
+    id: pedidoId as string,
   };
+}
+
+const idPedido = z.string().uuid();
+
+/** Passo 1 do anexo do cliente: confere que o pedido é dele e reserva o caminho do arquivo. */
+export async function prepararAnexoPortal(
+  pedido: string,
+  nomeArquivo: string,
+  tamanho: number,
+): Promise<{ erro?: string; caminho?: string; token?: string }> {
+  if (!idPedido.safeParse(pedido).success) return { erro: "Pedido inválido." };
+  if (tamanho > LIMITE_REFERENCIA)
+    return { erro: `${nomeArquivo}: maior que 50 MB.` };
+  const { ativo, pessoa } = await obterSessao();
+  if (!ativo || ativo.cargo.tipo !== "cliente")
+    return { erro: "Só o cliente anexa arquivos pelo portal." };
+  const supabase = await criarClienteServidor();
+  const { data: p } = await supabase
+    .from("pedidos")
+    .select("id, cliente_id, estado, origem, criado_por, agencia_id")
+    .eq("id", pedido)
+    .maybeSingle();
+  if (
+    !p ||
+    p.origem !== "portal" ||
+    p.criado_por !== pessoa.id ||
+    p.estado !== "triagem"
+  )
+    return { erro: "Não foi possível anexar arquivos a este pedido." };
+  const servico = criarClienteServico();
+  if (!servico)
+    return { erro: "O envio de arquivos ainda não está disponível." };
+  const caminho = `${p.agencia_id}/pedidos/${p.cliente_id}/${pedido}/${randomUUID()}-${nomeDeArquivoSeguro(nomeArquivo)}`;
+  const { data, error } = await servico.storage
+    .from("arquivos")
+    .createSignedUploadUrl(caminho);
+  if (error || !data)
+    return { erro: `${nomeArquivo}: não foi possível enviar.` };
+  return { caminho, token: data.token };
+}
+
+/** Passo 2: depois do envio ao Storage, registra o arquivo como referência do pedido. */
+export async function registrarAnexoPortal(dados: {
+  pedido: string;
+  caminho: string;
+  nome: string;
+  tamanho: number;
+  tipo_mime: string | null;
+}): Promise<{ erro?: string }> {
+  if (!idPedido.safeParse(dados.pedido).success)
+    return { erro: "Pedido inválido." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("anexar_arquivo_pedido_portal", {
+    p_pedido: dados.pedido,
+    p_caminho: dados.caminho,
+    p_nome: dados.nome.slice(0, 200),
+    p_tamanho: dados.tamanho,
+    p_tipo_mime: dados.tipo_mime,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return {};
 }
