@@ -89,8 +89,12 @@ export function FormularioPedidoCliente({
         />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="prazo">Prazo desejado (opcional)</Label>
+        <Label htmlFor="prazo">Prazo sugerido (opcional)</Label>
         <Input id="prazo" name="prazo" type="date" className="w-48" />
+        <p className="text-xs text-muted-foreground">
+          É uma sugestão. A agência confirma ou propõe outra data, explicando o
+          motivo.
+        </p>
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="links">Links de referência (opcional)</Label>

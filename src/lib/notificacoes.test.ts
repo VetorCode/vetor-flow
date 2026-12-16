@@ -28,6 +28,9 @@ describe("linkDaNotificacao", () => {
     expect(
       linkDaNotificacao({ ...base, tipo: "emergencia", portal: true }),
     ).toBe("/portal/emergencia");
+    expect(linkDaNotificacao({ ...base, tipo: "prazo", portal: true })).toBe(
+      "/portal/pedidos",
+    );
   });
 
   it("a passagem entre áreas abre a lista de passagens", () => {

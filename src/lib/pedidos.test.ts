@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { faseDoCliente, hojeIso, situacaoDoPrazo } from "./pedidos";
+import {
+  faseDoCliente,
+  hojeIso,
+  situacaoDoPrazo,
+  textoPrazoCliente,
+} from "./pedidos";
 
 describe("pedidos", () => {
   it("fase que o cliente vê", () => {
     expect(faseDoCliente("triagem", [])).toBe("recebido");
-    expect(faseDoCliente("em_producao", ["em_producao", "revisao_interna"])).toBe("em_producao");
-    expect(faseDoCliente("em_producao", ["em_producao", "aprovacao_cliente"])).toBe("para_aprovar");
+    expect(
+      faseDoCliente("em_producao", ["em_producao", "revisao_interna"]),
+    ).toBe("em_producao");
+    expect(
+      faseDoCliente("em_producao", ["em_producao", "aprovacao_cliente"]),
+    ).toBe("para_aprovar");
     expect(faseDoCliente("concluido", ["concluida"])).toBe("concluido");
     expect(faseDoCliente("cancelado", [])).toBe("cancelado");
   });
@@ -20,5 +29,31 @@ describe("pedidos", () => {
   it("hoje usa o fuso de São Paulo", () => {
     expect(hojeIso(new Date("2026-12-09T01:30:00Z"))).toBe("2026-12-08");
     expect(hojeIso(new Date("2026-12-09T12:00:00Z"))).toBe("2026-12-09");
+  });
+});
+
+describe("textoPrazoCliente", () => {
+  const f = (iso: string) => iso.split("-").reverse().join("/");
+  it("o prazo oficial vale; a sugestão fica aguardando", () => {
+    expect(textoPrazoCliente({ prazo_prometido: "2099-12-20" }, f)).toBe(
+      "prazo 20/12/2099",
+    );
+    expect(textoPrazoCliente({ prazo_sugerido: "2099-12-20" }, f)).toContain(
+      "aguardando confirmação",
+    );
+    expect(textoPrazoCliente({}, f)).toBeNull();
+  });
+  it("prazo alterado mostra o motivo", () => {
+    expect(
+      textoPrazoCliente(
+        {
+          prazo_prometido: "2099-12-30",
+          prazo_sugerido: "2099-12-20",
+          prazo_situacao: "alterado",
+          prazo_justificativa: "campanha de safra",
+        },
+        f,
+      ),
+    ).toBe("prazo 30/12/2099 (você sugeriu 20/12/2099: campanha de safra)");
   });
 });

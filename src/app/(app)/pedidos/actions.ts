@@ -136,9 +136,12 @@ export async function salvarPedido(
   const r = lerPedido(form);
   if (!r.success) return { erro: r.error.issues[0].message };
   const { supabase } = await contexto();
+  // o prazo oficial só muda por definirPrazoPedido (confirma ou justifica)
+  const { prazo_prometido: _prazo, ...dados } = r.data;
+  void _prazo;
   const { data, error } = await supabase
     .from("pedidos")
-    .update(r.data)
+    .update(dados)
     .eq("id", id.data)
     .select("id");
   if (error) return { erro: traduzirErroBanco(error) };
@@ -317,6 +320,28 @@ export async function atribuirTarefa(
     pedido.data,
     pessoa ? "Responsável definido." : "Responsável removido.",
   );
+}
+
+/** O atendimento confirma o prazo sugerido pelo cliente ou defende outro, com justificativa. */
+export async function definirPrazoPedido(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const prazo = z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .safeParse(form.get("prazo"));
+  if (!pedido.success) return { erro: "Pedido inválido." };
+  if (!prazo.success) return { erro: "Informe o prazo." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("definir_prazo_pedido", {
+    p_pedido: pedido.data,
+    p_prazo: prazo.data,
+    p_justificativa: opcional(form.get("justificativa")),
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(pedido.data, "Prazo definido. O cliente foi avisado.");
 }
 
 /** Passa a triagem do pedido para outra pessoa (ou volta ao responsável padrão, se vier vazio). */
@@ -811,7 +836,11 @@ export async function definirTemaPeca(
 // Link de aprovação (o cliente aprova sem login)
 // ---------------------------------------------------------------------------
 
-export type EstadoLinkAprovacao = { erro?: string; link?: string; revogados?: boolean };
+export type EstadoLinkAprovacao = {
+  erro?: string;
+  link?: string;
+  revogados?: boolean;
+};
 
 /** Gera um link novo para a peça. O código só aparece agora: depois só o hash fica guardado. */
 export async function gerarLinkAprovacao(
@@ -821,8 +850,11 @@ export async function gerarLinkAprovacao(
   const peca = uuid.safeParse(form.get("peca_id"));
   if (!peca.success) return { erro: "Dados inválidos." };
   const { supabase } = await contexto();
-  const { data, error } = await supabase.rpc("criar_link_aprovacao", { p_peca: peca.data });
-  if (error || typeof data !== "string") return { erro: traduzirErroBanco(error) };
+  const { data, error } = await supabase.rpc("criar_link_aprovacao", {
+    p_peca: peca.data,
+  });
+  if (error || typeof data !== "string")
+    return { erro: traduzirErroBanco(error) };
   return { link: `${await origemDoSite()}/aprovar/${data}` };
 }
 

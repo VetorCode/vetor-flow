@@ -124,14 +124,11 @@ export function CamposPedido({
           defaultValue={p?.mes_referencia ?? ""}
         />
       </Campo>
-      <Campo id={f("prazo")} rotulo="Prazo prometido ao cliente">
-        <Input
-          id={f("prazo")}
-          name="prazo_prometido"
-          type="date"
-          defaultValue={p?.prazo_prometido ?? ""}
-        />
-      </Campo>
+      {!p && (
+        <Campo id={f("prazo")} rotulo="Prazo prometido ao cliente">
+          <Input id={f("prazo")} name="prazo_prometido" type="date" />
+        </Campo>
+      )}
     </div>
   );
 }

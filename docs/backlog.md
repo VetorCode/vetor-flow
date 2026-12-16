@@ -169,6 +169,9 @@ nem o que acontece sozinho entre uma área e outra.
 - [x] Painel do cliente (pedido em 16/12/2026): resumo com peças para aprovar, em ajuste, pedidos em andamento,
       publicações dos próximos 7 dias e aprovadas no mês, mais pedidos recentes e próximas publicações.
       Fica para depois: franquia do contrato usada, nota de satisfação e metas do cliente.
+- [x] Prazo sugerido x prazo oficial do pedido (pedido em 16/12/2026): o prazo que o cliente coloca é só
+      sugestão; o atendimento confirma ou defende outra data com justificativa, o cliente é avisado e vê
+      o motivo. O prazo oficial só muda por essa tela (não mais pelo formulário de edição).
 
 ## Perfil do colaborador e organograma (pedido em 14/12/2026)
 

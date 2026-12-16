@@ -49,6 +49,7 @@ import {
   excluirTarefa,
   definirPrazoTarefa,
   reatribuirTriagem,
+  definirPrazoPedido,
   cancelarPeca,
   cancelarPedido,
   concluirTarefa,
@@ -82,6 +83,9 @@ type Pedido = PedidoForm & {
   origem: string;
   triagem_responsavel_id: string | null;
   prazo_triagem: string | null;
+  prazo_sugerido: string | null;
+  prazo_situacao: "aguardando" | "confirmado" | "alterado" | null;
+  prazo_justificativa: string | null;
 };
 type Peca = {
   id: string;
@@ -145,7 +149,7 @@ export default async function PedidoPage({
   const { data: pedidoBd } = await supabase
     .from("pedidos")
     .select(
-      "id, numero, cliente_id, contrato_id, titulo, briefing, objetivo, origem, prioridade, complexidade, mes_referencia, estado, prazo_prometido, triagem_responsavel_id, prazo_triagem",
+      "id, numero, cliente_id, contrato_id, titulo, briefing, objetivo, origem, prioridade, complexidade, mes_referencia, estado, prazo_prometido, prazo_sugerido, prazo_situacao, prazo_justificativa, triagem_responsavel_id, prazo_triagem",
     )
     .eq("id", id)
     .is("excluido_em", null)
@@ -1358,6 +1362,59 @@ export default async function PedidoPage({
             </BotaoEnviar>
           </FormAcao>
         )}
+
+      {podeTriar && pedido.estado !== "cancelado" && (
+        <FormAcao
+          acao={definirPrazoPedido}
+          mostrarOk
+          className="flex flex-col gap-3 rounded-xl border bg-card px-5 py-4 text-sm"
+        >
+          <input type="hidden" name="pedido_id" value={pedido.id} />
+          <div>
+            <h2 className="text-base font-semibold">Prazo do pedido</h2>
+            <p className="text-muted-foreground">
+              {pedido.prazo_sugerido
+                ? `O cliente sugeriu ${dataBr(pedido.prazo_sugerido)}. `
+                : "O cliente não sugeriu prazo. "}
+              {pedido.prazo_prometido
+                ? `Prazo oficial: ${dataBr(pedido.prazo_prometido)}${
+                    pedido.prazo_situacao === "alterado"
+                      ? " (outra data defendida pelo atendimento)"
+                      : ""
+                  }.`
+                : "Falta confirmar ou definir o prazo oficial."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 font-medium">
+              Prazo oficial
+              <input
+                type="date"
+                name="prazo"
+                required
+                defaultValue={
+                  pedido.prazo_prometido ?? pedido.prazo_sugerido ?? ""
+                }
+                className={cn(seletor, "h-9 w-44")}
+              />
+            </label>
+            <label className="flex min-w-64 flex-1 flex-col gap-1 font-medium">
+              Se for diferente do sugerido, explique ao cliente
+              <input
+                type="text"
+                name="justificativa"
+                maxLength={1000}
+                defaultValue={pedido.prazo_justificativa ?? ""}
+                placeholder="Ex.: a equipe está com a campanha de safra até o dia 27"
+                className={cn(seletor, "h-9")}
+              />
+            </label>
+            <BotaoEnviar className="h-9">
+              {pedido.prazo_prometido ? "Atualizar prazo" : "Confirmar prazo"}
+            </BotaoEnviar>
+          </div>
+        </FormAcao>
+      )}
 
       {pedido.estado === "triagem" && podeTriar && (
         <section

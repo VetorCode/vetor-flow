@@ -9,6 +9,7 @@ import {
   COR_ESTADO_PEDIDO,
   ROTULO_FASE,
   faseDoCliente,
+  textoPrazoCliente,
   type EstadoPedido,
 } from "@/lib/pedidos";
 import { obterSessao } from "@/lib/sessao";
@@ -55,7 +56,9 @@ async function Conteudo({
     await Promise.all([
       supabase
         .from("pedidos")
-        .select("id, numero, titulo, estado, prazo_prometido, criado_em")
+        .select(
+          "id, numero, titulo, estado, prazo_prometido, prazo_sugerido, prazo_situacao, prazo_justificativa, criado_em",
+        )
         .match(empresaId ? { cliente_id: empresaId } : {})
         .is("excluido_em", null)
         .in("estado", [...filtro.estados])
@@ -132,8 +135,17 @@ async function Conteudo({
                   <div className="truncate font-medium">{p.titulo}</div>
                   <div className="text-xs text-muted-foreground">
                     Pedido em {dataBr(String(p.criado_em).slice(0, 10))}
-                    {p.prazo_prometido &&
-                      ` · prazo ${dataBr(String(p.prazo_prometido))}`}
+                    {textoPrazoCliente(
+                      {
+                        prazo_prometido: p.prazo_prometido as string | null,
+                        prazo_sugerido: p.prazo_sugerido as string | null,
+                        prazo_situacao: p.prazo_situacao as string | null,
+                        prazo_justificativa: p.prazo_justificativa as
+                          string | null,
+                      },
+                      dataBr,
+                    ) &&
+                      ` · ${textoPrazoCliente({ prazo_prometido: p.prazo_prometido as string | null, prazo_sugerido: p.prazo_sugerido as string | null, prazo_situacao: p.prazo_situacao as string | null, prazo_justificativa: p.prazo_justificativa as string | null }, dataBr)}`}
                   </div>
                 </div>
                 <span

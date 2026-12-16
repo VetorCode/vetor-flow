@@ -10,6 +10,7 @@ import {
   ROTULO_FASE,
   STATUS_PECA,
   faseDoCliente,
+  textoPrazoCliente,
   hojeIso,
   type EstadoPedido,
   type StatusPeca,
@@ -39,7 +40,9 @@ async function Conteudo() {
   const [{ data: pedidos }, { data: pecas }] = await Promise.all([
     supabase
       .from("pedidos")
-      .select("id, numero, titulo, estado, prazo_prometido")
+      .select(
+        "id, numero, titulo, estado, prazo_prometido, prazo_sugerido, prazo_situacao, prazo_justificativa",
+      )
       .match(empresaId ? { cliente_id: empresaId } : {})
       .is("excluido_em", null)
       .in("estado", ["triagem", "em_producao"])
@@ -102,9 +105,27 @@ async function Conteudo() {
                   <span className="text-muted-foreground">#{p.numero}</span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">{p.titulo}</div>
-                    {p.prazo_prometido && (
-                      <div className="text-xs text-muted-foreground">
-                        Prazo {dataBr(String(p.prazo_prometido))}
+                    {textoPrazoCliente(
+                      {
+                        prazo_prometido: p.prazo_prometido as string | null,
+                        prazo_sugerido: p.prazo_sugerido as string | null,
+                        prazo_situacao: p.prazo_situacao as string | null,
+                        prazo_justificativa: p.prazo_justificativa as
+                          string | null,
+                      },
+                      dataBr,
+                    ) && (
+                      <div className="text-xs text-muted-foreground first-letter:uppercase">
+                        {textoPrazoCliente(
+                          {
+                            prazo_prometido: p.prazo_prometido as string | null,
+                            prazo_sugerido: p.prazo_sugerido as string | null,
+                            prazo_situacao: p.prazo_situacao as string | null,
+                            prazo_justificativa: p.prazo_justificativa as
+                              string | null,
+                          },
+                          dataBr,
+                        )}
                       </div>
                     )}
                   </div>

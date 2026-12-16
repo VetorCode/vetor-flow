@@ -1,5 +1,5 @@
 /** O servidor (service_role) lê só as colunas da logo da agência, para o portal do cliente. */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, it } from "vitest";
 import { bancoDeTeste } from "./banco-teste";
 import { criarCenario } from "./cenario";
 

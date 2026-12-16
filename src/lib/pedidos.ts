@@ -13,10 +13,20 @@ export const COR_ESTADO_PEDIDO: Record<EstadoPedido, string> = {
   cancelado: "bg-red-50 text-red-700",
 };
 
-export const PRIORIDADE = { baixa: "Baixa", normal: "Normal", alta: "Alta", urgente: "Urgente" } as const;
+export const PRIORIDADE = {
+  baixa: "Baixa",
+  normal: "Normal",
+  alta: "Alta",
+  urgente: "Urgente",
+} as const;
 export type Prioridade = keyof typeof PRIORIDADE;
 
-export const COMPLEXIDADE = { P: "P · simples", M: "M · média", G: "G · grande", GG: "GG · muito grande" } as const;
+export const COMPLEXIDADE = {
+  P: "P · simples",
+  M: "M · média",
+  G: "G · grande",
+  GG: "GG · muito grande",
+} as const;
 
 export const STATUS_PECA = {
   em_producao: "Em produção",
@@ -55,7 +65,8 @@ export const STATUS_TAREFA = {
 } as const;
 export type StatusTarefa = keyof typeof STATUS_TAREFA;
 
-export type FaseCliente = "recebido" | "em_producao" | "para_aprovar" | "concluido" | "cancelado";
+export type FaseCliente =
+  "recebido" | "em_producao" | "para_aprovar" | "concluido" | "cancelado";
 
 export const ROTULO_FASE: Record<FaseCliente, string> = {
   recebido: "Recebido",
@@ -66,17 +77,25 @@ export const ROTULO_FASE: Record<FaseCliente, string> = {
 };
 
 /** O que o cliente enxerga do pedido: Recebido, Em produção, Para aprovar ou Concluído. */
-export function faseDoCliente(estado: EstadoPedido, statusPecas: string[]): FaseCliente {
+export function faseDoCliente(
+  estado: EstadoPedido,
+  statusPecas: string[],
+): FaseCliente {
   if (estado === "triagem") return "recebido";
   if (estado === "concluido") return "concluido";
   if (estado === "cancelado") return "cancelado";
-  return statusPecas.includes("aprovacao_cliente") ? "para_aprovar" : "em_producao";
+  return statusPecas.includes("aprovacao_cliente")
+    ? "para_aprovar"
+    : "em_producao";
 }
 
 export type SituacaoPrazo = "atrasada" | "hoje" | "proxima" | "sem_prazo";
 
 /** Compara o prazo (AAAA-MM-DD) com hoje (AAAA-MM-DD, fuso de São Paulo). */
-export function situacaoDoPrazo(prazo: string | null, hoje: string): SituacaoPrazo {
+export function situacaoDoPrazo(
+  prazo: string | null,
+  hoje: string,
+): SituacaoPrazo {
   if (!prazo) return "sem_prazo";
   if (prazo < hoje) return "atrasada";
   return prazo === hoje ? "hoje" : "proxima";
@@ -84,7 +103,9 @@ export function situacaoDoPrazo(prazo: string | null, hoje: string): SituacaoPra
 
 /** Data de hoje em São Paulo no formato AAAA-MM-DD. */
 export function hojeIso(agora = new Date()) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(agora);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+  }).format(agora);
 }
 
 /** Linha da triagem enviada ao banco. */
@@ -96,3 +117,24 @@ export type LinhaTriagem = {
   plataforma?: string;
   data_publicacao?: string;
 };
+
+/** Como o cliente lê o prazo: só o prazo oficial vale; a sugestão dele fica "aguardando" até o atendimento responder. */
+export function textoPrazoCliente(
+  p: {
+    prazo_prometido?: string | null;
+    prazo_sugerido?: string | null;
+    prazo_situacao?: string | null;
+    prazo_justificativa?: string | null;
+  },
+  formatar: (iso: string) => string,
+): string | null {
+  if (p.prazo_prometido) {
+    const base = `prazo ${formatar(p.prazo_prometido)}`;
+    return p.prazo_situacao === "alterado" && p.prazo_justificativa
+      ? `${base} (você sugeriu ${p.prazo_sugerido ? formatar(p.prazo_sugerido) : "outra data"}: ${p.prazo_justificativa})`
+      : base;
+  }
+  if (p.prazo_sugerido)
+    return `prazo sugerido ${formatar(p.prazo_sugerido)}, aguardando confirmação da agência`;
+  return null;
+}

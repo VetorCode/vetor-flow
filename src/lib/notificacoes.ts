@@ -13,6 +13,7 @@ export const ROTULO_NOTIFICACAO = {
   reuniao: "Reunião",
   contrato: "Contrato",
   passagem: "Passagem",
+  prazo: "Prazo",
 } as const;
 export type TipoNotificacao = keyof typeof ROTULO_NOTIFICACAO;
 
@@ -30,6 +31,7 @@ export const COR_NOTIFICACAO: Record<TipoNotificacao, string> = {
   reuniao: "bg-indigo-100 text-indigo-800",
   contrato: "bg-yellow-100 text-yellow-900",
   passagem: "bg-cyan-100 text-cyan-800",
+  prazo: "bg-orange-100 text-orange-800",
 };
 
 /** Abre o popup da tarefa na etapa certa; sem peça (triagem), a página do pedido. */
@@ -48,6 +50,7 @@ export function linkDaNotificacao(n: {
     if (n.tipo === "versao_enviada" && n.peca_id)
       return `/portal/pecas/${n.peca_id}`;
     if (n.tipo === "relatorio") return "/relatorios";
+    if (n.tipo === "prazo") return "/portal/pedidos";
     return "/";
   }
   // emergência do cliente: a equipe abre a lista de emergências

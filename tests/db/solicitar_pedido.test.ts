@@ -57,7 +57,21 @@ describe("pedido pelo portal", () => {
         cliente_id: c.clientes.agroSul,
         criado_por: c.pessoas.clienteA.id,
       });
-      expect(p.briefing).toContain("Prazo desejado pelo cliente: 20/12/2099");
+      expect(p.briefing).not.toContain("Prazo desejado");
+      const [pz] = await q<{
+        prazo_sugerido: string;
+        prazo_situacao: string;
+        prazo_prometido: string | null;
+      }>(
+        "select prazo_sugerido::text, prazo_situacao, prazo_prometido::text from pedidos where id = $1",
+        [id],
+      );
+      // o prazo do cliente é só sugestão: o oficial fica em branco até o atendimento definir
+      expect(pz).toEqual({
+        prazo_sugerido: "2099-12-20",
+        prazo_situacao: "aguardando",
+        prazo_prometido: null,
+      });
       expect(p.numero).toBeGreaterThan(0);
       // o link vira referência do pedido (conferido como superusuário; o cliente não lê referências)
       await db.query("reset role");
@@ -148,7 +162,7 @@ describe("pedido pelo portal", () => {
       ).rejects.toThrow(/Descreva/);
       await expect(
         t.isolado(() => pedir(q, c.clientes.agroSul, { prazo: "2020-01-01" })),
-      ).rejects.toThrow(/prazo desejado já passou/);
+      ).rejects.toThrow(/prazo sugerido já passou/);
       await expect(
         t.isolado(() =>
           pedir(q, c.clientes.agroSul, { links: ["javascript:alert(1)"] }),
