@@ -28,6 +28,7 @@ import { NavLink } from "@/components/nav-link";
 import { NavServico } from "@/components/nav-servico";
 import type { ServicoMenu } from "@/lib/servicos";
 import { trocarAgencia } from "@/app/(app)/actions";
+import { SeletorTema } from "@/components/seletor-tema";
 import type { Sessao } from "@/lib/sessao";
 import { iniciais } from "@/lib/texto";
 import { temPermissao } from "@/lib/permissoes";
@@ -313,6 +314,11 @@ export function AppSidebar({
               icone: <CircleHelp className="size-4" />,
             }}
           />
+          <SeletorTema className="group-data-[modo=icones]/menu:hidden" />
+          <SeletorTema
+            soIcone
+            className="hidden justify-center px-0 group-data-[modo=icones]/menu:flex"
+          />
         </nav>
       )}
 
@@ -368,6 +374,11 @@ export function AppSidebar({
               href: "/ajuda",
               icone: <CircleHelp className="size-4" />,
             }}
+          />
+          <SeletorTema className="group-data-[modo=icones]/menu:hidden" />
+          <SeletorTema
+            soIcone
+            className="hidden justify-center px-0 group-data-[modo=icones]/menu:flex"
           />
         </nav>
       )}

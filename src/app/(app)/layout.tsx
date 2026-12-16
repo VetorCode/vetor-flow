@@ -6,6 +6,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { BarraInferior } from "@/components/barra-inferior";
 import { TopoMobile } from "@/components/topo-mobile";
 import { BotaoSair } from "@/components/botao-sair";
+import { AplicaTema } from "@/components/seletor-tema";
 import { TourPopup } from "@/components/tour-popup";
 import { temPermissao } from "@/lib/permissoes";
 import { TrocaEmpresa } from "@/components/troca-empresa";
@@ -102,6 +103,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="app-shell flex min-h-dvh flex-col md:flex-row">
+      <AplicaTema />
       <TopoMobile
         equipe={sessao.ativo?.cargo.tipo === "equipe"}
         naoLidas={naoLidas}

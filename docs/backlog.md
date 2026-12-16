@@ -189,7 +189,7 @@ nem o que acontece sozinho entre uma área e outra.
       comentários em cima da arte.
 - [x] Velocidade (16/12/2026): consultas do menu e da sessão em paralelo, tela de carregamento imediata ao trocar
       de página e botões de envio com indicador de "carregando".
-- [ ] Modo claro e escuro com botão deslizante embaixo do botão Ajuda (proposta enviada, aguardando aprovação).
+- [x] Modo claro e escuro (16/12/2026): botão deslizante embaixo do Ajuda (e em Mais, no celular). Primeira visita segue o aparelho; depois vale a escolha guardada neste navegador. Revisar telas com cor fixa conforme os prints.
 
 ## Perfil do colaborador e organograma (pedido em 14/12/2026)
 

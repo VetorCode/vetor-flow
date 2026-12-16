@@ -14,7 +14,11 @@ export const metadata: Metadata = {
   title: { default: "Vetor Flow", template: "%s · Vetor Flow" },
   description: "Pedido, produção, aprovação e entrega num só lugar.",
   applicationName: "Vetor Flow",
-  appleWebApp: { capable: true, title: "Vetor Flow", statusBarStyle: "default" },
+  appleWebApp: {
+    capable: true,
+    title: "Vetor Flow",
+    statusBarStyle: "default",
+  },
   formatDetection: { telephone: false },
 };
 
@@ -27,7 +31,20 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} h-full`}>
+    <html
+      lang="pt-BR"
+      className={`${inter.variable} h-full`}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* aplica o modo escolhido antes de pintar a tela, para não piscar */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('vf_tema')==='escuro')document.documentElement.classList.add('dark')}catch(e){}",
+          }}
+        />
+      </head>
       <body className="min-h-full font-sans">{children}</body>
     </html>
   );

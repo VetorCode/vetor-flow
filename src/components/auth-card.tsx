@@ -32,9 +32,13 @@ export function AuthCard({
           </div>
         )}
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          <Link href="/termos" className="hover:underline">Termos de uso</Link>
+          <Link href="/termos" className="hover:underline">
+            Termos de uso
+          </Link>
           {" · "}
-          <Link href="/privacidade" className="hover:underline">Privacidade</Link>
+          <Link href="/privacidade" className="hover:underline">
+            Privacidade
+          </Link>
         </p>
       </div>
     </main>

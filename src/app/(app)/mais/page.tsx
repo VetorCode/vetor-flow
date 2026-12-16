@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { BotaoSair } from "@/components/botao-sair";
 import { InstalarApp } from "@/components/instalar-app";
+import { SeletorTema } from "@/components/seletor-tema";
 import { trocarAgencia } from "@/app/(app)/actions";
 import { obterSessao } from "@/lib/sessao";
 import { temPermissao } from "@/lib/permissoes";
@@ -76,6 +77,10 @@ export default async function MaisPage() {
           {ativo ? ` · ${ativo.cargo.nome} em ${ativo.agencia.nome}` : ""}
         </p>
       </header>
+
+      <div className="rounded-xl border bg-card">
+        <SeletorTema />
+      </div>
 
       <div className="grid grid-cols-2 gap-3">
         {ativo && (
