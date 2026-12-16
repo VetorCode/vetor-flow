@@ -1,12 +1,9 @@
-import { Trash2 } from "lucide-react";
-import { BotaoEnviar, FormAcao } from "@/components/form-acao";
+import { FileText, Trash2 } from "lucide-react";
+import { FormAcao } from "@/components/form-acao";
 import { dataHoraBr } from "@/lib/arquivos";
-import { comentar, removerComentario } from "./actions";
-import {
-  CaixaComentario,
-  TextoComMencoes,
-  type Mencionavel,
-} from "./caixa-comentario";
+import { removerComentario } from "./actions";
+import { FormularioComentario } from "./formulario-comentario";
+import { TextoComMencoes, type Mencionavel } from "./caixa-comentario";
 
 export type ComentarioItem = {
   id: string;
@@ -16,6 +13,10 @@ export type ComentarioItem = {
   /** Título da etapa a que o comentário se refere, se houver. */
   etapa: string | null;
   podeRemover: boolean;
+  /** O cliente enxerga este comentário (ele foi marcado) ou foi ele quem escreveu. */
+  visivelCliente?: boolean;
+  doCliente?: boolean;
+  anexos?: { id: string; nome: string; url: string | null }[];
 };
 
 /** Conversa da peça (ao lado da etapa): o mais novo embaixo, perto do campo de escrever, como no ClickUp. */
@@ -73,6 +74,13 @@ export function Comentarios({
                   </FormAcao>
                 )}
               </div>
+              {(c.visivelCliente || c.doCliente) && (
+                <div className="mb-1 text-[11px] font-medium text-sky-700">
+                  {c.doCliente
+                    ? "Resposta do cliente"
+                    : "O cliente vê este comentário"}
+                </div>
+              )}
               {c.etapa && (
                 <div className="mb-1 text-[11px] font-medium text-primary">
                   Etapa: {c.etapa}
@@ -84,31 +92,40 @@ export function Comentarios({
                   nomes={equipe.map((p) => p.nome)}
                 />
               </p>
+              {c.anexos && c.anexos.length > 0 && (
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {c.anexos.map((a) => (
+                    <li key={a.id}>
+                      <a
+                        href={a.url ?? undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-1 rounded-md border bg-background px-2 py-1 text-xs hover:bg-muted"
+                      >
+                        <FileText className="size-3" aria-hidden="true" />
+                        <span className="max-w-44 truncate">{a.nome}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>
       )}
       {podeComentar && (
-        <FormAcao
-          acao={comentar}
-          limparAoSalvar
-          className="flex flex-col gap-2 border-t pt-3"
-        >
-          <input type="hidden" name="pedido_id" value={pedidoId} />
-          <input type="hidden" name="peca_id" value={pecaId} />
-          {tarefaId && (
-            <input type="hidden" name="tarefa_id" value={tarefaId} />
-          )}
-          <label htmlFor={`com-${pecaId}`} className="sr-only">
-            Escreva um comentário
-          </label>
-          <CaixaComentario
-            id={`com-${pecaId}`}
-            pessoas={marcaveis}
-            placeholder="Escreva um comentário para a equipe…"
-          />
-          <BotaoEnviar className="h-8 self-end">Comentar</BotaoEnviar>
-        </FormAcao>
+        <FormularioComentario
+          pecaId={pecaId}
+          pedidoId={pedidoId}
+          tarefaId={tarefaId}
+          pessoas={marcaveis}
+          placeholder="Escreva um comentário para a equipe…"
+          ajuda={
+            marcaveis.some((p) => p.cliente)
+              ? "Digite @ para marcar alguém. Marcar o cliente mostra só este comentário a ele, que pode responder."
+              : undefined
+          }
+        />
       )}
     </section>
   );

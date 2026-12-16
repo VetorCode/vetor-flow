@@ -687,44 +687,6 @@ export async function decidirVersao(
 // Comentários da peça
 // ---------------------------------------------------------------------------
 
-export async function comentar(
-  _: EstadoAcao,
-  form: FormData,
-): Promise<EstadoAcao> {
-  const pedido = uuid.safeParse(form.get("pedido_id"));
-  const peca = uuid.safeParse(form.get("peca_id"));
-  const tarefa = opcional(form.get("tarefa_id"));
-  const texto = String(form.get("texto") ?? "").trim();
-  if (
-    !pedido.success ||
-    !peca.success ||
-    (tarefa && !uuid.safeParse(tarefa).success)
-  )
-    return { erro: "Comentário inválido." };
-  if (!texto) return { erro: "Escreva o comentário." };
-  if (texto.length > 4000)
-    return { erro: "Comentário longo demais (máximo 4.000 letras)." };
-  // pessoas marcadas com @: o banco confere quem realmente enxerga o cliente
-  const mencoes = [
-    ...new Set(
-      form
-        .getAll("mencoes")
-        .map(String)
-        .filter((m) => uuid.safeParse(m).success),
-    ),
-  ].slice(0, 20);
-  const { supabase, agencia } = await contexto();
-  const { error } = await supabase.from("comentarios").insert({
-    agencia_id: agencia,
-    peca_id: peca.data,
-    tarefa_id: tarefa,
-    texto,
-    mencoes,
-  });
-  if (error) return { erro: traduzirErroBanco(error) };
-  return pronto(pedido.data, "Comentário enviado.");
-}
-
 export async function removerComentario(
   _: EstadoAcao,
   form: FormData,

@@ -184,6 +184,11 @@ nem o que acontece sozinho entre uma área e outra.
       Briefing, Conteúdo e outras em datas que já passaram. Agora vencem no máximo hoje. As tarefas abertas
       que já nasceram assim foram corrigidas. Se o prazo de entrega for apertado demais para o fluxo, a
       triagem ainda precisa avisar o atendimento (fica como melhoria).
+- [x] Marcar o cliente e anexar arquivos nos comentários (16/12/2026): nas etapas Briefing e Aprovação do cliente,
+      @ também lista os contatos do cliente (com permissão de comentar). O cliente marcado vê só aquela conversa
+      (portal, "Menção" abre /portal/conversas/<peça>) e responde; a equipe que o marcou e o dono da etapa
+      recebem aviso. Comentários aceitam até 10 arquivos de 50 MB (equipe e cliente). Fica para depois: aviso por
+      e-mail ao cliente marcado e comentário do cliente em outras etapas.
 - [x] Menções nos comentários da tarefa (16/12/2026): digitar @ lista a equipe do cliente; quem é marcado recebe
       aviso do tipo "Menção" que abre a tarefa. Fica para depois: aviso por e-mail das menções e menção nos
       comentários em cima da arte.

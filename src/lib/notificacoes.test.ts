@@ -33,6 +33,18 @@ describe("linkDaNotificacao", () => {
     );
   });
 
+  it("o cliente marcado abre a conversa da peça no portal", () => {
+    expect(
+      linkDaNotificacao({
+        tipo: "mencao",
+        pedido_id: "p1",
+        peca_id: "pc1",
+        tarefa_id: "t1",
+        portal: true,
+      }),
+    ).toBe("/portal/conversas/pc1");
+  });
+
   it("a menção abre o popup da tarefa onde a pessoa foi marcada", () => {
     expect(
       linkDaNotificacao({

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-export type Mencionavel = { id: string; nome: string };
+export type Mencionavel = { id: string; nome: string; cliente?: boolean };
 
 const semAcento = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -17,10 +17,12 @@ export function CaixaComentario({
   id,
   pessoas,
   placeholder,
+  ajuda,
 }: {
   id: string;
   pessoas: Mencionavel[];
   placeholder: string;
+  ajuda?: string;
 }) {
   const [texto, setTexto] = useState("");
   const [busca, setBusca] = useState<string | null>(null);
@@ -110,7 +112,8 @@ export function CaixaComentario({
       />
       {pessoas.length > 0 && (
         <p className="mt-1 text-[11px] text-muted-foreground">
-          Digite @ para marcar alguém da equipe. A pessoa recebe um aviso.
+          {ajuda ??
+            "Digite @ para marcar alguém da equipe. A pessoa recebe um aviso."}
         </p>
       )}
       {sugestoes.length > 0 && (
@@ -131,6 +134,11 @@ export function CaixaComentario({
               className={`cursor-pointer px-3 py-1.5 ${i === indice ? "bg-muted" : ""}`}
             >
               {p.nome}
+              {p.cliente && (
+                <span className="ml-1.5 text-xs text-muted-foreground">
+                  (cliente)
+                </span>
+              )}
             </li>
           ))}
         </ul>

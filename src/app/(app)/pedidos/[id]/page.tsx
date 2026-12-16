@@ -130,6 +130,10 @@ type Tarefa = {
   devolucoes: number;
 };
 
+/** Etapas em que o cliente participa (a mesma regra do banco): aprovação dele e briefing. */
+const etapaDoCliente = (t: { tipo: string; titulo: string }) =>
+  t.tipo === "aprovacao_cliente" || /briefing/i.test(t.titulo);
+
 export default async function PedidoPage({
   params,
   searchParams,
@@ -240,7 +244,9 @@ export default async function PedidoPage({
   const { data: comentariosBd } = pecas.length
     ? await supabase
         .from("comentarios")
-        .select("id, peca_id, tarefa_id, texto, criado_em, criado_por")
+        .select(
+          "id, peca_id, tarefa_id, texto, criado_em, criado_por, visivel_cliente, autor_cliente, autor_nome",
+        )
         .in(
           "peca_id",
           pecas.map((p) => p.id),
@@ -248,6 +254,38 @@ export default async function PedidoPage({
         .is("excluido_em", null)
         .order("criado_em", { ascending: false })
     : { data: [] };
+  const comentarioIds = (comentariosBd ?? []).map((c) => c.id as string);
+  const { data: anexosComBd } = comentarioIds.length
+    ? await supabase
+        .from("comentario_anexos")
+        .select("id, comentario_id, nome, caminho")
+        .in("comentario_id", comentarioIds)
+        .is("excluido_em", null)
+        .order("criado_em")
+    : { data: [] };
+  const urlsAnexosCom = await assinarCaminhos(
+    (anexosComBd ?? []).map((a) => a.caminho as string),
+  );
+  const { data: contatosBd } = await supabase
+    .from("acessos_cliente")
+    .select("pessoa_id, pode_comentar")
+    .eq("cliente_id", pedido.cliente_id)
+    .eq("pode_comentar", true)
+    .is("excluido_em", null);
+  const { data: pessoasContatoBd } = (contatosBd ?? []).length
+    ? await supabase
+        .from("pessoas")
+        .select("id, nome")
+        .in(
+          "id",
+          (contatosBd ?? []).map((c) => c.pessoa_id as string),
+        )
+    : { data: [] };
+  const contatosCliente = (pessoasContatoBd ?? []).map((p) => ({
+    id: p.id as string,
+    nome: p.nome as string,
+    cliente: true,
+  }));
   const { data: anotacoesBd } = versoes.length
     ? await supabase
         .from("anotacoes")
@@ -616,7 +654,19 @@ export default async function PedidoPage({
         id: c.id as string,
         texto: c.texto as string,
         criado_em: c.criado_em as string,
-        autor: (c.criado_por && nomeDe(c.criado_por as string)) || "Equipe",
+        autor:
+          (c.criado_por && nomeDe(c.criado_por as string)) ||
+          (c.autor_nome as string | null) ||
+          "Equipe",
+        visivelCliente: Boolean(c.visivel_cliente) && !c.autor_cliente,
+        doCliente: Boolean(c.autor_cliente),
+        anexos: (anexosComBd ?? [])
+          .filter((a) => a.comentario_id === c.id)
+          .map((a) => ({
+            id: a.id as string,
+            nome: a.nome as string,
+            url: urlsAnexosCom.get(a.caminho as string) ?? null,
+          })),
         etapa: c.tarefa_id
           ? (tarefas.find((x) => x.id === c.tarefa_id)?.titulo ?? null)
           : null,
@@ -1225,7 +1275,10 @@ export default async function PedidoPage({
               tarefaId={t.id}
               itens={comentarios}
               podeComentar={pedido.estado !== "cancelado"}
-              equipe={equipe.map((m) => ({ id: m.id, nome: m.nome }))}
+              equipe={[
+                ...equipe.map((m) => ({ id: m.id, nome: m.nome })),
+                ...(etapaDoCliente(t) ? contatosCliente : []),
+              ]}
               euId={pessoa.id}
             />
           </aside>

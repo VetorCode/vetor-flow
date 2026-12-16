@@ -49,6 +49,8 @@ export function linkDaNotificacao(n: {
   if (n.portal) {
     if (n.tipo === "emergencia") return "/portal/emergencia";
     if (n.tipo === "diaria") return "/portal/diarias";
+    if (n.tipo === "mencao" && n.peca_id)
+      return `/portal/conversas/${n.peca_id}`;
     if (n.tipo === "versao_enviada" && n.peca_id)
       return `/portal/pecas/${n.peca_id}`;
     if (n.tipo === "relatorio") return "/relatorios";
