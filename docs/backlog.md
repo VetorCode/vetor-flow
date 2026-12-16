@@ -166,6 +166,9 @@ nem o que acontece sozinho entre uma área e outra.
 - [ ] Sugerir tarefas na triagem (pedido em 16/12/2026): ao triar um pedido, o Flow sugere as peças e
       tarefas (etapas, responsável e prazo) a partir do serviço do catálogo e do histórico, e quem tria
       aceita, edita ou recusa cada sugestão.
+- [x] Painel do cliente (pedido em 16/12/2026): resumo com peças para aprovar, em ajuste, pedidos em andamento,
+      publicações dos próximos 7 dias e aprovadas no mês, mais pedidos recentes e próximas publicações.
+      Fica para depois: franquia do contrato usada, nota de satisfação e metas do cliente.
 
 ## Perfil do colaborador e organograma (pedido em 14/12/2026)
 

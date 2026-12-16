@@ -318,6 +318,13 @@ export function AppSidebar({
 
       {!equipe && ativo && (
         <nav aria-label="Portal" className="flex flex-col gap-0.5">
+          <ItemMenu
+            item={{
+              rotulo: "Painel",
+              href: "/portal/painel",
+              icone: <LayoutGrid className="size-4" />,
+            }}
+          />
           <NavLink
             href="/"
             title="Aprovações"

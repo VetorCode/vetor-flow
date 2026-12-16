@@ -64,6 +64,11 @@ export function BarraInferior({
       ]
     : [
         {
+          href: "/portal/painel",
+          rotulo: "Painel",
+          icone: <LayoutGrid className={icone} />,
+        },
+        {
           href: "/",
           rotulo: "Aprovações",
           icone: <CheckSquare className={icone} />,
