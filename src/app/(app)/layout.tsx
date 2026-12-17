@@ -10,6 +10,7 @@ import { TourPopup } from "@/components/tour-popup";
 import { temPermissao } from "@/lib/permissoes";
 import { TrocaEmpresa } from "@/components/troca-empresa";
 import { empresaAtiva } from "@/lib/empresa-ativa";
+import { assinaturaDoPortal } from "@/lib/assinatura-portal";
 import { iconeDaAgencia, logoDaAgencia } from "@/lib/marca-agencia";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -37,6 +38,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   // avisos não lidos; o RLS já limita aos da própria pessoa
   let naoLidas = 0;
   let mostrarTour = false;
+  let temAssinatura = false;
   let servicos: ServicoMenu[] = [];
   // cliente com mais de uma empresa escolhe qual ver (troca abaixo da logo)
   const { empresas, ativa } =
@@ -53,12 +55,16 @@ async function Shell({ children }: { children: React.ReactNode }) {
       : [null, null];
   if (sessao.ativo?.cargo.tipo === "cliente") {
     const supabase = await criarClienteServidor();
-    const { count } = await supabase
-      .from("notificacoes")
-      .select("id", { count: "exact", head: true })
-      .is("lida_em", null)
-      .is("excluido_em", null);
+    const [{ count }, assinatura] = await Promise.all([
+      supabase
+        .from("notificacoes")
+        .select("id", { count: "exact", head: true })
+        .is("lida_em", null)
+        .is("excluido_em", null),
+      assinaturaDoPortal(),
+    ]);
     naoLidas = count ?? 0;
+    temAssinatura = assinatura.estado === "disponivel";
   }
   if (sessao.ativo?.cargo.tipo === "equipe") {
     const supabase = await criarClienteServidor();
@@ -107,6 +113,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         iconeAgencia={iconeAgencia}
         empresas={empresas}
         empresaAtivaId={ativa?.id}
+        temAssinatura={temAssinatura}
       />
       {mostrarTour && sessao.ativo && (
         <TourPopup

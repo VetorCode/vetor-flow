@@ -12,12 +12,14 @@ import {
   FileText,
   Settings,
   ShieldCheck,
+  Signature,
   UserCog,
 } from "lucide-react";
 import { BotaoSair } from "@/components/botao-sair";
 import { InstalarApp } from "@/components/instalar-app";
 import { trocarAgencia } from "@/app/(app)/actions";
 import { obterSessao } from "@/lib/sessao";
+import { assinaturaDoPortal } from "@/lib/assinatura-portal";
 import { temPermissao } from "@/lib/permissoes";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -35,15 +37,20 @@ export default async function MaisPage() {
     temPermissao(permissoes, "configuracoes.editar");
 
   let naoLidas = 0;
+  let temAssinatura = false;
   let servicos: ServicoMenu[] = [];
   if (ativo && !equipe) {
     const supabase = await criarClienteServidor();
-    const { count } = await supabase
-      .from("notificacoes")
-      .select("id", { count: "exact", head: true })
-      .is("lida_em", null)
-      .is("excluido_em", null);
+    const [{ count }, assinatura] = await Promise.all([
+      supabase
+        .from("notificacoes")
+        .select("id", { count: "exact", head: true })
+        .is("lida_em", null)
+        .is("excluido_em", null),
+      assinaturaDoPortal(),
+    ]);
     naoLidas = count ?? 0;
+    temAssinatura = assinatura.estado === "disponivel";
   }
   if (equipe && ativo) {
     const supabase = await criarClienteServidor();
@@ -78,6 +85,11 @@ export default async function MaisPage() {
       </header>
 
       <div className="grid grid-cols-2 gap-3">
+        {temAssinatura && (
+          <Link href="/portal/assinatura" className={botao}>
+            <Signature className="size-6" aria-hidden="true" /> Assinatura de e-mail
+          </Link>
+        )}
         {ativo && (
           <Link href="/notificacoes" className={botao}>
             <span className="relative">

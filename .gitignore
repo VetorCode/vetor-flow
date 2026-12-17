@@ -45,3 +45,8 @@ next-env.d.ts
 supabase/.branches
 supabase/.temp
 supabase/signing_keys.json
+
+# dependencias apenas da maquina do Raylan
+.execution/
+.raylan/
+docs/executable-prds/

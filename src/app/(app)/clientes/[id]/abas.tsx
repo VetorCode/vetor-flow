@@ -8,10 +8,12 @@ export function AbasCliente({
   id,
   historico,
   contratos,
+  assinaturas,
 }: {
   id: string;
   historico: boolean;
   contratos: boolean;
+  assinaturas: boolean;
 }) {
   const caminho = usePathname();
   const base = `/clientes/${id}`;
@@ -19,6 +21,7 @@ export function AbasCliente({
     { href: base, rotulo: "Dados" },
     { href: `${base}/equipe`, rotulo: "Equipe" },
     { href: `${base}/marca`, rotulo: "Marca" },
+    ...(assinaturas ? [{ href: `${base}/assinaturas`, rotulo: "Assinaturas" }] : []),
     { href: `${base}/contatos`, rotulo: "Contatos" },
     { href: `${base}/planejamento`, rotulo: "Planejamento" },
     { href: `${base}/datas`, rotulo: "Datas" },
