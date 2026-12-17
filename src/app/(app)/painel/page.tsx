@@ -7,27 +7,20 @@ import { obterSessao } from "@/lib/sessao";
 import { temPermissao } from "@/lib/permissoes";
 import { dataBr } from "@/lib/contratos";
 import {
-  O_QUE_FAZER,
   ROTULO_PERFIL,
-  ROTULO_RISCO,
   ROTULO_SINAL,
   lerFiltrosPainel,
   resumirPorCliente,
-  type NivelRisco,
 } from "@/lib/painel";
 import { cn } from "@/lib/utils";
 import { BoasVindas } from "@/components/boas-vindas";
 import { carregarPainel } from "./dados";
 import { FiltrosDoPainel } from "./filtros";
+import { SaudeDasParcerias } from "./saude-parcerias";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Painel" };
 
-const COR_RISCO: Record<NivelRisco, string> = {
-  alto: "border-red-200 bg-red-50 text-red-800",
-  medio: "border-amber-200 bg-amber-50 text-amber-900",
-  atencao: "border-sky-200 bg-sky-50 text-sky-900",
-};
 const COR_GRAVIDADE = {
   3: "bg-red-100 text-red-800",
   2: "bg-amber-100 text-amber-900",
@@ -141,46 +134,7 @@ async function Conteudo({
       <div className="grid gap-4 lg:grid-cols-2">
         {p.ligado.diagnostico && (
           <div className="lg:col-span-2">
-            <Bloco
-              titulo="Saúde das parcerias"
-              vazio="Nenhum cliente com sinal de risco agora. Parcerias em dia."
-            >
-              {resumos.length > 0 && (
-                <ul className="grid gap-3 md:grid-cols-2">
-                  {resumos.map((r) => (
-                    <li
-                      key={r.clienteId}
-                      className={cn(
-                        "rounded-lg border p-4",
-                        COR_RISCO[r.nivel],
-                      )}
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                          href={`/clientes/${r.clienteId}`}
-                          className="font-semibold underline-offset-4 hover:underline"
-                        >
-                          {r.cliente}
-                        </Link>
-                        <span className="rounded-full bg-white/70 px-2 py-0.5 text-xs font-semibold">
-                          {ROTULO_RISCO[r.nivel]}
-                        </span>
-                      </div>
-                      <ul className="mt-2 space-y-2 text-sm">
-                        {r.sinais.map((s) => (
-                          <li key={s.codigo}>
-                            <span className="font-medium">{s.detalhe}.</span>{" "}
-                            <span className="opacity-90">
-                              {O_QUE_FAZER[s.codigo]}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Bloco>
+            <SaudeDasParcerias resumos={resumos} />
           </div>
         )}
 
