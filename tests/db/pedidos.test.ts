@@ -1301,3 +1301,63 @@ describe("tarefas sem responsável", () => {
     });
   });
 });
+
+describe("prorrogar aprovação do cliente", () => {
+  it("depois das 18h do vencimento prorroga 1 dia útil, empurra o resto e avisa o cliente; antes das 18h não", async () => {
+    await como(c.pessoas.atendA, c.agA, async (q) => {
+      const pedido = await novoPedido(q);
+      await triar(q, pedido, contratoAgro, linhas(fPost, 1, "2027-12-17"));
+      await db.query("reset role");
+      const [{ id: peca }] = (
+        await db.query<{ id: string }>(
+          "select id from pecas where pedido_id = $1",
+          [pedido],
+        )
+      ).rows;
+      const hoje = (
+        await db.query<{ d: string }>("select app.hoje()::text as d")
+      ).rows[0].d;
+      // a etapa 1 vira a aprovação do cliente, vencendo hoje
+      await db.query(
+        "update tarefas set tipo = 'aprovacao_cliente', cargo_id = null, pessoa_id = null, status = 'em_andamento', prazo = $2 where peca_id = $1 and ordem = 1",
+        [peca, hoje],
+      );
+      const prazo = async () =>
+        (
+          await db.query<{ p: string; n: number }>(
+            "select to_char(prazo, 'YYYY-MM-DD') as p, prorrogacoes as n from tarefas where peca_id = $1 and ordem = 1",
+            [peca],
+          )
+        ).rows[0];
+      const rodar = async (hora: string) =>
+        (
+          await db.query<{ n: number }>(
+            "select app.prorrogar_aprovacoes_vencidas(($1 || ' ' || $2 || '-03')::timestamptz) as n",
+            [hoje, hora],
+          )
+        ).rows[0].n;
+
+      expect(await rodar("10:00:00")).toBe(0);
+      expect((await prazo()).n).toBe(0);
+
+      expect(await rodar("18:05:00")).toBe(1);
+      const depois = await prazo();
+      expect(depois.n).toBe(1);
+      expect(depois.p > hoje).toBe(true);
+
+      const avisos = await db.query(
+        "select 1 from notificacoes where tarefa_id = (select id from tarefas where peca_id = $1 and ordem = 1) and pessoa_id = $2 and tipo = 'prazo'",
+        [peca, c.pessoas.clienteA.id],
+      );
+      expect(avisos.rows.length).toBe(1);
+
+      // chega a 3 e para
+      await db.query(
+        "update tarefas set prorrogacoes = 3, prazo = $2 where peca_id = $1 and ordem = 1",
+        [peca, hoje],
+      );
+      expect(await rodar("18:05:00")).toBe(0);
+      expect((await prazo()).n).toBe(3);
+    });
+  });
+});
