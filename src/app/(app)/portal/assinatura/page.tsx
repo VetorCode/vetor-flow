@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { assinaturaDoPortal } from "@/lib/assinatura-portal";
+import { atualizarFotoDaAssinatura } from "./foto-actions";
 import { GeradorAssinatura } from "./gerador";
 
 export const metadata: Metadata = { title: "Assinatura de e-mail" };
@@ -37,9 +38,11 @@ async function Conteudo() {
       key={resultado.contexto}
       empresa={resultado.empresa.nome}
       marca={resultado.marca}
+      kit={resultado.kit}
       redes={resultado.redes}
       nome={resultado.nome}
       email={resultado.email}
+      atualizarFoto={resultado.fotoDisponivel ? atualizarFotoDaAssinatura.bind(null, resultado.contexto) : undefined}
     />
   );
 }

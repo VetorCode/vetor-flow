@@ -1,4 +1,5 @@
 /** Perfil: o CPF só a própria pessoa vê; WhatsApp e foto têm formato; fotos só da própria pasta ou da equipe. */
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bancoDeTeste } from "./banco-teste";
 import { criarCenario, type Cenario } from "./cenario";
@@ -116,6 +117,24 @@ describe("perfil da pessoa", () => {
           ]),
         ),
       ).rejects.toThrow(/pessoas_avatar_da_pessoa/);
+    });
+  });
+
+  it("o colaborador grava a foto da assinatura na própria pasta e a foto continua privada no Storage", async () => {
+    const id = randomUUID();
+    const pessoa = c.pessoas.clienteA;
+    const caminho = `${pessoa.id}/assinaturas/${id}.png`;
+    const salvar = (nome: string) => t.persistente(pessoa, c.agA,
+      "insert into storage.objects (bucket_id, name) values ('avatares', $1) returning name",
+      [nome],
+    );
+
+    await t.isolado(async () => {
+      await expect(salvar(caminho)).resolves.toEqual([{ name: caminho }]);
+      await expect(salvar(`${c.pessoas.donoB.id}/assinaturas/${id}.png`)).rejects.toThrow(/row-level security/);
+      const consultar = "select 1 from storage.objects where bucket_id = 'avatares' and name = $1";
+      expect(await contar(pessoa, c.agA, consultar, [caminho])).toBe(1);
+      await expect(contar(null, null, consultar, [caminho])).rejects.toThrow(/permission denied/);
     });
   });
 

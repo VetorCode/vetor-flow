@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { camposInstitucionais } from "@/lib/assinatura-email";
 import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { carregarCliente } from "../../dados";
-import { podeConfigurarAssinatura } from "./acesso";
+import { acessoAssinatura } from "./acesso";
+import { lerVisual } from "./visual";
 
 export async function salvarAssinatura(
   clienteId: string,
@@ -19,7 +19,7 @@ export async function salvarAssinatura(
   }
 
   const { cliente, agencia, podeEditar } = await carregarCliente(clienteId);
-  if (!podeEditar || !await podeConfigurarAssinatura(cliente.id)) {
+  if (!podeEditar || await acessoAssinatura(cliente.id) !== "editar") {
     return { erro: "Você não tem permissão para configurar a assinatura desta empresa." };
   }
   if (operacao.data === "habilitar" && cliente.status !== "ativo") {
@@ -39,20 +39,17 @@ export async function salvarAssinatura(
     if (error) return { erro: traduzirErroBanco(error) };
     if (!data) return { erro: "A configuração não está disponível para edição." };
   } else {
-    const campos = camposInstitucionais.safeParse({
-      site: form.get("site"),
-      logo_url: form.get("logo_url"),
-      localizacao: form.get("localizacao"),
-      rodape: form.get("rodape"),
-    });
-    if (!campos.success) return { erro: campos.error.issues[0].message };
-    const { site, logo_url, localizacao, rodape } = campos.data;
-    const { error } = await supabase.rpc("salvar_assinatura_email", {
+    const { visual, erro } = lerVisual(form, cliente.site);
+    if (!visual) return { erro };
+    const { error } = await supabase.rpc("salvar_visual_assinatura_email", {
       p_cliente: clienteId,
-      p_site: site,
-      p_logo_url: logo_url,
-      p_localizacao: localizacao,
-      p_rodape: rodape,
+      p_site: visual.site,
+      p_logo_url: visual.logo_url,
+      p_fundo_modelo: visual.fundo,
+      p_textura_modelo: visual.textura,
+      p_layout_modelo: visual.layout,
+      p_cor_destaque: visual.destaque,
+      p_rodape: visual.rodape,
       p_habilitada: operacao.data === "habilitar" ? true : null,
     });
     if (error) return { erro: traduzirErroBanco(error) };
@@ -63,7 +60,7 @@ export async function salvarAssinatura(
   revalidatePath("/mais");
   return {
     ok: {
-      salvar: "Configuração salva.",
+      salvar: "Modelo salvo.",
       habilitar: "Assinatura disponível no portal da empresa.",
       desabilitar: "Assinatura desabilitada no portal da empresa.",
     }[operacao.data],

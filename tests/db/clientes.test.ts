@@ -19,6 +19,36 @@ afterAll(() => t.encerrar());
 const pasta = (agencia: string, cliente: string) =>
   `${agencia}/clientes/${cliente}`;
 
+describe("localização do cliente", () => {
+  it("atendimento grava o endereço e o contato só lê o endereço da própria empresa", async () => {
+    const localizacao = "Ed. Comercial\nAv. Central, 30\nGoiânia - GO";
+    const editar = (pessoa: typeof c.pessoas.atendA, agencia: string, valor: string) =>
+      como(pessoa, agencia, (q) => q(
+        "update clientes set localizacao = $1 where id = $2 returning localizacao",
+        [valor, c.clientes.agroSul],
+      ));
+
+    expect(await t.persistente(c.pessoas.atendA, c.agA,
+      "update clientes set localizacao = $1 where id = $2 returning localizacao",
+      [localizacao, c.clientes.agroSul],
+    )).toEqual([{ localizacao }]);
+    expect(await editar(c.pessoas.designerA, c.agA, "Sem permissão")).toEqual([]);
+    expect(await editar(c.pessoas.clienteA, c.agA, "Sem permissão")).toEqual([]);
+    expect(await editar(c.pessoas.donoB, c.agB, "Outra agência")).toEqual([]);
+    const enderecos = await como(c.pessoas.clienteA, c.agA, (q) =>
+      q("select localizacao from clientes"),
+    );
+    expect(enderecos).toEqual([{ localizacao }]);
+  });
+
+  it("limita o endereço a 300 caracteres", async () => {
+    await expect(como(c.pessoas.atendA, c.agA, (q) => q(
+      "update clientes set localizacao = $1 where id = $2",
+      ["a".repeat(301), c.clientes.agroSul],
+    ))).rejects.toThrow(/clientes_localizacao_tamanho/);
+  });
+});
+
 describe("marca do cliente", () => {
   it("todo cliente nasce com a ficha de marca", async () => {
     const { rows } = await db.query(

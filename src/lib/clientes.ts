@@ -1,3 +1,5 @@
+export const LIMITE_LOCALIZACAO = 300;
+
 export const STATUS_CLIENTE = {
   prospect: "Prospect",
   ativo: "Ativo",

@@ -83,3 +83,54 @@ it("oculta empresa inativa, rejeita ativação fora da regra e audita sem o roda
     await expect(t.persistente(donoA, c.agA, "update assinaturas_email set habilitada = false where cliente_id = $1 returning id", [args[0]])).resolves.toHaveLength(1);
   });
 });
+
+it("publica e troca o modelo da empresa sem expor configuração de outra empresa", async () => {
+  await t.isolado(async () => {
+    const cliente = c.clientes.agroSul;
+    const modelo = "select salvar_modelo_assinatura_email($1, $2, $3, $4, $5, $6, $7)";
+    const ler = "select habilitada, fundo_modelo, textura_modelo from assinaturas_email";
+    const { atendA, clienteA, designerA, donoB } = c.pessoas;
+
+    await t.persistente(atendA, c.agA, modelo, [cliente, "", "", "", true, "#e5f0e6", "contorno"]);
+    expect(await t.como(clienteA, c.agA, (q) => q(ler))).toEqual([
+      { habilitada: true, fundo_modelo: "#e5f0e6", textura_modelo: "contorno" },
+    ]);
+    await t.persistente(atendA, c.agA, modelo, [cliente, "", "", "", null, "#fff4d9", "padrao"]);
+    expect(await t.como(clienteA, c.agA, (q) => q(ler))).toEqual([
+      { habilitada: true, fundo_modelo: "#fff4d9", textura_modelo: "padrao" },
+    ]);
+    expect(await t.como(donoB, c.agB, (q) => q(ler))).toEqual([]);
+    await expect(t.como(designerA, c.agA, (q) => q(modelo, [cliente, "", "", "", true, "#ffffff", "nenhuma"])))
+      .rejects.toThrow(/row-level security/);
+    await expect(t.como(atendA, c.agA, (q) => q(modelo, [cliente, "", "", "", null, "#fff4d9", "inválida"])))
+      .rejects.toThrow(/check constraint/);
+  });
+});
+
+it("salva modelo e cor de destaque, com padrão para quem já estava publicado", async () => {
+  await t.isolado(async () => {
+    const cliente = c.clientes.agroSul;
+    const visual = "select salvar_visual_assinatura_email($1, $2, $3, $4, $5, $6, $7, $8, $9)";
+    const ler = "select habilitada, layout_modelo, cor_destaque from assinaturas_email";
+    const { atendA, clienteA, designerA, donoB } = c.pessoas;
+    const base = [cliente, "", "", ""];
+
+    await t.persistente(atendA, c.agA, salvar, [...base, "", true]);
+    expect(await t.como(clienteA, c.agA, (q) => q(ler))).toEqual([
+      { habilitada: true, layout_modelo: "editorial", cor_destaque: "" },
+    ]);
+    await t.persistente(atendA, c.agA, visual, [...base, null, "#ffffff", "nenhuma", "faixa", "#244b48"]);
+    expect(await t.como(clienteA, c.agA, (q) => q(ler))).toEqual([
+      { habilitada: true, layout_modelo: "faixa", cor_destaque: "#244b48" },
+    ]);
+    expect(await t.como(donoB, c.agB, (q) => q(ler))).toEqual([]);
+    for (const ator of [designerA, clienteA]) {
+      await expect(t.como(ator, c.agA, (q) => q(visual, [...base, true, "#ffffff", "nenhuma", "cartao", ""])))
+        .rejects.toThrow(/row-level security/);
+    }
+    for (const [layout, cor] of [["outro", ""], ["cartao", "verde"]]) {
+      await expect(t.como(atendA, c.agA, (q) => q(visual, [...base, null, "#ffffff", "nenhuma", layout, cor])))
+        .rejects.toThrow(/check constraint/);
+    }
+  });
+});

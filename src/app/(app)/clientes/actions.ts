@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { LIMITE_LOCALIZACAO } from "@/lib/clientes";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { enviarLinkDeAcesso } from "@/lib/supabase/envio-link";
@@ -104,6 +105,10 @@ export async function salvarCliente(
   const r = lerCliente(form);
   if (!id.success) return { erro: "Cliente inválido." };
   if (!r.success) return { erro: r.error.issues[0].message };
+  const localizacao = z.string().max(
+    LIMITE_LOCALIZACAO, `A localização pode ter até ${LIMITE_LOCALIZACAO} caracteres.`,
+  ).nullable().safeParse(opcional(form.get("localizacao")));
+  if (!localizacao.success) return { erro: localizacao.error.issues[0].message };
   const redes = {
     instagram: opcional(form.get("instagram")),
     linkedin: opcional(form.get("linkedin")),
@@ -116,6 +121,7 @@ export async function salvarCliente(
     .from("clientes")
     .update({
       ...r.data,
+      ...(form.has("localizacao") ? { localizacao: localizacao.data } : {}),
       redes,
       aprovador_final:
         opcional(form.get("aprovador_final"))?.slice(0, 200) ?? null,
@@ -130,6 +136,7 @@ export async function salvarCliente(
           : traduzirErroBanco(error),
     };
   if (!data?.length) return { erro: SEM_PERMISSAO };
+  revalidatePath("/portal/assinatura");
   return pronto(id.data, "Dados salvos.");
 }
 

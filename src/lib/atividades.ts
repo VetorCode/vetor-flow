@@ -116,6 +116,7 @@ const OBJETO: Record<string, (d: Record<string, unknown>) => string> = {
   arquivos_cliente: (d) => `o arquivo ${d.nome ?? ""}`.trim(),
   acessos_cliente: () => "um acesso ao portal",
   assinaturas_email: () => "a assinatura de e-mail",
+  assinaturas_publicadas: () => "uma assinatura de e-mail publicada",
   contratos: (d) => `o contrato ${d.titulo ?? ""}`.trim(),
   contrato_itens: () => "um item da franquia",
   consumos: (d) => `uma autorização de excedente (${d.quantidade ?? 1})`,

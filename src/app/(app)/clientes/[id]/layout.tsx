@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { STATUS_CLIENTE } from "@/lib/clientes";
 import { carregarCliente } from "../dados";
 import { AbasCliente } from "./abas";
-import { podeConfigurarAssinatura } from "./assinaturas/acesso";
+import { acessoAssinatura } from "./assinaturas/acesso";
 
 export default async function FichaClienteLayout({
   children,
@@ -40,7 +40,7 @@ export default async function FichaClienteLayout({
         id={cliente.id}
         historico={podeVerHistorico}
         contratos={podeVerContratos}
-        assinaturas={podeEditar && await podeConfigurarAssinatura(id)}
+        assinaturas={podeEditar && await acessoAssinatura(id) !== "negado"}
       />
       <div className="flex flex-col gap-6">{children}</div>
     </>

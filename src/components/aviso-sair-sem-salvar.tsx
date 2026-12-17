@@ -21,7 +21,8 @@ function marcarSujo() {
   }
 }
 
-function limpar() {
+/** O que estava digitado já foi gravado fora do envio comum do formulário. */
+export function limpar() {
   sujo = false;
 }
 

@@ -9,10 +9,14 @@ const PDF_ARQUIVOS = [
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  // as fontes do PDF são lidas do disco em tempo de execução
+  serverExternalPackages: ["@techstark/opencv-js"],
+  // Fontes do PDF e ícones da assinatura são lidos do disco durante a execução.
   outputFileTracingIncludes: {
+    "/assinatura/opencv/runtime.js": ["./node_modules/@techstark/opencv-js/dist/opencv.js"],
     "/api/relatorios/pdf": PDF_ARQUIVOS,
     "/api/cron/relatorios": PDF_ARQUIVOS,
+    "/api/assinatura-icone/\\[arquivo\\]": ["./public/assinatura/*.png"],
+    "/clientes/\\[id\\]/assinaturas": ["./public/assinatura/*.png"],
   },
   partialPrefetching: true,
   experimental: {

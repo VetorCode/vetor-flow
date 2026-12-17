@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { Input } from "@/components/ui/input";
 import { seletor } from "@/lib/estilos";
-import { REDES, STATUS_CLIENTE } from "@/lib/clientes";
+import { LIMITE_LOCALIZACAO, REDES, STATUS_CLIENTE } from "@/lib/clientes";
 import { criarAviso, encerrarAviso, salvarCliente } from "../actions";
 import { dataBr } from "@/lib/contratos";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -35,7 +35,7 @@ export default async function DadosClientePage({
   params,
 }: PageProps<"/clientes/[id]">) {
   const { id } = await params;
-  const { cliente: c, podeEditar, agencia } = await carregarCliente(id);
+  const { cliente: c, podeEditar, agencia, localizacaoDisponivel } = await carregarCliente(id);
   const equipe = await carregarEquipe(agencia);
   const supabase = await criarClienteServidor();
   const { data: avisosBd } = await supabase
@@ -124,6 +124,24 @@ export default async function DadosClientePage({
                     </option>
                   ))}
                 </select>
+              </Campo>
+              <Campo id="localizacao" rotulo="Localização" className="sm:col-span-full">
+                <textarea
+                  id="localizacao"
+                  name="localizacao"
+                  disabled={!localizacaoDisponivel}
+                  aria-describedby={!localizacaoDisponivel ? "localizacao-indisponivel" : undefined}
+                  rows={3}
+                  maxLength={LIMITE_LOCALIZACAO}
+                  autoComplete="street-address"
+                  defaultValue={c.localizacao ?? ""}
+                  className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
+                />
+                {!localizacaoDisponivel && (
+                  <p id="localizacao-indisponivel" className="text-sm text-muted-foreground">
+                    A localização ficará disponível após a migração do banco.
+                  </p>
+                )}
               </Campo>
             </div>
           </section>

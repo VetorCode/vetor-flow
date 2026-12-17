@@ -14,6 +14,7 @@ export type Cliente = {
   status: StatusCliente;
   responsavel_id: string | null;
   site: string | null;
+  localizacao: string | null;
   redes: Record<string, string | null>;
   rodadas_ajuste: number;
   aprovador_final: string | null;
@@ -133,17 +134,21 @@ export const carregarCliente = cache(async (id: string) => {
   if (!ativo || ativo.cargo.tipo !== "equipe" || !/^[0-9a-f-]{36}$/i.test(id))
     notFound();
   const supabase = await criarClienteServidor();
-  const { data } = await supabase
+  const campos = "id, nome, codigo, segmento, status, responsavel_id, site, redes, rodadas_ajuste, cobra_rodada_extra, aprovador_final";
+  const buscar = (selecao: string) => supabase
     .from("clientes")
-    .select(
-      "id, nome, codigo, segmento, status, responsavel_id, site, redes, rodadas_ajuste, cobra_rodada_extra, aprovador_final",
-    )
+    .select(selecao)
     .eq("id", id)
     .is("excluido_em", null)
-    .maybeSingle();
+    .maybeSingle()
+    .overrideTypes<Cliente, { merge: false }>();
+  const resultado = await buscar(`${campos}, localizacao`);
+  const localizacaoDisponivel = resultado.error?.code !== "42703";
+  const { data } = localizacaoDisponivel ? resultado : await buscar(campos);
   if (!data) notFound();
   return {
-    cliente: data as Cliente,
+    cliente: { ...data, localizacao: data.localizacao ?? null },
+    localizacaoDisponivel,
     agencia: ativo.agencia.id,
     podeEditar: temPermissao(ativo.cargo.permissoes, "clientes.editar"),
     podeVerContratos: temPermissao(ativo.cargo.permissoes, "contratos.ver"),

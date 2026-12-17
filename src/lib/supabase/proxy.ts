@@ -15,6 +15,9 @@ const ROTAS_PUBLICAS = [
   // avisos de serviços de fora: cada rota confere o próprio segredo
   "/api/recall",
   "/api/cron",
+  "/api/assinatura-logo",
+  "/api/assinatura-foto",
+  "/assinatura/opencv",
 ];
 
 /**
