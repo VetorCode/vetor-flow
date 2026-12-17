@@ -124,17 +124,30 @@ describe("perfil da pessoa", () => {
     const id = randomUUID();
     const pessoa = c.pessoas.clienteA;
     const caminho = `${pessoa.id}/assinaturas/${id}.png`;
-    const salvar = (nome: string) => t.persistente(pessoa, c.agA,
-      "insert into storage.objects (bucket_id, name) values ('avatares', $1) returning name",
-      [nome],
-    );
+    const salvar = (nome: string) =>
+      t.persistente(
+        pessoa,
+        c.agA,
+        "insert into storage.objects (bucket_id, name) values ('avatares', $1) returning name",
+        [nome],
+      );
 
     await t.isolado(async () => {
       await expect(salvar(caminho)).resolves.toEqual([{ name: caminho }]);
-      await expect(salvar(`${c.pessoas.donoB.id}/assinaturas/${id}.png`)).rejects.toThrow(/row-level security/);
-      const consultar = "select 1 from storage.objects where bucket_id = 'avatares' and name = $1";
+      await expect(
+        salvar(`${c.pessoas.donoB.id}/assinaturas/${id}.png`),
+      ).rejects.toThrow(/row-level security/);
+      const consultar =
+        "select 1 from storage.objects where bucket_id = 'avatares' and name = $1";
       expect(await contar(pessoa, c.agA, consultar, [caminho])).toBe(1);
-      await expect(contar(null, null, consultar, [caminho])).rejects.toThrow(/permission denied/);
+      // sem login: ou o banco recusa (permission denied) ou a regra de linha não mostra nada (Supabase local do CI)
+      const anonimo = await contar(null, null, consultar, [caminho]).catch(
+        (e: Error) => {
+          expect(String(e.message)).toMatch(/permission denied/);
+          return 0;
+        },
+      );
+      expect(anonimo).toBe(0);
     });
   });
 
