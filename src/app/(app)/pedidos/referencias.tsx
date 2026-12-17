@@ -3,6 +3,7 @@ import { FormAcao } from "@/components/form-acao";
 import { GradeMiniaturas } from "@/components/visualizador";
 import { tipoDeArquivo, type ItemArquivo } from "@/lib/arquivos";
 import { dataBr } from "@/lib/contratos";
+import { Recolhivel } from "@/components/recolhivel";
 import { tituloDoLink, type Referencia } from "@/lib/referencias";
 import { tamanhoLegivel } from "@/lib/versoes";
 import { removerReferencia } from "./actions";
@@ -15,6 +16,7 @@ export function PainelReferencias({
   itens,
   podeAdicionar,
   titulo = "Referências",
+  recolhido = false,
   vazio = "Nenhuma referência anexada.",
   urls,
 }: {
@@ -23,6 +25,8 @@ export function PainelReferencias({
   itens: Referencia[];
   podeAdicionar: boolean;
   titulo?: string;
+  /** Abre fechado, com botão Expandir (para listas grandes). */
+  recolhido?: boolean;
   vazio?: string;
   /** Links assinados dos arquivos (pelo caminho), para as miniaturas. */
   urls: Map<string, string>;
@@ -52,9 +56,9 @@ export function PainelReferencias({
         </FormAcao>
       ) : undefined,
     }));
-  return (
+  const conteudo = (
     <div>
-      <h3 className="mb-2 text-sm font-semibold">{titulo}</h3>
+      {!recolhido && <h3 className="mb-2 text-sm font-semibold">{titulo}</h3>}
       {itens.length > 0 ? (
         <div className="mb-3 flex flex-col gap-3">
           {arquivos.length > 0 && <GradeMiniaturas itens={arquivos} />}
@@ -108,5 +112,22 @@ export function PainelReferencias({
         <AdicionarReferencia pedidoId={pedidoId} pecaId={pecaId} />
       )}
     </div>
+  );
+  if (!recolhido) return conteudo;
+  const resumo =
+    itens.length === 0
+      ? vazio
+      : [
+          arquivos.length > 0 &&
+            `${arquivos.length} ${arquivos.length === 1 ? "arquivo" : "arquivos"}`,
+          links.length > 0 &&
+            `${links.length} ${links.length === 1 ? "link" : "links"}`,
+        ]
+          .filter(Boolean)
+          .join(" e ");
+  return (
+    <Recolhivel titulo={titulo} resumo={resumo}>
+      {conteudo}
+    </Recolhivel>
   );
 }

@@ -1573,6 +1573,7 @@ export default async function PedidoPage({
             itens={referencias.filter((r) => r.peca_id === null)}
             podeAdicionar
             titulo="Referências do pedido"
+            recolhido
             vazio="Nenhum link ou arquivo de referência neste pedido."
             urls={urls}
           />
