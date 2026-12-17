@@ -9,6 +9,7 @@ import {
   FileBarChart2,
   FilePlus2,
   FileText,
+  Signature,
   Target,
   Video,
   ArrowRightLeft,
@@ -84,6 +85,7 @@ export function AppSidebar({
   iconeAgencia = null,
   empresas = [],
   empresaAtivaId,
+  temAssinatura = false,
 }: {
   sessao: Sessao;
   naoLidas?: number;
@@ -95,6 +97,7 @@ export function AppSidebar({
   /** Cliente com mais de uma empresa: lista e a que está aberta. */
   empresas?: Empresa[];
   empresaAtivaId?: string;
+  temAssinatura?: boolean;
 }) {
   const { pessoa, ativo, vinculos, adminPlataforma } = sessao;
   const equipe = ativo?.cargo.tipo === "equipe";
@@ -367,6 +370,15 @@ export function AppSidebar({
               icone: <CalendarDays className="size-4" />,
             }}
           />
+          {temAssinatura && (
+            <ItemMenu
+              item={{
+                rotulo: "Assinatura de e-mail",
+                href: "/portal/assinatura",
+                icone: <Signature className="size-4" />,
+              }}
+            />
+          )}
           <ItemMenu
             item={{
               rotulo: "Planejamento",

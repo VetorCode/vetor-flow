@@ -11,6 +11,7 @@ import { TourPopup } from "@/components/tour-popup";
 import { temPermissao } from "@/lib/permissoes";
 import { TrocaEmpresa } from "@/components/troca-empresa";
 import { empresaAtiva } from "@/lib/empresa-ativa";
+import { assinaturaDoPortal } from "@/lib/assinatura-portal";
 import { iconeDaAgencia, logoDaAgencia } from "@/lib/marca-agencia";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -38,6 +39,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   // avisos não lidos; o RLS já limita aos da própria pessoa
   let naoLidas = 0;
   let mostrarTour = false;
+  let temAssinatura = false;
   let servicos: ServicoMenu[] = [];
   let empresas: Awaited<ReturnType<typeof empresaAtiva>>["empresas"] = [];
   let ativa: Awaited<ReturnType<typeof empresaAtiva>>["ativa"] = null;
@@ -53,17 +55,19 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
   if (sessao.ativo?.cargo.tipo === "cliente") {
     // tudo em paralelo: cliente com mais de uma empresa escolhe qual ver; marca branca (logo da agência)
-    const [empresaSel, logo, icone, nl] = await Promise.all([
+    const [empresaSel, logo, icone, nl, assinatura] = await Promise.all([
       empresaAtiva(),
       logoDaAgencia(sessao.ativo.agencia.id),
       iconeDaAgencia(sessao.ativo.agencia.id),
       contaNaoLidas(),
+      assinaturaDoPortal(),
     ]);
     empresas = empresaSel.empresas;
     ativa = empresaSel.ativa;
     logoAgencia = logo;
     iconeAgencia = icone;
     naoLidas = nl.count ?? 0;
+    temAssinatura = assinatura.estado === "disponivel";
   }
   if (sessao.ativo?.cargo.tipo === "equipe") {
     const agenciaId = sessao.ativo.agencia.id;
@@ -118,6 +122,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         iconeAgencia={iconeAgencia}
         empresas={empresas}
         empresaAtivaId={ativa?.id}
+        temAssinatura={temAssinatura}
       />
       {mostrarTour && sessao.ativo && (
         <TourPopup
