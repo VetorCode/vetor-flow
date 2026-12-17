@@ -1268,3 +1268,36 @@ describe("gerar tarefas da peça", () => {
     });
   });
 });
+
+describe("tarefas sem responsável", () => {
+  it("passam a ter dono quando a pessoa é vinculada à equipe do cliente", async () => {
+    await como(c.pessoas.atendA, c.agA, async (q) => {
+      await db.query("reset role");
+      await db.query(
+        "update cliente_equipe set excluido_em = now() where cliente_id = $1 and pessoa_id = $2",
+        [c.clientes.agroSul, c.pessoas.designerA.id],
+      );
+      await db.query("set role authenticated");
+      const pedido = await novoPedido(q);
+      await triar(q, pedido, contratoAgro, linhas(fPost, 1, "2027-12-17"));
+      const semDono = async () =>
+        Number(
+          (
+            await q<{ n: string }>(
+              "select count(*) as n from tarefas t join pecas p on p.id = t.peca_id where p.pedido_id = $1 and t.pessoa_id is null and t.tipo <> 'aprovacao_cliente'",
+              [pedido],
+            )
+          )[0].n,
+        );
+      const antes = await semDono();
+      expect(antes).toBeGreaterThan(0);
+      await db.query("reset role");
+      await db.query(
+        "update cliente_equipe set excluido_em = null where cliente_id = $1 and pessoa_id = $2",
+        [c.clientes.agroSul, c.pessoas.designerA.id],
+      );
+      await db.query("set role authenticated");
+      expect(await semDono()).toBeLessThan(antes);
+    });
+  });
+});
