@@ -66,6 +66,7 @@ import { LinhaEtapas, type EtapaChip } from "../etapas";
 import { areaDaEtapa, etapaAtualDe, etapaRevisadaPor } from "@/lib/etapas";
 import type { Referencia } from "@/lib/referencias";
 import { BriefingDaPeca } from "./briefing-peca";
+import { Recolhivel } from "@/components/recolhivel";
 import { AvisosDoCliente } from "@/components/avisos-do-cliente";
 import { TemaDaPeca, type TemaOpcao } from "./tema-peca";
 import { carregarMembrosEquipe } from "../../clientes/dados";
@@ -1352,79 +1353,6 @@ export default async function PedidoPage({
         <AvisosDoCliente clienteId={pedido.cliente_id} />
       </Suspense>
 
-      {(pedido.briefing || pedido.objetivo) && (
-        <section
-          aria-label="Briefing"
-          className="rounded-xl border bg-card p-5"
-        >
-          {pedido.objetivo && (
-            <p className="mb-3 text-sm">
-              <strong>Objetivo:</strong> {pedido.objetivo}
-            </p>
-          )}
-          {pedido.briefing && (
-            <p className="text-sm whitespace-pre-wrap">{pedido.briefing}</p>
-          )}
-        </section>
-      )}
-
-      {(pedido.estado === "triagem" || pedido.estado === "em_producao") && (
-        <section
-          aria-label="Referências do pedido"
-          className="rounded-xl border bg-card p-5"
-        >
-          <PainelReferencias
-            pedidoId={pedido.id}
-            itens={referencias.filter((r) => r.peca_id === null)}
-            podeAdicionar
-            titulo="Referências do pedido"
-            vazio="Nenhum link ou arquivo de referência neste pedido."
-            urls={urls}
-          />
-        </section>
-      )}
-
-      {pedido.estado === "triagem" && (
-        <p className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-sm text-blue-900">
-          <strong>Tarefa: triar este pedido.</strong>{" "}
-          {pedido.triagem_responsavel_id
-            ? `Com ${nomeDe(pedido.triagem_responsavel_id) ?? "o atendimento"}`
-            : "Sem responsável: quem tem a triagem pega"}
-          {pedido.prazo_triagem && `, até ${dataBr(pedido.prazo_triagem)}`}.
-        </p>
-      )}
-
-      {pedido.estado === "triagem" &&
-        podeTriar &&
-        candidatosTriagem.length > 0 && (
-          <FormAcao
-            acao={reatribuirTriagem}
-            mostrarOk
-            className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-5 py-3 text-sm"
-          >
-            <input type="hidden" name="pedido_id" value={pedido.id} />
-            <label htmlFor="triagem-pessoa" className="font-medium">
-              Passar a triagem para
-            </label>
-            <select
-              id="triagem-pessoa"
-              name="pessoa_id"
-              defaultValue={pedido.triagem_responsavel_id ?? ""}
-              className={cn(seletor, "h-9 min-w-48")}
-            >
-              <option value="">Responsável padrão do atendimento</option>
-              {candidatosTriagem.map((m) => (
-                <option key={m.pessoa_id} value={m.pessoa_id}>
-                  {m.nome}
-                </option>
-              ))}
-            </select>
-            <BotaoEnviar variante="ghost" className="h-9">
-              Passar
-            </BotaoEnviar>
-          </FormAcao>
-        )}
-
       {podeTriar && pedido.estado !== "cancelado" && (
         <FormAcao
           acao={definirPrazoPedido}
@@ -1476,33 +1404,6 @@ export default async function PedidoPage({
             </BotaoEnviar>
           </div>
         </FormAcao>
-      )}
-
-      {pedido.estado === "triagem" && podeTriar && (
-        <section
-          aria-labelledby="t-triagem"
-          className="rounded-xl border bg-card p-5"
-        >
-          <h2 id="t-triagem" className="mb-1 text-base font-semibold">
-            Triagem
-          </h2>
-          <p className="mb-4 text-sm text-muted-foreground">
-            Escolha o contrato e as peças. Cada peça reserva franquia e já nasce
-            com as tarefas do formato.
-          </p>
-          <Triagem
-            pedidoId={pedido.id}
-            contratos={contratos}
-            servicos={servicos}
-            marcas={marcas}
-            linkContratos={`/clientes/${pedido.cliente_id}/contratos`}
-          />
-        </section>
-      )}
-      {pedido.estado === "triagem" && !podeTriar && (
-        <p className="rounded-xl border bg-card px-5 py-6 text-sm text-muted-foreground">
-          Este pedido está aguardando a triagem do atendimento.
-        </p>
       )}
 
       {pecas.map((peca) => {
@@ -1640,6 +1541,111 @@ export default async function PedidoPage({
           </section>
         );
       })}
+
+      {(pedido.briefing || pedido.objetivo) && (
+        <section
+          aria-label="Briefing"
+          className="rounded-xl border bg-card p-5"
+        >
+          <Recolhivel
+            titulo="Briefing do pedido"
+            resumo={pedido.objetivo ?? pedido.briefing?.split("\n")[0] ?? null}
+          >
+            {pedido.objetivo && (
+              <p className="mb-3 text-sm">
+                <strong>Objetivo:</strong> {pedido.objetivo}
+              </p>
+            )}
+            {pedido.briefing && (
+              <p className="text-sm whitespace-pre-wrap">{pedido.briefing}</p>
+            )}
+          </Recolhivel>
+        </section>
+      )}
+
+      {(pedido.estado === "triagem" || pedido.estado === "em_producao") && (
+        <section
+          aria-label="Referências do pedido"
+          className="rounded-xl border bg-card p-5"
+        >
+          <PainelReferencias
+            pedidoId={pedido.id}
+            itens={referencias.filter((r) => r.peca_id === null)}
+            podeAdicionar
+            titulo="Referências do pedido"
+            vazio="Nenhum link ou arquivo de referência neste pedido."
+            urls={urls}
+          />
+        </section>
+      )}
+
+      {pedido.estado === "triagem" && (
+        <p className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-sm text-blue-900">
+          <strong>Tarefa: triar este pedido.</strong>{" "}
+          {pedido.triagem_responsavel_id
+            ? `Com ${nomeDe(pedido.triagem_responsavel_id) ?? "o atendimento"}`
+            : "Sem responsável: quem tem a triagem pega"}
+          {pedido.prazo_triagem && `, até ${dataBr(pedido.prazo_triagem)}`}.
+        </p>
+      )}
+
+      {pedido.estado === "triagem" &&
+        podeTriar &&
+        candidatosTriagem.length > 0 && (
+          <FormAcao
+            acao={reatribuirTriagem}
+            mostrarOk
+            className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-5 py-3 text-sm"
+          >
+            <input type="hidden" name="pedido_id" value={pedido.id} />
+            <label htmlFor="triagem-pessoa" className="font-medium">
+              Passar a triagem para
+            </label>
+            <select
+              id="triagem-pessoa"
+              name="pessoa_id"
+              defaultValue={pedido.triagem_responsavel_id ?? ""}
+              className={cn(seletor, "h-9 min-w-48")}
+            >
+              <option value="">Responsável padrão do atendimento</option>
+              {candidatosTriagem.map((m) => (
+                <option key={m.pessoa_id} value={m.pessoa_id}>
+                  {m.nome}
+                </option>
+              ))}
+            </select>
+            <BotaoEnviar variante="ghost" className="h-9">
+              Passar
+            </BotaoEnviar>
+          </FormAcao>
+        )}
+
+      {pedido.estado === "triagem" && podeTriar && (
+        <section
+          aria-labelledby="t-triagem"
+          className="rounded-xl border bg-card p-5"
+        >
+          <h2 id="t-triagem" className="mb-1 text-base font-semibold">
+            Triagem
+          </h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Escolha o contrato e as peças. Cada peça reserva franquia e já nasce
+            com as tarefas do formato.
+          </p>
+          <Triagem
+            pedidoId={pedido.id}
+            contratos={contratos}
+            servicos={servicos}
+            marcas={marcas}
+            linkContratos={`/clientes/${pedido.cliente_id}/contratos`}
+          />
+        </section>
+      )}
+      {pedido.estado === "triagem" && !podeTriar && (
+        <p className="rounded-xl border bg-card px-5 py-6 text-sm text-muted-foreground">
+          Este pedido está aguardando a triagem do atendimento.
+        </p>
+      )}
 
       {popupDaTarefa()}
 

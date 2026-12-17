@@ -1,5 +1,6 @@
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { CAMPOS_BRIEFING, type BriefingPeca } from "@/lib/entregas";
+import { Recolhivel } from "@/components/recolhivel";
 import { cn } from "@/lib/utils";
 import { salvarBriefing } from "../actions";
 
@@ -42,8 +43,14 @@ export function BriefingDaPeca({
   const conteudo = (briefing?.conteudo ?? "").trim();
   return (
     <div className="flex flex-col gap-4 border-b bg-muted/30 px-5 py-4">
-      <div>
-        <h3 className="mb-2 text-sm font-semibold">Briefing da peça</h3>
+      <Recolhivel
+        titulo="Briefing da peça"
+        resumo={
+          preenchidos.length
+            ? (briefing?.[preenchidos[0].chave] ?? "").split("\n")[0]
+            : null
+        }
+      >
         {preenchidos.length > 0 ? (
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {preenchidos.map((c) => (
@@ -71,7 +78,7 @@ export function BriefingDaPeca({
               " Veja acima o que o cliente pediu no pedido."}
           </p>
         )}
-      </div>
+      </Recolhivel>
 
       {podeEditarBriefing && (
         <details
@@ -135,16 +142,20 @@ export function BriefingDaPeca({
 
       {mostrarConteudo && (
         <div>
-          <h3 className="mb-2 text-sm font-semibold">Conteúdo</h3>
-          {conteudo ? (
-            <p className="rounded-lg border bg-card px-3 py-2.5 text-sm whitespace-pre-wrap">
-              {conteudo}
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              O conteúdo ainda não foi escrito.
-            </p>
-          )}
+          <Recolhivel
+            titulo="Conteúdo"
+            resumo={conteudo ? conteudo.split("\n")[0] : null}
+          >
+            {conteudo ? (
+              <p className="rounded-lg border bg-card px-3 py-2.5 text-sm whitespace-pre-wrap">
+                {conteudo}
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                O conteúdo ainda não foi escrito.
+              </p>
+            )}
+          </Recolhivel>
           {podeEditarConteudo && (
             <details
               open={conteudoEmAndamento}
