@@ -376,6 +376,7 @@ export default async function MembrosPage() {
                 {editavel && !l.ativo && souDono && !ehDono && (
                   <FormAcao
                     acao={excluirMembro}
+                    confirmar={`Excluir ${l.pessoa?.nome ?? "este usuário"}? Ele sai da lista e da equipe dos clientes, e as tarefas abertas ficam sem responsável.`}
                     className="flex flex-wrap items-center gap-2"
                   >
                     <input type="hidden" name="membro_id" value={l.id} />

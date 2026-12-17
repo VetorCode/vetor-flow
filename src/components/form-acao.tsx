@@ -19,6 +19,7 @@ export function FormAcao({
   limparAoSalvar = false,
   mostrarOk = false,
   aoConcluir,
+  confirmar,
 }: {
   acao: Acao;
   children: React.ReactNode;
@@ -27,6 +28,8 @@ export function FormAcao({
   mostrarOk?: boolean;
   /** Chamado uma vez quando a ação devolve { ok } (ex.: fechar uma janela). */
   aoConcluir?: () => void;
+  /** Pergunta antes de enviar; se a pessoa cancelar, nada é enviado. */
+  confirmar?: string;
 }) {
   const [estado, formAction] = useActionState<EstadoAcao, FormData>(acao, {});
   const ref = useRef<HTMLFormElement>(null);
@@ -38,7 +41,14 @@ export function FormAcao({
   }, [estado, limparAoSalvar]);
 
   return (
-    <form ref={ref} action={formAction} className={className}>
+    <form
+      ref={ref}
+      action={formAction}
+      className={className}
+      onSubmit={(e) => {
+        if (confirmar && !window.confirm(confirmar)) e.preventDefault();
+      }}
+    >
       {children}
       {estado.erro && (
         <p role="alert" className="basis-full text-sm text-destructive">
