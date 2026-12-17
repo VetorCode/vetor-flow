@@ -98,6 +98,20 @@ describe("gestor direto", () => {
   });
 });
 
+describe("leitura do gestor", () => {
+  it("a equipe lê o gestor_id pela API; o cliente do portal não vê a equipe", async () => {
+    const ler = (p: Parameters<typeof como>[0]) =>
+      como(p, c.agA, (q) =>
+        q(
+          "select id, pessoa_id, cargo_id, gestor_id from public.membros where agencia_id = $1",
+          [c.agA],
+        ),
+      );
+    expect((await ler(c.pessoas.designerA)).length).toBeGreaterThan(1);
+    expect((await ler(c.pessoas.clienteA)).length).toBe(1);
+  });
+});
+
 describe("presença", () => {
   const presenca = (p: Parameters<typeof como>[0]) =>
     como(p, c.agA, (q) =>
