@@ -335,6 +335,33 @@ describe("triagem: peças, reserva e tarefas", () => {
     });
   });
 
+  it("o prazo oficial definido pelo atendimento manda na data da peça e nas tarefas abertas", async () => {
+    await como(c.pessoas.atendA, c.agA, async (q) => {
+      const pedido = await novoPedido(q);
+      await triar(q, pedido, contratoAgro, linhas(fPost, 1, "2099-12-17"));
+      const ler = () =>
+        q<{ pub: string; prazos: string[] }>(
+          `select p.data_publicacao::text as pub,
+                  array_agg(t.prazo::text order by t.ordem) filter (where not t.pos_publicacao) as prazos
+             from pecas p join tarefas t on t.peca_id = p.id where p.pedido_id = $1 group by p.id`,
+          [pedido],
+        );
+      const [antes] = await ler();
+      expect(antes.pub).toBe("2099-12-17");
+      await q("select definir_prazo_pedido($1, '2099-12-21', null)", [pedido]);
+      const [depois] = await ler();
+      expect(depois.pub).toBe("2099-12-21");
+      // cada tarefa andou 4 dias junto com a entrega
+      expect(depois.prazos).toEqual(
+        antes.prazos.map((d) =>
+          new Date(Date.parse(`${d}T12:00:00Z`) + 4 * 86_400_000)
+            .toISOString()
+            .slice(0, 10),
+        ),
+      );
+    });
+  });
+
   it("sem data de publicação, os prazos contam para frente a partir de hoje", async () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const pedido = await novoPedido(q);
