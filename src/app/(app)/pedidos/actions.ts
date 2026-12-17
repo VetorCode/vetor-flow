@@ -315,6 +315,29 @@ export async function definirPrazoTarefa(
   return pronto(pedido.data, prazo ? "Prazo atualizado." : "Prazo removido.");
 }
 
+/** O atendimento decide se a prorrogação por falta de aprovação empurra as etapas seguintes. */
+export async function decidirProrrogacao(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!pedido.success || !id.success) return { erro: "Prorrogação inválida." };
+  const aprovar = form.get("aprovar") === "true";
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("decidir_prorrogacao", {
+    p_id: id.data,
+    p_aprovar: aprovar,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(
+    pedido.data,
+    aprovar
+      ? "Datas empurradas. O cliente foi avisado."
+      : "Datas mantidas como estavam.",
+  );
+}
+
 export async function atribuirTarefa(
   _: EstadoAcao,
   form: FormData,

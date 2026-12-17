@@ -48,6 +48,7 @@ import {
   definirPrazoTarefa,
   reatribuirTriagem,
   definirPrazoPedido,
+  decidirProrrogacao,
   gerarTarefasDaPeca,
   cancelarPeca,
   cancelarPedido,
@@ -206,6 +207,25 @@ export default async function PedidoPage({
         .order("ordem")
     : { data: [] };
   const tarefas = (tarefasBd ?? []) as Tarefa[];
+  const { data: prorrogacoesBd } = podeTriar
+    ? await supabase
+        .from("prorrogacoes")
+        .select("id, peca_id, tarefa_id, dias, nova_publicacao")
+        .eq("pedido_id", id)
+        .eq("estado", "pendente")
+        .is("excluido_em", null)
+    : { data: [] };
+  const prorrogacoes = (
+    (prorrogacoesBd ?? []) as {
+      id: string;
+      peca_id: string;
+      tarefa_id: string;
+      dias: number;
+      nova_publicacao: string | null;
+    }[]
+  ).filter(
+    (x) => tarefas.find((t) => t.id === x.tarefa_id)?.status === "em_andamento",
+  );
   const { data: versoesBd } = pecas.length
     ? await supabase
         .from("versoes")
@@ -1353,6 +1373,51 @@ export default async function PedidoPage({
       <Suspense fallback={null}>
         <AvisosDoCliente clienteId={pedido.cliente_id} />
       </Suspense>
+
+      {prorrogacoes.map((x) => {
+        const peca = pecas.find((p) => p.id === x.peca_id);
+        return (
+          <section
+            key={x.id}
+            aria-label="Prorrogação aguardando decisão"
+            className="rounded-xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-950"
+          >
+            <h2 className="text-base font-semibold">
+              Decida a prorrogação: {peca?.titulo}
+            </h2>
+            <p className="mt-1">
+              O cliente não aprovou no prazo. A tarefa de aprovação já andou 1
+              dia útil, mas as etapas seguintes e a data de publicação ainda
+              estão como estavam.
+              {peca?.data_publicacao && x.nova_publicacao
+                ? ` Se empurrar, a publicação vai de ${dataBr(peca.data_publicacao)} para ${dataBr(x.nova_publicacao)}.`
+                : ""}{" "}
+              Confira se a peça tem data fixa (data comemorativa, campanha)
+              antes de empurrar.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[
+                {
+                  aprovar: "true",
+                  rotulo: "Empurrar as datas e avisar o cliente",
+                },
+                { aprovar: "false", rotulo: "Manter as datas" },
+              ].map((b) => (
+                <FormAcao key={b.aprovar} acao={decidirProrrogacao} mostrarOk>
+                  <input type="hidden" name="pedido_id" value={pedido.id} />
+                  <input type="hidden" name="id" value={x.id} />
+                  <input type="hidden" name="aprovar" value={b.aprovar} />
+                  <BotaoEnviar
+                    variante={b.aprovar === "true" ? "default" : "outline"}
+                  >
+                    {b.rotulo}
+                  </BotaoEnviar>
+                </FormAcao>
+              ))}
+            </div>
+          </section>
+        );
+      })}
 
       {podeTriar && pedido.estado !== "cancelado" && (
         <FormAcao

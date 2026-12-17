@@ -1351,6 +1351,39 @@ describe("prorrogar aprovação do cliente", () => {
       );
       expect(avisos.rows.length).toBe(1);
 
+      // só a aprovação andou: etapas seguintes e publicação esperam a decisão do atendimento
+      const resto = async () =>
+        (
+          await db.query<{ p: string; pub: string }>(
+            "select to_char(t.prazo, 'YYYY-MM-DD') as p, to_char(pc.data_publicacao, 'YYYY-MM-DD') as pub from tarefas t join pecas pc on pc.id = t.peca_id where t.peca_id = $1 and t.ordem = 2",
+            [peca],
+          )
+        ).rows[0];
+      const antes = await resto();
+      const [pend] = (
+        await db.query<{ id: string; dias: number }>(
+          "select id, dias from prorrogacoes where peca_id = $1 and estado = 'pendente'",
+          [peca],
+        )
+      ).rows;
+      expect(pend.dias).toBeGreaterThan(0);
+      await expect(
+        t.isolado(() =>
+          como(c.pessoas.designerA, c.agA, (q2) =>
+            q2("select decidir_prorrogacao($1, true)", [pend.id]),
+          ),
+        ),
+      ).rejects.toThrow(/Só o atendimento/);
+      await t.persistente(
+        c.pessoas.atendA,
+        c.agA,
+        "select decidir_prorrogacao($1, true)",
+        [pend.id],
+      );
+      const depoisDecisao = await resto();
+      expect(depoisDecisao.pub > antes.pub).toBe(true);
+      expect(depoisDecisao.p >= antes.p).toBe(true);
+
       // chega a 3 e para
       await db.query(
         "update tarefas set prorrogacoes = 3, prazo = $2 where peca_id = $1 and ordem = 1",
