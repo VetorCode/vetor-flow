@@ -226,6 +226,20 @@ export async function alternarMembro(
   return pronto(ativo ? "Acesso reativado." : "Acesso desativado.");
 }
 
+export async function excluirMembro(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const membro = uuid.safeParse(form.get("membro_id"));
+  if (!membro.success) return { erro: "Membro inválido." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("excluir_membro", {
+    p_membro: membro.data,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto("Usuário excluído.");
+}
+
 // ---------------------------------------------------------------------------
 // Cargos
 // ---------------------------------------------------------------------------

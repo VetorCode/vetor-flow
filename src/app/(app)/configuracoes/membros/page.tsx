@@ -8,6 +8,7 @@ import { iniciais } from "@/lib/texto";
 import {
   adicionarCargoExtra,
   alternarMembro,
+  excluirMembro,
   cancelarConvite,
   mudarCargoMembro,
   reenviarConvite,
@@ -370,6 +371,15 @@ export default async function MembrosPage() {
                     <BotaoEnviar variante="ghost">
                       {l.ativo ? "Desativar" : "Reativar"}
                     </BotaoEnviar>
+                  </FormAcao>
+                )}
+                {editavel && !l.ativo && souDono && !ehDono && (
+                  <FormAcao
+                    acao={excluirMembro}
+                    className="flex flex-wrap items-center gap-2"
+                  >
+                    <input type="hidden" name="membro_id" value={l.id} />
+                    <BotaoEnviar variante="ghost">Excluir</BotaoEnviar>
                   </FormAcao>
                 )}
               </li>
