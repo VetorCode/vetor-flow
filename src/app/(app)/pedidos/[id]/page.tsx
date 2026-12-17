@@ -6,12 +6,10 @@ import { ArrowLeft, Check, Trash2 } from "lucide-react";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { MenuTarefa } from "@/components/menu-tarefa";
 import { GradeMiniaturas } from "@/components/visualizador";
-import {
-  AnotadorImagem,
-  type AnotacaoArte,
-} from "@/components/anotador-imagem";
+import {} from "@/components/anotador-imagem";
 import { ModalRota } from "@/components/modal-rota";
 import { tipoDeArquivo, type ItemArquivo } from "@/lib/arquivos";
+import { PaginasDaVersao, type ArquivoExtra } from "../paginas-da-versao";
 import { assinarCaminhos } from "@/lib/supabase/urls-arquivos";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -290,7 +288,7 @@ export default async function PedidoPage({
     ? await supabase
         .from("anotacoes")
         .select(
-          "id, versao_id, x, y, texto, origem, criado_em, criado_por, resolvida_em",
+          "id, versao_id, arquivo_id, x, y, texto, origem, criado_em, criado_por, resolvida_em",
         )
         .in(
           "versao_id",
@@ -299,8 +297,23 @@ export default async function PedidoPage({
         .is("excluido_em", null)
         .order("criado_em")
     : { data: [] };
+  const { data: extrasBd } = versoes.length
+    ? await supabase
+        .from("versao_arquivos")
+        .select("id, versao_id, ordem, nome, caminho, tamanho, tipo_mime")
+        .in(
+          "versao_id",
+          versoes.map((v) => v.id),
+        )
+        .is("excluido_em", null)
+        .order("ordem")
+    : { data: [] };
+  const extrasDeVersoes = (extrasBd ?? []) as ArquivoExtra[];
   // links assinados para as miniaturas (imagem, vídeo e PDF)
   const urls = await assinarCaminhos([
+    ...extrasDeVersoes
+      .filter((e) => tipoDeArquivo(e.tipo_mime, e.nome) !== "outro")
+      .map((e) => e.caminho),
     ...versoes
       .filter((v) => tipoDeArquivo(v.tipo_mime, v.nome) !== "outro")
       .map((v) => v.caminho),
@@ -505,6 +518,9 @@ export default async function PedidoPage({
     tipo: tipoDeArquivo(v.tipo_mime, v.nome),
     detalhe: [
       `V${v.numero}`,
+      extrasDeVersoes.some((e) => e.versao_id === v.id)
+        ? `${1 + extrasDeVersoes.filter((e) => e.versao_id === v.id).length} arquivos`
+        : null,
       tamanhoLegivel(v.tamanho),
       dataBr(v.criado_em.slice(0, 10)),
     ]
@@ -632,9 +648,10 @@ export default async function PedidoPage({
       clienteFicha?.rodadas_ajuste ?? 2,
     );
     const outras = dasVersoes.filter((v) => v.id !== paraAprovar?.id);
-    const anotacoesDaArte: AnotacaoArte[] = (anotacoesBd ?? [])
+    const anotacoesDaArte = (anotacoesBd ?? [])
       .filter((a) => a.versao_id === paraAprovar?.id)
       .map((a) => ({
+        arquivo_id: (a.arquivo_id as string | null) ?? null,
         id: a.id as string,
         x: Number(a.x),
         y: Number(a.y),
@@ -1008,26 +1025,16 @@ export default async function PedidoPage({
                 {aprovCliente || revisaArquivo ? (
                   paraAprovar ? (
                     <>
-                      {tipoDeArquivo(
-                        paraAprovar.tipo_mime,
-                        paraAprovar.nome,
-                      ) === "imagem" && urls.get(paraAprovar.caminho) ? (
-                        <AnotadorImagem
-                          key={paraAprovar.id}
-                          url={urls.get(paraAprovar.caminho)!}
-                          nome={paraAprovar.nome}
-                          versaoId={paraAprovar.id}
-                          pedidoId={pedido.id}
-                          anotacoes={anotacoesDaArte}
-                          podeComentar
-                          podeResolver
-                        />
-                      ) : (
-                        <GradeMiniaturas
-                          grande
-                          itens={[itemDaVersao(paraAprovar, false)]}
-                        />
-                      )}
+                      <PaginasDaVersao
+                        versao={paraAprovar}
+                        extras={extrasDeVersoes}
+                        urls={urls}
+                        pedidoId={pedido.id}
+                        anotacoes={anotacoesDaArte}
+                        anotavel
+                        podeComentar
+                        podeResolver
+                      />
                       {paraAprovar.observacao && (
                         <p className="mt-2 text-sm text-muted-foreground">
                           {paraAprovar.observacao}

@@ -6,7 +6,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
  * para um link assinado do Storage que vale 60 segundos.
  */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   ctx: RouteContext<"/pedidos/[id]/versoes/[versao]">,
 ) {
   const { versao } = await ctx.params;
@@ -14,12 +14,23 @@ export async function GET(
     return new NextResponse("Arquivo não encontrado", { status: 404 });
 
   const supabase = await criarClienteServidor();
-  const { data } = await supabase
-    .from("versoes")
-    .select("caminho, nome")
-    .eq("id", versao)
-    .is("excluido_em", null)
-    .maybeSingle();
+  const arquivo = request.nextUrl.searchParams.get("arquivo");
+  if (arquivo && !/^[0-9a-f-]{36}$/i.test(arquivo))
+    return new NextResponse("Arquivo não encontrado", { status: 404 });
+  const { data } = arquivo
+    ? await supabase
+        .from("versao_arquivos")
+        .select("caminho, nome")
+        .eq("id", arquivo)
+        .eq("versao_id", versao)
+        .is("excluido_em", null)
+        .maybeSingle()
+    : await supabase
+        .from("versoes")
+        .select("caminho, nome")
+        .eq("id", versao)
+        .is("excluido_em", null)
+        .maybeSingle();
   if (!data) return new NextResponse("Arquivo não encontrado", { status: 404 });
 
   const { data: link } = await supabase.storage

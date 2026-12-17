@@ -13,6 +13,12 @@ export type VersaoDoLink = {
   comentario_decisao: string | null;
   decidida_em: string | null;
   decidida_por_nome: string | null;
+  arquivos?: {
+    id: string;
+    nome: string;
+    tipo_mime: string | null;
+    caminho: string;
+  }[];
 };
 
 export type DadosDoLink = {

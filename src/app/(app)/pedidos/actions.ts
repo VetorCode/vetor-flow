@@ -622,13 +622,40 @@ export async function registrarVersao(
     };
   const { pedido_id, ...versao } = r.data;
   const { supabase, agencia } = await contexto();
-  const { error } = await supabase.from("versoes").insert({
-    agencia_id: agencia,
-    ...versao,
-    observacao: versao.observacao || null,
+  const { data, error } = await supabase
+    .from("versoes")
+    .insert({
+      agencia_id: agencia,
+      ...versao,
+      observacao: versao.observacao || null,
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { erro: traduzirErroBanco(error) };
+  return { ...pronto(pedido_id, "Versão enviada."), id: data.id as string };
+}
+
+/** Acrescenta mais um arquivo (página do carrossel, próximo story…) a uma versão que acabou de ser enviada. */
+export async function anexarArquivoVersao(dados: {
+  pedido_id: string;
+  versao_id: string;
+  caminho: string;
+  nome: string;
+  tamanho: number;
+  tipo_mime: string | null;
+}): Promise<EstadoAcao> {
+  if (!uuid.safeParse(dados.versao_id).success)
+    return { erro: "Versão inválida." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("anexar_arquivo_versao", {
+    p_versao: dados.versao_id,
+    p_caminho: dados.caminho,
+    p_nome: dados.nome.slice(0, 200),
+    p_tamanho: dados.tamanho,
+    p_tipo_mime: dados.tipo_mime ?? undefined,
   });
   if (error) return { erro: traduzirErroBanco(error) };
-  return pronto(pedido_id, "Versão enviada.");
+  return pronto(dados.pedido_id, "Arquivo acrescentado.");
 }
 
 export async function descartarVersao(
@@ -715,6 +742,7 @@ export async function removerComentario(
 const anotacaoSchema = z.object({
   pedido_id: uuid,
   versao_id: uuid,
+  arquivo_id: uuid.optional(),
   x: z.number().min(0).max(100),
   y: z.number().min(0).max(100),
   texto: z
@@ -733,9 +761,11 @@ export async function anotarArte(
     return { erro: r.error.issues[0]?.message ?? "Comentário inválido." };
   const { pedido_id, ...nota } = r.data;
   const { supabase, agencia } = await contexto();
-  const { error } = await supabase
-    .from("anotacoes")
-    .insert({ agencia_id: agencia, ...nota });
+  const { error } = await supabase.from("anotacoes").insert({
+    agencia_id: agencia,
+    ...nota,
+    arquivo_id: nota.arquivo_id ?? null,
+  });
   if (error) return { erro: traduzirErroBanco(error) };
   return pronto(pedido_id, "Comentário enviado.");
 }

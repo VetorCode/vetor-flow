@@ -4,10 +4,9 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
 import { PASSOS_DO_CLIENTE, etapasDoCliente } from "@/lib/etapas";
 import {
-  AnotadorImagem,
-  type AnotacaoArte,
-} from "@/components/anotador-imagem";
-import { GradeMiniaturas } from "@/components/visualizador";
+  PaginasDaVersao,
+  type ArquivoExtra,
+} from "../../../pedidos/paginas-da-versao";
 import { tipoDeArquivo } from "@/lib/arquivos";
 import { assinarCaminhos } from "@/lib/supabase/urls-arquivos";
 import { obterSessao } from "@/lib/sessao";
@@ -92,16 +91,31 @@ export default async function PecaDoPortal({
       .maybeSingle(),
   ]);
   const versoes = (versoesBd ?? []) as Versao[];
-  const urls = await assinarCaminhos(
-    versoes
+  const { data: extrasBd } = versoes.length
+    ? await supabase
+        .from("versao_arquivos")
+        .select("id, versao_id, ordem, nome, caminho, tamanho, tipo_mime")
+        .in(
+          "versao_id",
+          versoes.map((v) => v.id),
+        )
+        .is("excluido_em", null)
+        .order("ordem")
+    : { data: [] };
+  const extras = (extrasBd ?? []) as ArquivoExtra[];
+  const urls = await assinarCaminhos([
+    ...versoes
       .filter((v) => tipoDeArquivo(v.tipo_mime, v.nome) !== "outro")
       .map((v) => v.caminho),
-  );
+    ...extras
+      .filter((e) => tipoDeArquivo(e.tipo_mime, e.nome) !== "outro")
+      .map((e) => e.caminho),
+  ]);
   const { data: anotacoesBd } = versoes.length
     ? await supabase
         .from("anotacoes")
         .select(
-          "id, versao_id, x, y, texto, origem, criado_em, criado_por, resolvida_em",
+          "id, versao_id, arquivo_id, x, y, texto, origem, criado_em, criado_por, resolvida_em",
         )
         .in(
           "versao_id",
@@ -110,10 +124,11 @@ export default async function PecaDoPortal({
         .is("excluido_em", null)
         .order("criado_em")
     : { data: [] };
-  const anotacoesDe = (versaoId: string): AnotacaoArte[] =>
+  const anotacoesDe = (versaoId: string) =>
     (anotacoesBd ?? [])
       .filter((a) => a.versao_id === versaoId)
       .map((a) => ({
+        arquivo_id: (a.arquivo_id as string | null) ?? null,
         id: a.id as string,
         x: Number(a.x),
         y: Number(a.y),
@@ -250,46 +265,19 @@ export default async function PecaDoPortal({
                     : ESTADO_VERSAO[v.estado]}
                 </span>
               </div>
-              {v.estado === "enviada" &&
-              tipoDeArquivo(v.tipo_mime, v.nome) === "imagem" &&
-              urls.get(v.caminho) ? (
-                <div className="mt-3">
-                  <AnotadorImagem
-                    key={v.id}
-                    url={urls.get(v.caminho)!}
-                    nome={v.nome}
-                    versaoId={v.id}
-                    pedidoId={peca.pedido_id as string}
-                    anotacoes={anotacoesDe(v.id)}
-                    podeComentar={podeComentar}
-                    podeResolver={false}
-                  />
-                </div>
-              ) : (
-                <GradeMiniaturas
-                  className={
-                    v.estado === "enviada"
-                      ? "mt-3"
-                      : "mt-3 max-w-[14rem] sm:grid-cols-1"
-                  }
+              <div className="mt-3">
+                <PaginasDaVersao
+                  versao={v}
+                  extras={extras}
+                  urls={urls}
+                  pedidoId={peca.pedido_id as string}
+                  anotacoes={anotacoesDe(v.id)}
+                  anotavel={v.estado === "enviada"}
+                  podeComentar={podeComentar}
+                  podeResolver={false}
                   grande={v.estado === "enviada"}
-                  itens={[
-                    {
-                      id: v.id,
-                      nome: v.nome,
-                      url: urls.get(v.caminho) ?? null,
-                      baixar: `/pedidos/${peca.pedido_id}/versoes/${v.id}`,
-                      tipo: tipoDeArquivo(v.tipo_mime, v.nome),
-                      detalhe: [
-                        tamanhoLegivel(v.tamanho),
-                        dataBr(v.criado_em.slice(0, 10)),
-                      ]
-                        .filter(Boolean)
-                        .join(" · "),
-                    },
-                  ]}
                 />
-              )}
+              </div>
               {v.observacao && (
                 <p className="mt-2 text-muted-foreground">{v.observacao}</p>
               )}

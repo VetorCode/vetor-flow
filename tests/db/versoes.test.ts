@@ -558,3 +558,104 @@ describe("rastro", () => {
     });
   });
 });
+
+describe("versão com vários arquivos", () => {
+  it("a equipe acrescenta arquivos à versão; o cliente só os vê depois do envio; comentário indica o arquivo", async () => {
+    await como(c.pessoas.gestorA, c.agA, async (q) => {
+      const x = await umPost(q);
+      await x.concluir(1, 2, 3, 4, 5);
+      await eu(c.pessoas.designerA);
+      const [v] = await enviar(q, x.peca, "slide-1.png");
+      const extra = (n: number) =>
+        `${c.agA}/pecas/${c.clientes.agroSul}/${x.peca}/${randomUUID()}-slide-${n}.png`;
+      const subiu = async (cam: string) =>
+        q(
+          "insert into storage.objects (bucket_id, name) values ('arquivos', $1)",
+          [cam],
+        );
+      const c2 = extra(2);
+      // arquivo que não subiu ao Storage
+      await expect(
+        t.isolado(() =>
+          q("select anexar_arquivo_versao($1, $2, 'slide-2.png', 100)", [
+            v.id,
+            c2,
+          ]),
+        ),
+      ).rejects.toThrow();
+      await subiu(c2);
+      await q(
+        "select anexar_arquivo_versao($1, $2, 'slide-2.png', 100, 'image/png')",
+        [v.id, c2],
+      );
+      const c3 = extra(3);
+      await subiu(c3);
+      await q("select anexar_arquivo_versao($1, $2, 'slide-3.png', 100)", [
+        v.id,
+        c3,
+      ]);
+      // caminho de outra peça é recusado
+      const fora = `${c.agA}/pecas/${c.clientes.agroSul}/${randomUUID()}/x.png`;
+      await subiu(fora);
+      await expect(
+        t.isolado(() =>
+          q("select anexar_arquivo_versao($1, $2, 'x.png', 100)", [v.id, fora]),
+        ),
+      ).rejects.toThrow();
+      expect(
+        (
+          await q<{ ordem: number }>(
+            "select ordem from versao_arquivos where versao_id = $1 order by ordem",
+            [v.id],
+          )
+        ).map((r) => r.ordem),
+      ).toEqual([2, 3]);
+
+      // o cliente ainda não vê (versão interna)
+      await eu(c.pessoas.clienteA);
+      expect(await q("select 1 from versao_arquivos")).toHaveLength(0);
+      // quem não é da equipe não acrescenta
+      await expect(
+        t.isolado(() =>
+          q("select anexar_arquivo_versao($1, $2, 'y.png', 1)", [v.id, c2]),
+        ),
+      ).rejects.toThrow();
+
+      // enviada ao cliente: ele vê os arquivos e comenta no slide 3
+      await eu(c.pessoas.gestorA);
+      await x.concluir(6);
+      await eu(c.pessoas.clienteA);
+      const arquivos = await q<{ id: string; nome: string }>(
+        "select id, nome from versao_arquivos order by ordem",
+      );
+      expect(arquivos.map((a) => a.nome)).toEqual([
+        "slide-2.png",
+        "slide-3.png",
+      ]);
+      const [nota] = await q<{ arquivo_id: string }>(
+        "insert into anotacoes (agencia_id, versao_id, arquivo_id, x, y, texto) values ($1, $2, $3, 10, 10, 'Trocar a cor') returning arquivo_id",
+        [c.agA, v.id, arquivos[1].id],
+      );
+      expect(nota.arquivo_id).toBe(arquivos[1].id);
+      // arquivo de outra versão não vale
+      await expect(
+        t.isolado(() =>
+          q(
+            "insert into anotacoes (agencia_id, versao_id, arquivo_id, x, y, texto) values ($1, $2, $3, 1, 1, 'x')",
+            [c.agA, v.id, randomUUID()],
+          ),
+        ),
+      ).rejects.toThrow();
+      // outra agência não enxerga
+      await q("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify({
+          sub: c.pessoas.donoB.id,
+          email: c.pessoas.donoB.email,
+          role: "authenticated",
+          agencia_id: c.agB,
+        }),
+      ]);
+      expect(await q("select 1 from versao_arquivos")).toHaveLength(0);
+    });
+  });
+});

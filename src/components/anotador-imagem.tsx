@@ -33,6 +33,7 @@ export function AnotadorImagem({
   url,
   nome,
   versaoId,
+  arquivoId,
   pedidoId,
   anotacoes,
   podeComentar,
@@ -41,6 +42,8 @@ export function AnotadorImagem({
   url: string;
   nome: string;
   versaoId: string;
+  /** Qual arquivo da versão (vazio = o primeiro). */
+  arquivoId?: string;
   pedidoId: string;
   anotacoes: AnotacaoArte[];
   podeComentar: boolean;
@@ -78,6 +81,7 @@ export function AnotadorImagem({
     const r = await anotarArte({
       pedido_id: pedidoId,
       versao_id: versaoId,
+      arquivo_id: arquivoId,
       x: rascunho.x,
       y: rascunho.y,
       texto,

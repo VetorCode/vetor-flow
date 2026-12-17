@@ -389,3 +389,7 @@ Hoje não existe nada disso no código. O MCP do mLabs (seção acima) é outra 
 - Briefing obrigatório. Falta definir o que é: confirmar com o dono antes de construir.
 - [x] Filtro por marca na Produção (aparece quando o cliente tem marcas).
 - Prints e vídeos na Central de Ajuda.
+
+- [ ] Prévia "como postado": o cliente aprova a postagem vendo uma simulação do feed (Instagram etc., só visual, sem
+      publicar nada), com a arte, a legenda e o perfil dele, no portal e no link de aprovação. (pedido de 17/12/2026)
+- [x] Vários arquivos por versão (carrossel): subir de uma vez, ordenar, cliente comenta em cada arquivo (17/12).

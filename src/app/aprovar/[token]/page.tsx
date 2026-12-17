@@ -52,7 +52,12 @@ async function Conteudo({ params }: { params: Promise<{ token: string }> }) {
     );
 
   const [urls, logo] = await Promise.all([
-    assinarArquivosDoLink(dados.versoes.map((v) => v.caminho)),
+    assinarArquivosDoLink(
+      dados.versoes.flatMap((v) => [
+        v.caminho,
+        ...(v.arquivos ?? []).map((a) => a.caminho),
+      ]),
+    ),
     logoDaAgencia(dados.agencia_id),
   ]);
   const atual =
@@ -89,6 +94,13 @@ async function Conteudo({ params }: { params: Promise<{ token: string }> }) {
             </span>
           </div>
           <Previa versao={atual} url={urls.get(atual.caminho)} />
+          {(atual.arquivos ?? []).map((a) => (
+            <Previa
+              key={a.id}
+              versao={{ ...atual, nome: a.nome, tipo_mime: a.tipo_mime }}
+              url={urls.get(a.caminho)}
+            />
+          ))}
           {atual.observacao && (
             <p className="rounded-md bg-muted px-3 py-2 text-sm">
               {atual.observacao}
