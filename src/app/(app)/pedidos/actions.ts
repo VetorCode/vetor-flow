@@ -249,6 +249,21 @@ export async function cancelarPeca(
   return pronto(pedido.data, "Peça cancelada. A franquia foi devolvida.");
 }
 
+export async function gerarTarefasDaPeca(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const id = uuid.safeParse(form.get("id"));
+  if (!pedido.success || !id.success) return { erro: "Peça inválida." };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("gerar_tarefas_da_peca", {
+    p_peca: id.data,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(pedido.data, "Tarefas geradas.");
+}
+
 export async function concluirTarefa(
   _: EstadoAcao,
   form: FormData,

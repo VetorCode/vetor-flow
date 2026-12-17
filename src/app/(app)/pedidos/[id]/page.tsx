@@ -48,6 +48,7 @@ import {
   definirPrazoTarefa,
   reatribuirTriagem,
   definirPrazoPedido,
+  gerarTarefasDaPeca,
   cancelarPeca,
   cancelarPedido,
   concluirTarefa,
@@ -1534,9 +1535,19 @@ export default async function PedidoPage({
                 )}
               </div>
             ) : (
-              <p className="px-5 py-4 text-sm text-muted-foreground">
-                Este formato não tem tarefas cadastradas.
-              </p>
+              <div className="flex flex-wrap items-center gap-3 px-5 py-4">
+                <p className="text-sm text-muted-foreground">
+                  Esta peça está sem tarefas. Cadastre as tarefas do formato em
+                  Configurações › Formatos e gere aqui.
+                </p>
+                {podeTriar && peca.status !== "cancelada" && (
+                  <FormAcao acao={gerarTarefasDaPeca}>
+                    <input type="hidden" name="pedido_id" value={pedido.id} />
+                    <input type="hidden" name="id" value={peca.id} />
+                    <BotaoEnviar>Gerar tarefas do formato</BotaoEnviar>
+                  </FormAcao>
+                )}
+              </div>
             )}
           </section>
         );

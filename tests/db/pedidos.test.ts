@@ -1225,3 +1225,46 @@ describe("rastro", () => {
     });
   });
 });
+
+describe("gerar tarefas da peça", () => {
+  it("peça sem tarefas ganha as do formato; peça já com tarefas é barrada", async () => {
+    await como(c.pessoas.atendA, c.agA, async (q) => {
+      const pedido = await novoPedido(q);
+      await triar(q, pedido, contratoAgro, linhas(fPost, 1, "2027-12-17"));
+      const [peca] = await q<{ id: string }>(
+        "select id from pecas where pedido_id = $1",
+        [pedido],
+      );
+      await expect(
+        t.isolado(() => q("select gerar_tarefas_da_peca($1)", [peca.id])),
+      ).rejects.toThrow(/já tem tarefas/);
+
+      // simula uma peça criada quando o formato ainda não tinha tarefas
+      await db.query("reset role");
+      await db.query("delete from tarefas where peca_id = $1", [peca.id]);
+      await db.query("set role authenticated");
+      const [r] = await q<{ n: number }>(
+        "select gerar_tarefas_da_peca($1) as n",
+        [peca.id],
+      );
+      expect(r.n).toBeGreaterThan(0);
+      const [a] = await q<{ n: string }>(
+        "select count(*) as n from tarefas where peca_id = $1 and status = 'em_andamento'",
+        [peca.id],
+      );
+      expect(Number(a.n)).toBe(1);
+    });
+  });
+
+  it("quem não é do atendimento não gera", async () => {
+    await como(c.pessoas.designerA, c.agA, async (q) => {
+      await expect(
+        t.isolado(() =>
+          q("select gerar_tarefas_da_peca($1)", [
+            "00000000-0000-0000-0000-000000000000",
+          ]),
+        ),
+      ).rejects.toThrow(/Só o atendimento/);
+    });
+  });
+});
