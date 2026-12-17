@@ -10,6 +10,7 @@ import {
   FilePlus2,
   FileText,
   Signature,
+  Users,
   Target,
   Video,
   ArrowRightLeft,
@@ -181,6 +182,15 @@ export function AppSidebar({
       href: "/clientes",
       icone: <Building2 className="size-4" />,
     },
+    ...(equipe
+      ? [
+          {
+            rotulo: "Equipe",
+            href: "/equipe",
+            icone: <Users className="size-4" />,
+          },
+        ]
+      : []),
     ...(verContratos
       ? [
           {
