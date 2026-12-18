@@ -17,7 +17,11 @@ import {
 import { cn } from "@/lib/utils";
 import { CopiarLink, Duplicar, SeletorStatus } from "../acoes-lista";
 import { carregarProposta } from "../dados";
-import { decidirProposta, excluirProposta } from "../actions";
+import {
+  decidirProposta,
+  excluirProposta,
+  gerarContratoDaProposta,
+} from "../actions";
 import { BotaoImprimir } from "./botao-imprimir";
 
 export const metadata: Metadata = { title: "Proposta" };
@@ -101,17 +105,42 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
             <p className="font-semibold text-green-900">
               Aprovada em {dataBr((p.decidida_em ?? "").slice(0, 10))}.
             </p>
-            <p>
-              O cliente foi criado e o contrato está em rascunho.{" "}
-              {p.contrato_id && p.cliente_id && (
-                <Link
-                  href={`/clientes/${p.cliente_id}/contratos`}
-                  className="font-semibold underline"
-                >
-                  Abrir contratos do cliente
-                </Link>
-              )}
-            </p>
+            {p.contrato_id ? (
+              <p>
+                O cliente foi criado e o contrato está em rascunho.{" "}
+                {p.cliente_id && (
+                  <Link
+                    href={`/clientes/${p.cliente_id}/contratos`}
+                    className="font-semibold underline"
+                  >
+                    Abrir contratos do cliente
+                  </Link>
+                )}
+              </p>
+            ) : (
+              <FormAcao
+                acao={gerarContratoDaProposta}
+                className="flex flex-wrap items-end gap-2"
+              >
+                <input type="hidden" name="id" value={p.id} />
+                <p className="w-full">
+                  Esta proposta ainda não tem contrato. Crie o cliente e o
+                  contrato em rascunho a partir dela.
+                </p>
+                <label className="flex flex-col gap-1 text-xs">
+                  Início do contrato
+                  <Input
+                    type="date"
+                    name="vigencia_inicio"
+                    defaultValue={hoje}
+                    className="h-8 w-40"
+                  />
+                </label>
+                <Button type="submit" size="sm">
+                  Criar cliente e contrato
+                </Button>
+              </FormAcao>
+            )}
           </Card>
         )}
         {p.status === "recusada" && (

@@ -267,6 +267,24 @@ export async function decidirProposta(
   };
 }
 
+/** Proposta já aprovada que ainda não tem contrato (ex.: trazida da Base44): gera cliente e contrato. */
+export async function gerarContratoDaProposta(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const id = uuid.safeParse(form.get("id"));
+  if (!id.success) return { erro: "Proposta inválida." };
+  const inicio = String(form.get("vigencia_inicio") ?? "");
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("gerar_contrato_da_proposta", {
+    p_id: id.data,
+    p_vigencia_inicio: /^\d{4}-\d{2}-\d{2}$/.test(inicio) ? inicio : null,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  atualizar(id.data);
+  return { ok: "Cliente e contrato em rascunho criados." };
+}
+
 export async function excluirProposta(
   _: EstadoAcao,
   form: FormData,

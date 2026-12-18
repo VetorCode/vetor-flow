@@ -593,4 +593,81 @@ describe("proposta: status, duplicar e link público", () => {
     ]);
     expect(await ler(slug)).toBeNull();
   });
+
+  it("proposta já aprovada sem contrato (trazida de outro sistema) gera cliente e contrato uma vez", async () => {
+    const x = await salvar(c.pessoas.donoA, {
+      prospecto: "Empresa Histórico",
+      titulo: "Histórico aprovado",
+    });
+    await db.query(
+      "update public.propostas set status = 'aprovada', decidida_em = now() where id = $1",
+      [x],
+    );
+    await recusa(() =>
+      persistente(
+        c.pessoas.clienteA,
+        c.agA,
+        "select gerar_contrato_da_proposta($1, null)",
+        [x],
+      ),
+    );
+    await recusa(() =>
+      persistente(
+        c.pessoas.donoB,
+        c.agB,
+        "select gerar_contrato_da_proposta($1, null)",
+        [x],
+      ),
+    );
+    const r = (
+      await persistente<{
+        gerar_contrato_da_proposta: { cliente_id: string; contrato_id: string };
+      }>(
+        c.pessoas.gestorA,
+        c.agA,
+        "select gerar_contrato_da_proposta($1, '2099-02-01')",
+        [x],
+      )
+    )[0].gerar_contrato_da_proposta;
+    const cli = await db.query(
+      "select nome, status from public.clientes where id = $1",
+      [r.cliente_id],
+    );
+    expect(cli.rows[0]).toMatchObject({
+      nome: "Empresa Histórico",
+      status: "ativo",
+    });
+    const ct = await db.query(
+      "select status, proposta_id from public.contratos where id = $1",
+      [r.contrato_id],
+    );
+    expect(ct.rows[0]).toMatchObject({ status: "rascunho", proposta_id: x });
+    const p = await db.query(
+      "select contrato_id, cliente_id, status from public.propostas where id = $1",
+      [x],
+    );
+    expect(p.rows[0]).toMatchObject({
+      contrato_id: r.contrato_id,
+      cliente_id: r.cliente_id,
+      status: "aprovada",
+    });
+    await recusa(() =>
+      persistente(
+        c.pessoas.gestorA,
+        c.agA,
+        "select gerar_contrato_da_proposta($1, null)",
+        [x],
+      ),
+    );
+    // proposta que não está aprovada não gera contrato por aqui
+    const y = await salvar(c.pessoas.donoA, { titulo: "Ainda rascunho" });
+    await recusa(() =>
+      persistente(
+        c.pessoas.gestorA,
+        c.agA,
+        "select gerar_contrato_da_proposta($1, null)",
+        [y],
+      ),
+    );
+  });
 });
