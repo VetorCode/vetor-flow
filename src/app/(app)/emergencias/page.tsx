@@ -1,3 +1,4 @@
+import { clienteEmFoco } from "@/lib/cliente-foco";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
@@ -19,11 +20,13 @@ export default async function EmergenciasPage() {
     notFound();
 
   const supabase = await criarClienteServidor();
+  const foco = await clienteEmFoco();
   const { data: lista } = await supabase
     .from("emergencias")
     .select(
       "id, cliente_id, motivo, telefone, cobrada, valor, status, nota, criado_em, atendida_em, clientes(nome)",
     )
+    .match(foco ? { cliente_id: foco } : {})
     .order("criado_em", { ascending: false })
     .limit(50);
   const emergencias = (lista ?? []) as unknown as {

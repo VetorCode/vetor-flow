@@ -1,3 +1,4 @@
+import { clienteEmFoco } from "@/lib/cliente-foco";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -29,6 +30,7 @@ export default async function ClientesPage() {
   const podeEditar = temPermissao(ativo.cargo.permissoes, "clientes.editar");
 
   const supabase = await criarClienteServidor();
+  const foco = await clienteEmFoco();
   const [{ data: clientes }, { data: contatos }, { data: acessos }, equipe] =
     await Promise.all([
       supabase
@@ -36,6 +38,7 @@ export default async function ClientesPage() {
         .select("id, nome, codigo, segmento, status, responsavel_id")
         .eq("agencia_id", agencia)
         .is("excluido_em", null)
+        .match(foco ? { id: foco } : {})
         .order("nome"),
       supabase
         .from("contatos")

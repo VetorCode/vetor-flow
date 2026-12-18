@@ -1,3 +1,4 @@
+import { clienteEmFoco } from "@/lib/cliente-foco";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -36,6 +37,7 @@ export default async function PlanejamentoDoMesPage({
   const proximo = inicioDoMes(inicio, 1).slice(0, 7);
 
   const supabase = await criarClienteServidor();
+  const foco = await clienteEmFoco();
   const [{ data: clientes }, { data: planos }, { data: pecas }] =
     await Promise.all([
       supabase
@@ -43,6 +45,7 @@ export default async function PlanejamentoDoMesPage({
         .select("id, nome")
         .eq("status", "ativo")
         .is("excluido_em", null)
+        .match(foco ? { id: foco } : {})
         .order("nome")
         .limit(500),
       supabase

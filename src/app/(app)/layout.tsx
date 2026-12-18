@@ -11,6 +11,7 @@ import { PresencaAtiva } from "@/components/presenca-ativa";
 import { TourPopup } from "@/components/tour-popup";
 import { temPermissao } from "@/lib/permissoes";
 import { TrocaEmpresa } from "@/components/troca-empresa";
+import { carteiraDaEquipe, clienteEmFoco } from "@/lib/cliente-foco";
 import { empresaAtiva } from "@/lib/empresa-ativa";
 import { assinaturaDoPortal } from "@/lib/assinatura-portal";
 import { iconeDaAgencia, logoDaAgencia } from "@/lib/marca-agencia";
@@ -44,6 +45,8 @@ async function Shell({ children }: { children: React.ReactNode }) {
   let servicos: ServicoMenu[] = [];
   let empresas: Awaited<ReturnType<typeof empresaAtiva>>["empresas"] = [];
   let ativa: Awaited<ReturnType<typeof empresaAtiva>>["ativa"] = null;
+  let carteira: Awaited<ReturnType<typeof carteiraDaEquipe>> = [];
+  let foco: string | null = null;
   let logoAgencia: string | null = null;
   let iconeAgencia: string | null = null;
   const supabase = await criarClienteServidor();
@@ -101,6 +104,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         .eq("agencia_id", agenciaId)
         .maybeSingle(),
     ]);
+    [carteira, foco] = await Promise.all([carteiraDaEquipe(), clienteEmFoco()]);
     servicos = (lista ?? []) as ServicoMenu[];
     naoLidas = nl.count ?? 0;
     mostrarTour = tour.data?.estado === "pendente";
@@ -125,6 +129,8 @@ async function Shell({ children }: { children: React.ReactNode }) {
         empresas={empresas}
         empresaAtivaId={ativa?.id}
         temAssinatura={temAssinatura}
+        carteira={carteira}
+        clienteFoco={foco}
       />
       {mostrarTour && sessao.ativo && (
         <TourPopup

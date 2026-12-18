@@ -1,3 +1,4 @@
+import { clienteEmFoco } from "@/lib/cliente-foco";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -45,6 +46,7 @@ export default async function ContratosGeralPage() {
     notFound();
 
   const supabase = await criarClienteServidor();
+  const foco = await clienteEmFoco();
   const [{ data: contratosBd }, { data: clientes }] = await Promise.all([
     supabase
       .from("contratos")
@@ -53,6 +55,7 @@ export default async function ContratosGeralPage() {
       )
       .eq("agencia_id", ativo.agencia.id)
       .is("excluido_em", null)
+      .match(foco ? { cliente_id: foco } : {})
       .order("vigencia_fim", { ascending: true, nullsFirst: false }),
     supabase
       .from("clientes")

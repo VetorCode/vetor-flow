@@ -17,6 +17,7 @@ import { temPermissao } from "@/lib/permissoes";
 import { seletor } from "@/lib/estilos";
 import { dataBr } from "@/lib/contratos";
 import {
+  datasDoPedido,
   COMPLEXIDADE,
   COR_ESTADO_PEDIDO,
   COR_STATUS_PECA,
@@ -85,6 +86,7 @@ type Pedido = PedidoForm & {
   origem: string;
   triagem_responsavel_id: string | null;
   prazo_triagem: string | null;
+  criado_em: string;
   prazo_sugerido: string | null;
   prazo_situacao: "aguardando" | "confirmado" | "alterado" | null;
   prazo_justificativa: string | null;
@@ -156,7 +158,7 @@ export default async function PedidoPage({
   const { data: pedidoBd } = await supabase
     .from("pedidos")
     .select(
-      "id, numero, cliente_id, contrato_id, titulo, briefing, objetivo, origem, prioridade, complexidade, mes_referencia, estado, prazo_prometido, prazo_sugerido, prazo_situacao, prazo_justificativa, triagem_responsavel_id, prazo_triagem",
+      "id, numero, cliente_id, contrato_id, titulo, briefing, objetivo, origem, prioridade, complexidade, mes_referencia, estado, prazo_prometido, prazo_sugerido, prazo_situacao, criado_em, prazo_justificativa, triagem_responsavel_id, prazo_triagem",
     )
     .eq("id", id)
     .is("excluido_em", null)
@@ -1353,8 +1355,13 @@ export default async function PedidoPage({
             )}
             {` · prioridade ${PRIORIDADE[pedido.prioridade].toLowerCase()}`}
             {pedido.complexidade && ` · ${COMPLEXIDADE[pedido.complexidade]}`}
-            {pedido.prazo_prometido &&
-              ` · prazo prometido ${dataBr(pedido.prazo_prometido)}`}
+          </p>
+          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
+            {datasDoPedido(pedido).map((d) => (
+              <span key={d.rotulo}>
+                {d.rotulo}: <b className="text-foreground">{d.valor}</b>
+              </span>
+            ))}
           </p>
         </div>
         <div className="flex flex-col items-end gap-1">

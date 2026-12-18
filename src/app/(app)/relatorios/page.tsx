@@ -1,3 +1,4 @@
+import { clienteEmFoco } from "@/lib/cliente-foco";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, FileBarChart2, RefreshCw } from "lucide-react";
@@ -67,7 +68,8 @@ export default async function RelatoriosPage({
   const hoje = hojeEmSaoPaulo();
   const mesAtual = hoje.slice(0, 7);
   const meses = ultimosMeses(hoje, 12);
-  const pedidoCliente = um(sp.cliente);
+  const pedidoCliente =
+    um(sp.cliente) ?? (equipe ? await clienteEmFoco() : undefined);
   const empresaAberta = equipe ? null : (await empresaAtiva()).ativa?.id;
   const cliente =
     clientes.find((c) => c.id === pedidoCliente) ??

@@ -1,3 +1,4 @@
+import { clienteEmFoco } from "@/lib/cliente-foco";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -24,6 +25,7 @@ export default async function ProducaoPage({
   const { ativo } = await obterSessao();
   if (!ativo || ativo.cargo.tipo !== "equipe") notFound();
   const f = lerFiltros(await searchParams);
+  f.cliente ??= await clienteEmFoco();
   const hojeMes = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",
   })
@@ -52,7 +54,8 @@ export default async function ProducaoPage({
   // cada serviço abre na visão que faz sentido para ele (ex.: calendário no marketing digital)
   if (!f.vistaEscolhida) f.vista = perfil.vistaPadrao;
   // um período longo se lê em lista, não no calendário do mês
-  if ((f.bimestre || f.semestre) && f.vista === "calendario") f.vista = "tabela";
+  if ((f.bimestre || f.semestre) && f.vista === "calendario")
+    f.vista = "tabela";
   const [dados, datas] = await Promise.all([
     carregarProducao(f, mes),
     f.vista === "calendario"

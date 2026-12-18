@@ -57,3 +57,18 @@ describe("textoPrazoCliente", () => {
     ).toBe("prazo 30/12/2099 (você sugeriu 20/12/2099: campanha de safra)");
   });
 });
+
+describe("datasDoPedido", () => {
+  it("mostra solicitação, pedido do cliente e entrega ajustada", async () => {
+    const { datasDoPedido } = await import("./pedidos");
+    const r = datasDoPedido({
+      criado_em: "2026-12-18T02:30:00Z",
+      prazo_sugerido: "2026-12-20",
+      prazo_prometido: "2026-12-23",
+      prazo_situacao: "alterado",
+    });
+    expect(r[0].valor).toBe("17/12/2026");
+    expect(r[1].valor).toBe("20/12/2026");
+    expect(r[2].valor).toBe("23/12/2026 (ajustada pelo atendimento)");
+  });
+});

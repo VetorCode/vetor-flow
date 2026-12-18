@@ -1,3 +1,4 @@
+import { clienteEmFoco } from "@/lib/cliente-foco";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,6 +33,7 @@ async function Conteudo() {
   if (!ativo || ativo.cargo.tipo !== "equipe") notFound();
   const supabase = await criarClienteServidor();
   const ag = ativo.agencia.id;
+  const foco = await clienteEmFoco();
   const { data } = await supabase
     .from("passagens")
     .select(
@@ -39,6 +41,7 @@ async function Conteudo() {
     )
     .eq("agencia_id", ag)
     .is("excluido_em", null)
+    .match(foco ? { cliente_id: foco } : {})
     .order("prazo", { ascending: true, nullsFirst: false })
     .limit(200);
   const { data: ms } = await supabase

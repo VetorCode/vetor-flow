@@ -27,6 +27,8 @@ import { TrocaEmpresa } from "@/components/troca-empresa";
 import type { Empresa } from "@/lib/empresa-ativa";
 import { MenuLateral } from "@/components/menu-lateral";
 import { NavLink } from "@/components/nav-link";
+import { FocoCliente } from "@/components/foco-cliente";
+import type { ClienteDaCarteira } from "@/lib/cliente-foco";
 import { GrupoCrm } from "@/components/grupo-crm";
 import { GrupoProducao } from "@/components/grupo-producao";
 import { NavServico } from "@/components/nav-servico";
@@ -111,6 +113,8 @@ export function AppSidebar({
   empresas = [],
   empresaAtivaId,
   temAssinatura = false,
+  carteira = [],
+  clienteFoco = null,
 }: {
   sessao: Sessao;
   naoLidas?: number;
@@ -123,6 +127,9 @@ export function AppSidebar({
   empresas?: Empresa[];
   empresaAtivaId?: string;
   temAssinatura?: boolean;
+  /** Equipe: clientes da carteira e o que está em foco. */
+  carteira?: ClienteDaCarteira[];
+  clienteFoco?: string | null;
 }) {
   const { pessoa, ativo, vinculos, adminPlataforma } = sessao;
   const equipe = ativo?.cargo.tipo === "equipe";
@@ -309,6 +316,7 @@ export function AppSidebar({
           <span className={TXT}>Novo pedido</span>
         </Link>
       )}
+      {equipe && <FocoCliente clientes={carteira} emFoco={clienteFoco} />}
 
       {equipe && (
         <nav aria-label="Principal" className="flex flex-col gap-0.5">

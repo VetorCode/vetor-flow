@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { COOKIE_CLIENTE_FOCO, carteiraDaEquipe } from "@/lib/cliente-foco";
 import { COOKIE_EMPRESA, empresasDoCliente } from "@/lib/empresa-ativa";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -37,4 +38,25 @@ export async function trocarEmpresa(form: FormData) {
   });
   revalidatePath("/", "layout");
   redirect("/");
+}
+
+/** Equipe: escolhe um cliente da carteira para ver só o que é dele; vazio volta a mostrar todos. */
+export async function focarCliente(form: FormData) {
+  const bruto = form.get("cliente");
+  const jar = await cookies();
+  if (typeof bruto !== "string" || bruto === "") {
+    jar.delete(COOKIE_CLIENTE_FOCO);
+  } else {
+    const id = z.string().uuid().parse(bruto);
+    const carteira = await carteiraDaEquipe();
+    if (!carteira.some((c) => c.id === id)) return;
+    jar.set(COOKIE_CLIENTE_FOCO, id, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: true,
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  }
+  revalidatePath("/", "layout");
 }

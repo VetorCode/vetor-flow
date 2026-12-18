@@ -1,3 +1,4 @@
+import { clienteEmFoco } from "@/lib/cliente-foco";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -82,11 +83,13 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Busca> }) {
   const dias = diasDaVista(vista, dia);
   const de = `${dias[0]}T00:00:00-03:00`;
   const ate = `${somarDias(dias[dias.length - 1], 1)}T00:00:00-03:00`;
+  const foco = await clienteEmFoco();
 
   const [{ data }, { data: cs }, { data: ms }, leadsRes] = await Promise.all([
     supabase
       .from("reunioes")
       .select("id, tipo, titulo, lead_id, cliente_id, inicio, status")
+      .match(foco ? { cliente_id: foco } : {})
       .eq("agencia_id", ag)
       .neq("status", "cancelada")
       .is("excluido_em", null)

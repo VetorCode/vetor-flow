@@ -1,3 +1,4 @@
+import { clienteEmFoco } from "@/lib/cliente-foco";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -66,6 +67,7 @@ export default async function DiariasPage() {
   const verDespesas = temPermissao(perms, "contratos.ver");
 
   const supabase = await criarClienteServidor();
+  const foco = await clienteEmFoco();
   const hoje = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "America/Sao_Paulo",
   }).format(new Date());
@@ -86,6 +88,7 @@ export default async function DiariasPage() {
           .toISOString()
           .slice(0, 10),
       )
+      .match(foco ? { cliente_id: foco } : {})
       .order("data")
       .limit(200),
     verDespesas

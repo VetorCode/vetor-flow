@@ -138,3 +138,45 @@ export function textoPrazoCliente(
     return `prazo sugerido ${formatar(p.prazo_sugerido)}, aguardando confirmação da agência`;
   return null;
 }
+
+/** Dia (AAAA-MM-DD, horário de São Paulo) em que o pedido foi solicitado, a partir do `criado_em`. */
+export function diaDaSolicitacao(criadoEm: string): string {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Sao_Paulo",
+  }).format(new Date(criadoEm));
+}
+
+/** Resumo das datas do pedido: solicitação, entrega pedida pelo cliente e entrega que vale. */
+export function datasDoPedido(p: {
+  criado_em: string;
+  prazo_sugerido: string | null;
+  prazo_prometido: string | null;
+  prazo_situacao?: "aguardando" | "confirmado" | "alterado" | null;
+}): { rotulo: string; valor: string }[] {
+  const br = (iso: string) => iso.split("-").reverse().join("/");
+  const lista = [
+    { rotulo: "Solicitado em", valor: br(diaDaSolicitacao(p.criado_em)) },
+    {
+      rotulo: "Entrega pedida pelo cliente",
+      valor: p.prazo_sugerido ? br(p.prazo_sugerido) : "sem data",
+    },
+  ];
+  if (p.prazo_prometido) {
+    const nota =
+      p.prazo_situacao === "alterado"
+        ? " (ajustada pelo atendimento)"
+        : p.prazo_situacao === "confirmado"
+          ? " (aprovada pelo atendimento)"
+          : "";
+    lista.push({
+      rotulo: "Entrega prometida",
+      valor: `${br(p.prazo_prometido)}${nota}`,
+    });
+  } else {
+    lista.push({
+      rotulo: "Entrega prometida",
+      valor: "aguardando o atendimento",
+    });
+  }
+  return lista;
+}

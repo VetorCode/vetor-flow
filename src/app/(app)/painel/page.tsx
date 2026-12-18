@@ -1,3 +1,4 @@
+import { clienteEmFoco } from "@/lib/cliente-foco";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -60,6 +61,7 @@ async function Conteudo({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const filtros = lerFiltrosPainel(await searchParams);
+  filtros.cliente ??= await clienteEmFoco();
   const { ativo } = await obterSessao();
   if (!ativo || ativo.cargo.tipo !== "equipe") notFound();
   const supabase = await criarClienteServidor();

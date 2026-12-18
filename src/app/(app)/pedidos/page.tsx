@@ -1,3 +1,4 @@
+import { clienteEmFoco } from "@/lib/cliente-foco";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,6 +10,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { temPermissao } from "@/lib/permissoes";
 import { seletor } from "@/lib/estilos";
 import {
+  diaDaSolicitacao,
   COR_ESTADO_PEDIDO,
   ESTADO_PEDIDO,
   PRIORIDADE,
@@ -39,6 +41,8 @@ type Linha = {
   estado: EstadoPedido;
   prioridade: Prioridade;
   prazo_prometido: string | null;
+  prazo_sugerido: string | null;
+  criado_em: string;
   triagem_responsavel_id: string | null;
 };
 
@@ -55,13 +59,13 @@ export default async function PedidosPage({
   const cliente =
     typeof clienteBruto === "string" && /^[0-9a-f-]{36}$/i.test(clienteBruto)
       ? clienteBruto
-      : null;
+      : await clienteEmFoco();
 
   const supabase = await criarClienteServidor();
   let consulta = supabase
     .from("pedidos")
     .select(
-      "id, numero, cliente_id, titulo, estado, prioridade, prazo_prometido, triagem_responsavel_id",
+      "id, numero, cliente_id, titulo, estado, prioridade, prazo_prometido, prazo_sugerido, criado_em, triagem_responsavel_id",
     )
     .eq("agencia_id", ativo.agencia.id)
     .is("excluido_em", null)
@@ -290,8 +294,11 @@ export default async function PedidosPage({
                     <div className="truncate text-xs text-muted-foreground">
                       {clientes?.find((c) => c.id === p.cliente_id)?.nome ??
                         "—"}
+                      {` · solicitado ${dataBr(diaDaSolicitacao(p.criado_em))}`}
+                      {p.prazo_sugerido &&
+                        ` · cliente pediu ${dataBr(p.prazo_sugerido)}`}
                       {p.prazo_prometido &&
-                        ` · prazo ${dataBr(p.prazo_prometido)}`}
+                        ` · entrega ${dataBr(p.prazo_prometido)}`}
                     </div>
                     {ondeEsta(p).length > 0 && (
                       <div className="mt-1 flex flex-wrap gap-1">

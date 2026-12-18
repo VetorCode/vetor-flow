@@ -1,3 +1,4 @@
+import { clienteEmFoco } from "@/lib/cliente-foco";
 import type { Metadata } from "next";
 import {
   Card,
@@ -77,7 +78,8 @@ async function MinhasTarefas() {
   const { pessoa, ativo } = await obterSessao();
   if (!ativo) return null;
   const supabase = await criarClienteServidor();
-  const { data } = await supabase
+  const foco = await clienteEmFoco();
+  let consultaTarefas = supabase
     .from("tarefas")
     .select(
       "id, peca_id, titulo, tipo, entrega, prazo, pessoa_id, cargo_id, motivo_devolucao",
@@ -91,6 +93,8 @@ async function MinhasTarefas() {
     )
     .order("prazo", { nullsFirst: false })
     .limit(100);
+  if (foco) consultaTarefas = consultaTarefas.eq("cliente_id", foco);
+  const { data } = await consultaTarefas;
   const tarefas = (data ?? []) as TarefaMinha[];
 
   // pedidos esperando triagem viram tarefa do atendimento: os meus, e os sem dono se eu posso triar
@@ -104,6 +108,7 @@ async function MinhasTarefas() {
         .eq("agencia_id", ativo.agencia.id)
         .eq("estado", "triagem")
         .is("excluido_em", null)
+        .match(foco ? { cliente_id: foco } : {})
         .or(
           `triagem_responsavel_id.eq.${pessoa.id},triagem_responsavel_id.is.null`,
         )
