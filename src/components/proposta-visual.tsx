@@ -1,16 +1,9 @@
-import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { BotaoPdf } from "@/components/botao-pdf";
 import type { DadosApresentacao } from "@/components/apresentacao-proposta";
-import { dataBr, dinheiro } from "@/lib/contratos";
-import {
-  ROTULO_COBRANCA_ITEM,
-  agruparPorEtapa,
-  totaisDaProposta,
-  totalDoItem,
-  valorFinalDaProposta,
-  type ItemProposta,
-} from "@/lib/propostas";
+import { ServicosDaProposta } from "@/components/proposta-servicos";
+import { dataBr } from "@/lib/contratos";
+import type { BlocoProposta } from "@/lib/propostas";
 
 const VERDE = "#00FF85";
 const CIANO = "#00D2FF";
@@ -82,89 +75,92 @@ function Fundo() {
   );
 }
 
-/** "O que inclui": poucos itens viram lista; muitos viram cartões lado a lado. */
-function Inclui({ itens }: { itens: string[] }) {
-  if (itens.length === 0) return null;
-  if (itens.length >= 5)
-    return (
-      <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-        {itens.map((x, k) => (
-          <li
-            key={k}
-            className="flex items-start gap-3 rounded-lg border bg-white/[0.03] p-4 text-sm font-light text-white/75"
-            style={{ borderColor: `${VERDE}30` }}
-          >
-            <Check
-              className="mt-0.5 size-4 shrink-0"
-              style={{ color: VERDE }}
-              aria-hidden="true"
-            />
-            {x}
-          </li>
-        ))}
-      </ul>
-    );
+/** Parágrafos separados por linha em branco. */
+function Paragrafos({
+  texto,
+  className = "",
+}: {
+  texto: string;
+  className?: string;
+}) {
   return (
-    <ul className="mt-6 space-y-3">
-      {itens.map((x, k) => (
-        <li
-          key={k}
-          className="flex items-start gap-3 text-sm font-light text-white/75 md:text-base"
-        >
-          <Check
-            className="mt-1 size-4 shrink-0"
-            style={{ color: VERDE }}
-            aria-hidden="true"
-          />
-          {x}
-        </li>
-      ))}
-    </ul>
+    <div className={`space-y-5 ${className}`}>
+      {texto
+        .split(/\n{2,}/)
+        .filter((p) => p.trim())
+        .map((p, k) => (
+          <p key={k} className="whitespace-pre-line">
+            {p.trim()}
+          </p>
+        ))}
+    </div>
   );
 }
 
-function Servico({ i, n }: { i: ItemProposta; n: number }) {
+function Bloco({
+  b,
+  n,
+  slug,
+}: {
+  b: BlocoProposta;
+  n: number;
+  slug: string | undefined;
+}) {
+  const destaque = b.tipo === "destaque";
+  const diag = b.tipo === "diagnostico";
   return (
-    <article
-      className={`pv-bloco rounded-2xl border bg-white/[0.025] p-6 md:p-9 ${i.incluido ? "" : "opacity-60"}`}
-      style={{ borderColor: "rgba(255,255,255,0.08)" }}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="flex gap-4">
-          <span
-            className="font-heading text-2xl font-bold opacity-70"
-            style={{ color: VERDE }}
-          >
-            {String(n + 1).padStart(2, "0")}
-          </span>
-          <div>
-            <h3 className="font-heading text-xl font-bold text-white md:text-2xl">
-              {i.titulo}
-            </h3>
-            <p className="mt-1 text-xs font-light tracking-wide text-white/45">
-              {ROTULO_COBRANCA_ITEM[i.periodicidade]}
-              {Number(i.quantidade) > 1
-                ? ` · ${i.quantidade} × ${dinheiro(Number(i.valor_unitario))}`
-                : ""}
-              {i.prazo ? ` · prazo: ${i.prazo}` : ""}
-              {!i.incluido ? " · opcional, fora do total" : ""}
-            </p>
-          </div>
-        </div>
-        <p className="font-heading text-2xl font-bold tabular-nums text-white">
-          {dinheiro(totalDoItem(i) / 100)}
-          {i.periodicidade === "mensal" && (
-            <span className="text-sm font-light text-white/50"> /mês</span>
-          )}
-        </p>
+    <section className="pv-bloco">
+      <div className="text-center">
+        <Barra className="mb-12" />
+        {b.titulo && <Rotulo>{b.titulo}</Rotulo>}
       </div>
-      {i.descricao && (
-        <p className="mt-6 text-base leading-[1.9] font-light whitespace-pre-line text-white/70">
-          {i.descricao}
-        </p>
-      )}
-      <Inclui itens={i.inclui} />
-    </article>
+      <div
+        className={
+          destaque
+            ? "mx-auto mt-8 max-w-3xl rounded-2xl border p-8 md:p-12"
+            : diag
+              ? "mx-auto mt-8 max-w-3xl rounded-2xl border border-white/10 bg-white/[0.025] p-6 md:p-9"
+              : "mx-auto mt-8 max-w-2xl text-center"
+        }
+        style={
+          destaque
+            ? { borderColor: `${VERDE}40`, background: `${VERDE}0A` }
+            : undefined
+        }
+      >
+        {b.corpo && (
+          <Paragrafos
+            texto={b.corpo}
+            className={`text-lg leading-[1.9] font-light text-white/75 ${destaque ? "md:text-2xl" : "md:text-xl"}`}
+          />
+        )}
+        {b.imagens.length > 0 && slug && (
+          <div
+            className={`mt-8 grid gap-4 ${b.imagens.length === 1 ? "" : "sm:grid-cols-2"}`}
+          >
+            {b.imagens.map((img, k) => (
+              <figure
+                key={k}
+                className="overflow-hidden rounded-xl border border-white/10 bg-black/30"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/proposta-imagem/${slug}/${n}/${k}`}
+                  alt={img.legenda || b.titulo || "Imagem da proposta"}
+                  loading="lazy"
+                  className="h-auto w-full object-contain"
+                />
+                {img.legenda && (
+                  <figcaption className="px-4 py-3 text-xs font-light text-white/55">
+                    {img.legenda}
+                  </figcaption>
+                )}
+              </figure>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -172,30 +168,12 @@ function Servico({ i, n }: { i: ItemProposta; n: number }) {
 export function PropostaVisual({
   d,
   logo,
+  slug,
 }: {
   d: DadosApresentacao;
   logo: ReactNode;
+  slug?: string;
 }) {
-  const totais = totaisDaProposta(d.itens);
-  const final = valorFinalDaProposta(d.itens);
-  const grupos = agruparPorEtapa(d.itens);
-  const pg = d.pagamento ?? {};
-  const formas = [
-    pg.avista?.ativo && {
-      titulo: "Pagamento à vista",
-      detalhe: pg.avista.detalhe,
-    },
-    pg.parcelado?.ativo && {
-      titulo: `Parcelamento em ${pg.parcelado.parcelas ?? 1}×`,
-      detalhe: pg.parcelado.detalhe,
-    },
-    pg.recorrente?.ativo && {
-      titulo: "Recorrência mensal",
-      detalhe: pg.recorrente.detalhe,
-    },
-  ].filter(Boolean) as { titulo: string; detalhe?: string }[];
-  let contador = 0;
-
   return (
     <div className="proposta-visual relative min-h-dvh overflow-x-clip text-white">
       <Fundo />
@@ -241,108 +219,16 @@ export function PropostaVisual({
           </section>
         )}
 
-        {grupos.map((g) => (
-          <section key={g.etapa || "sem-etapa"} className="flex flex-col gap-6">
-            <div className="text-center">
-              <Barra className="mb-12" />
-              <Rotulo>
-                {g.etapa ||
-                  (grupos.length > 1 ? "Outros serviços" : "A proposta")}
-              </Rotulo>
-            </div>
-            {g.itens.map((i) => (
-              <Servico key={`${i.titulo}-${contador}`} i={i} n={contador++} />
-            ))}
-          </section>
+        {(d.blocos ?? []).map((b, n) => (
+          <Bloco key={n} b={b} n={n} slug={slug} />
         ))}
 
-        <section className="pv-bloco text-center">
-          <Barra className="mb-12" />
-          <Rotulo>Investimento</Rotulo>
-          <div
-            className="mx-auto mt-10 max-w-2xl rounded-2xl border p-8 text-left md:p-12"
-            style={{
-              borderColor: `${VERDE}33`,
-              background: `${VERDE}08`,
-            }}
-          >
-            {totais.mensal > 0 && (
-              <div>
-                <p className="text-[10px] font-light tracking-[0.35em] text-white/40 uppercase">
-                  Recorrência
-                </p>
-                <p className="mt-2 font-heading text-4xl font-bold tracking-tight tabular-nums md:text-5xl">
-                  {dinheiro(totais.mensal)}
-                  <span className="text-lg font-light text-white/50">
-                    {" "}
-                    /mês
-                  </span>
-                </p>
-              </div>
-            )}
-            {totais.unico > 0 && (
-              <div className={totais.mensal > 0 ? "mt-8" : ""}>
-                <p className="text-[10px] font-light tracking-[0.35em] text-white/40 uppercase">
-                  Pagamento único
-                </p>
-                <p className="mt-2 font-heading text-3xl font-bold tracking-tight tabular-nums md:text-4xl">
-                  {dinheiro(totais.unico)}
-                </p>
-              </div>
-            )}
-            {totais.mensal === 0 && totais.unico === 0 && (
-              <p className="text-lg font-light text-white/70">A combinar.</p>
-            )}
-            {final && (
-              <div className="mt-8 border-t border-white/10 pt-6">
-                <p className="text-[10px] font-light tracking-[0.35em] text-white/40 uppercase">
-                  Valor final
-                  {final.meses > 0 &&
-                    ` · ${final.meses} ${final.meses === 1 ? "mês" : "meses"}`}
-                </p>
-                <p
-                  className="mt-2 font-heading text-4xl font-bold tabular-nums md:text-5xl"
-                  style={{ color: VERDE }}
-                >
-                  {dinheiro(final.total)}
-                </p>
-                {final.semPrazo > 0 && (
-                  <p className="mt-2 text-xs font-light text-white/45">
-                    Não inclui os serviços mensais sem prazo definido.
-                  </p>
-                )}
-              </div>
-            )}
-            {formas.length > 0 && (
-              <ul className="mt-8 space-y-4 border-t border-white/10 pt-6">
-                {formas.map((f) => (
-                  <li key={f.titulo} className="flex items-start gap-3">
-                    <Check
-                      className="mt-1 size-4 shrink-0"
-                      style={{ color: VERDE }}
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <p className="text-sm font-medium md:text-base">
-                        {f.titulo}
-                      </p>
-                      {f.detalhe && (
-                        <p className="mt-0.5 text-xs font-light text-white/50 md:text-sm">
-                          {f.detalhe}
-                        </p>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {d.condicoes && (
-              <p className="mt-8 border-t border-white/10 pt-6 text-xs leading-relaxed font-light whitespace-pre-line text-white/50 md:text-sm">
-                {d.condicoes}
-              </p>
-            )}
-          </div>
-        </section>
+        <ServicosDaProposta
+          itens={d.itens}
+          agruparPor={d.agrupar_por ?? "etapa"}
+          pagamento={d.pagamento ?? {}}
+          condicoes={d.condicoes}
+        />
       </main>
 
       <footer className="relative px-6 py-24 text-center">

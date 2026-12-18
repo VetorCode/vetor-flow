@@ -5,6 +5,8 @@ import {
   totaisDaProposta,
   totalDoItem,
   valorFinalDaProposta,
+  type AgruparPor,
+  type BlocoProposta,
   type ItemProposta,
   type Pagamento,
 } from "@/lib/propostas";
@@ -18,6 +20,8 @@ export type DadosApresentacao = {
   condicoes: string | null;
   pagamento: Pagamento;
   validade_ate: string | null;
+  agrupar_por?: AgruparPor;
+  blocos?: BlocoProposta[];
   itens: ItemProposta[];
 };
 
@@ -61,6 +65,25 @@ export function ApresentacaoProposta({ d }: { d: DadosApresentacao }) {
           {d.introducao}
         </p>
       )}
+
+      {(d.blocos ?? []).map((b, n) => (
+        <section key={`b${n}`} className="relatorio-bloco flex flex-col gap-2">
+          {b.titulo && (
+            <h2 className="text-lg font-bold tracking-tight">{b.titulo}</h2>
+          )}
+          {b.corpo && (
+            <p className="text-sm leading-relaxed whitespace-pre-line">
+              {b.corpo}
+            </p>
+          )}
+          {b.imagens.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {b.imagens.length} {b.imagens.length === 1 ? "imagem" : "imagens"}{" "}
+              neste bloco (aparecem no link do cliente).
+            </p>
+          )}
+        </section>
+      ))}
 
       {grupos.map((g) => (
         <section key={g.etapa || "sem-etapa"} className="flex flex-col gap-3">
@@ -110,6 +133,16 @@ export function ApresentacaoProposta({ d }: { d: DadosApresentacao }) {
                   ))}
                 </ul>
               )}
+              {(i.secoes ?? []).map((sc, k) => (
+                <div key={k} className="mt-2 text-sm">
+                  <p className="font-medium">{sc.titulo}</p>
+                  {sc.texto && (
+                    <p className="whitespace-pre-line text-muted-foreground">
+                      {sc.texto}
+                    </p>
+                  )}
+                </div>
+              ))}
             </div>
           ))}
         </section>

@@ -92,6 +92,8 @@ async function Conteudo({
     avista: { ativo: false, detalhe: "" },
     parcelado: { ativo: false, parcelas: "1", detalhe: "" },
     recorrente: { ativo: false, detalhe: "" },
+    agrupar_por: "etapa",
+    blocos: [],
     itens: [itemVazio()],
   };
   return (

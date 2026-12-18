@@ -32,11 +32,37 @@ export const ROTULO_COBRANCA_ITEM = {
 } as const;
 export type CobrancaItem = keyof typeof ROTULO_COBRANCA_ITEM;
 
+export type SecaoServico = { titulo: string; texto: string };
+
+/** Bloco antes dos serviços (leitura do desafio, diagnóstico...), com imagens opcionais. */
+export type BlocoProposta = {
+  tipo: "texto" | "diagnostico" | "destaque";
+  titulo: string;
+  corpo: string;
+  imagens: { caminho: string; legenda: string }[];
+};
+
+export type AgruparPor = "etapa" | "grupo" | "nenhum";
+export const ROTULO_AGRUPAR_POR: Record<AgruparPor, string> = {
+  etapa: "Por etapa",
+  grupo: "Por tipo de serviço",
+  nenhum: "Sem agrupar",
+};
+export const ROTULO_TIPO_BLOCO = {
+  texto: "Texto",
+  diagnostico: "Diagnóstico",
+  destaque: "Destaque",
+} as const;
+
 export type ItemProposta = {
   titulo: string;
   descricao: string | null;
   inclui: string[];
   etapa: string | null;
+  /** Tipo de serviço (Marketing, Branding, Audiovisual...): agrupa o serviço no link. */
+  grupo?: string | null;
+  /** Seções que o cliente abre uma a uma, dentro do serviço. */
+  secoes?: SecaoServico[];
   prazo: string | null;
   incluido: boolean;
   quantidade: number | string;
@@ -190,3 +216,23 @@ export function diasParada(atualizadoEm: string, hoje: string): number {
 export function linkDaProposta(origem: string, slug: string) {
   return `${origem.replace(/\/$/, "")}/p/${slug}`;
 }
+
+/** Agrupa os serviços pela chave escolhida (etapa ou tipo de serviço), na ordem em que aparecem. */
+export function agruparServicos<
+  T extends { etapa: string | null; grupo?: string | null },
+>(itens: T[], por: AgruparPor): { nome: string; itens: T[] }[] {
+  if (por === "nenhum") return [{ nome: "", itens }];
+  const mapa = new Map<string, T[]>();
+  for (const i of itens) {
+    const chave = ((por === "grupo" ? i.grupo : i.etapa) ?? "").trim();
+    mapa.set(chave, [...(mapa.get(chave) ?? []), i]);
+  }
+  const grupos = [...mapa.entries()].map(([nome, lista]) => ({
+    nome,
+    itens: lista,
+  }));
+  return [...grupos.filter((g) => g.nome), ...grupos.filter((g) => !g.nome)];
+}
+
+/** Tamanho máximo de cada imagem anexada a um bloco da proposta. */
+export const LIMITE_IMAGEM_PROPOSTA = 8 * 1024 * 1024;

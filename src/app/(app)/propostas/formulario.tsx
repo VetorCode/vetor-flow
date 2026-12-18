@@ -9,11 +9,14 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { dinheiro } from "@/lib/contratos";
 import {
+  ROTULO_AGRUPAR_POR,
   ROTULO_COBRANCA_ITEM,
   totaisDaProposta,
   valorFinalDaProposta,
+  type AgruparPor,
   type CobrancaItem,
 } from "@/lib/propostas";
+import { EditorBlocos, EditorSecoes } from "./editor-blocos";
 import { cadastrarServicoNaProposta, salvarProposta } from "./actions";
 import type { Pacote } from "@/lib/pacotes";
 import type { ServicoCatalogo } from "./dados";
@@ -45,6 +48,7 @@ export function FormularioProposta({
   servicos: servicosIniciais,
   sugestoes: sugestoesIniciais,
   pacotes,
+  previas = {},
   leadId = null,
 }: {
   inicial: DadosForm;
@@ -53,6 +57,7 @@ export function FormularioProposta({
   servicos: ServicoCatalogo[];
   sugestoes: ServicoCatalogo[];
   pacotes: Pacote[];
+  previas?: Record<string, string>;
   leadId?: string | null;
 }) {
   const router = useRouter();
@@ -201,6 +206,8 @@ export function FormularioProposta({
           },
           recorrente: d.recorrente,
         },
+        agrupar_por: d.agrupar_por,
+        blocos: d.blocos,
         itens: d.itens.map((i) => ({
           titulo: i.titulo,
           descricao: i.descricao,
@@ -209,6 +216,8 @@ export function FormularioProposta({
             .map((l) => l.trim())
             .filter(Boolean),
           etapa: i.etapa,
+          grupo: i.grupo,
+          secoes: i.secoes,
           prazo: i.prazo,
           incluido: i.incluido,
           vinculo: i.vinculo,
@@ -314,8 +323,30 @@ export function FormularioProposta({
         </label>
       </Card>
 
+      <EditorBlocos
+        blocos={d.blocos}
+        onChange={(blocos) => set("blocos", blocos)}
+        previas={previas}
+      />
+
       <div className="flex flex-col gap-3">
-        <h2 className="text-base font-bold">Serviços</h2>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className="text-base font-bold">Serviços</h2>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            No link, agrupar os serviços
+            <select
+              className="h-9 rounded-md border border-input bg-card px-3 text-sm font-normal"
+              value={d.agrupar_por}
+              onChange={(e) => set("agrupar_por", e.target.value as AgruparPor)}
+            >
+              {(Object.keys(ROTULO_AGRUPAR_POR) as AgruparPor[]).map((k) => (
+                <option key={k} value={k}>
+                  {ROTULO_AGRUPAR_POR[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         {d.itens.map((i, n) => (
           <Card key={i.chave} className="gap-3 p-4">
             <div className="flex items-center justify-between gap-2">
@@ -535,6 +566,15 @@ export function FormularioProposta({
                 />
               </label>
               <label className={campo}>
+                Tipo de serviço (opcional)
+                <Input
+                  value={i.grupo}
+                  onChange={(e) => setItem(i.chave, { grupo: e.target.value })}
+                  maxLength={60}
+                  placeholder="Ex.: Marketing, Branding, Audiovisual"
+                />
+              </label>
+              <label className={campo}>
                 Cobrança
                 <select
                   className="h-10 rounded-md border border-input bg-card px-3 text-sm font-normal"
@@ -603,6 +643,10 @@ export function FormularioProposta({
                 onChange={(e) => setItem(i.chave, { inclui: e.target.value })}
               />
             </label>
+            <EditorSecoes
+              secoes={i.secoes}
+              onChange={(secoes) => setItem(i.chave, { secoes })}
+            />
           </Card>
         ))}
         <Button

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { criarClienteServidor } from "@/lib/supabase/server";
 import { carregarProposta } from "../../dados";
 import { FormularioProposta } from "../../formulario";
 import { novaChave, type DadosForm } from "../../itens-form";
@@ -57,12 +58,16 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       ativo: !!pg.recorrente?.ativo,
       detalhe: pg.recorrente?.detalhe ?? "",
     },
+    agrupar_por: p.agrupar_por ?? "etapa",
+    blocos: p.blocos ?? [],
     itens: itens.map((i) => ({
       chave: novaChave(),
       titulo: i.titulo,
       descricao: i.descricao ?? "",
       inclui: (i.inclui ?? []).join("\n"),
       etapa: i.etapa ?? "",
+      grupo: i.grupo ?? "",
+      secoes: i.secoes ?? [],
       prazo: i.prazo ?? "",
       incluido: i.incluido,
       vinculo: i.formato_id
@@ -77,8 +82,21 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       valor: String(i.valor_unitario).replace(".", ","),
     })),
   };
+  const caminhos = (p.blocos ?? []).flatMap((b) =>
+    b.imagens.map((x) => x.caminho),
+  );
+  const previas: Record<string, string> = {};
+  if (caminhos.length) {
+    const supabase = await criarClienteServidor();
+    const { data } = await supabase.storage
+      .from("arquivos")
+      .createSignedUrls(caminhos, 3600);
+    for (const x of data ?? [])
+      if (x.path && x.signedUrl) previas[x.path] = x.signedUrl;
+  }
   return (
     <FormularioProposta
+      previas={previas}
       inicial={inicial}
       clientes={clientes}
       formatos={formatos}

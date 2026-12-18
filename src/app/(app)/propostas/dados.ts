@@ -1,7 +1,13 @@
 import { notFound } from "next/navigation";
 import type { Pacote } from "@/lib/pacotes";
 import { temPermissao } from "@/lib/permissoes";
-import type { ItemProposta, Pagamento, StatusProposta } from "@/lib/propostas";
+import type {
+  AgruparPor,
+  BlocoProposta,
+  ItemProposta,
+  Pagamento,
+  StatusProposta,
+} from "@/lib/propostas";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -19,6 +25,8 @@ export type PropostaLinha = {
   condicoes: string | null;
   pagamento: Pagamento;
   validade_ate: string | null;
+  agrupar_por: AgruparPor;
+  blocos: BlocoProposta[];
   status: StatusProposta;
   enviada_em: string | null;
   decidida_em: string | null;
@@ -43,9 +51,9 @@ const COLUNAS_CATALOGO =
 export type ItemLinha = ItemProposta & { id: string; proposta_id: string };
 
 const COLUNAS =
-  "id, numero, slug, cliente_id, prospecto_nome, contato_nome, contato_email, contato_telefone, titulo, introducao, condicoes, pagamento, validade_ate, status, enviada_em, decidida_em, motivo_recusa, contrato_id, atualizado_em";
+  "id, numero, slug, cliente_id, prospecto_nome, contato_nome, contato_email, contato_telefone, titulo, introducao, condicoes, pagamento, validade_ate, agrupar_por, blocos, status, enviada_em, decidida_em, motivo_recusa, contrato_id, atualizado_em";
 const COLUNAS_ITEM =
-  "id, proposta_id, titulo, descricao, inclui, etapa, prazo, incluido, formato_id, servico_id, sugestao_id, quantidade, periodicidade, valor_unitario";
+  "id, proposta_id, titulo, descricao, inclui, etapa, grupo, secoes, prazo, incluido, formato_id, servico_id, sugestao_id, quantidade, periodicidade, valor_unitario";
 
 /** Só a equipe com "propostas.editar" entra; o banco confere de novo (RLS). */
 export async function exigirAcessoPropostas() {

@@ -42,6 +42,7 @@ async function Conteudo({ params }: { params: Promise<{ slug: string }> }) {
   const logo = await logoDaAgencia(dados.agencia_id);
   return (
     <PropostaVisual
+      slug={slug}
       d={dados}
       logo={<MarcaDaAgencia nome={dados.agencia} logo={logo} altura={44} />}
     />

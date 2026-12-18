@@ -1,4 +1,4 @@
-import type { CobrancaItem } from "@/lib/propostas";
+import type { AgruparPor, BlocoProposta, CobrancaItem } from "@/lib/propostas";
 
 // Tipos e valores iniciais do formulário: ficam fora do arquivo "use client" para as
 // páginas (servidor) poderem chamá-los.
@@ -8,6 +8,8 @@ export type ItemForm = {
   descricao: string;
   inclui: string; // uma linha por item
   etapa: string;
+  grupo: string;
+  secoes: { titulo: string; texto: string }[];
   prazo: string;
   incluido: boolean;
   vinculo: string;
@@ -30,6 +32,8 @@ export type DadosForm = {
   avista: { ativo: boolean; detalhe: string };
   parcelado: { ativo: boolean; parcelas: string; detalhe: string };
   recorrente: { ativo: boolean; detalhe: string };
+  agrupar_por: AgruparPor;
+  blocos: BlocoProposta[];
   itens: ItemForm[];
 };
 
@@ -42,6 +46,8 @@ export const itemVazio = (): ItemForm => ({
   descricao: "",
   inclui: "",
   etapa: "",
+  grupo: "",
+  secoes: [],
   prazo: "",
   incluido: true,
   vinculo: "",

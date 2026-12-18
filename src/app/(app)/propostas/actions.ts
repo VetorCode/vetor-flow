@@ -1,11 +1,14 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { lerDinheiro } from "@/lib/contratos";
 import { traduzirErroBanco, type EstadoAcao } from "@/lib/erros-banco";
+import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { nomeDeArquivoSeguro } from "@/lib/texto";
 
 // Quem pode o quê é decidido no banco (propostas.editar, contratos.editar). Aqui: validar e gravar.
 
@@ -44,6 +47,16 @@ const item = z.object({
     .max(30, 'No máximo 30 linhas em "O que inclui".')
     .default([]),
   etapa: texto(60),
+  grupo: texto(60),
+  secoes: z
+    .array(
+      z.object({
+        titulo: texto(160),
+        texto: texto(4000),
+      }),
+    )
+    .max(30, "No máximo 30 seções por serviço.")
+    .default([]),
   prazo: texto(60),
   incluido: z.boolean().default(true),
   vinculo: z.string().default(""), // "formato:<id>", "servico:<id>", "sugestao:<id>" ou vazio
@@ -90,6 +103,23 @@ const proposta = z.object({
       parcelado: { ativo: false, parcelas: 1, detalhe: "" },
       recorrente: { ativo: false, detalhe: "" },
     }),
+  agrupar_por: z.enum(["etapa", "grupo", "nenhum"]).default("etapa"),
+  blocos: z
+    .array(
+      z.object({
+        tipo: z.enum(["texto", "diagnostico", "destaque"]).default("texto"),
+        titulo: texto(160),
+        corpo: texto(8000),
+        imagens: z
+          .array(
+            z.object({ caminho: z.string().max(300), legenda: texto(200) }),
+          )
+          .max(6, "No máximo 6 imagens por bloco.")
+          .default([]),
+      }),
+    )
+    .max(20, "No máximo 20 blocos.")
+    .default([]),
   itens: z.array(item).max(40, "No máximo 40 itens."),
 });
 
@@ -119,6 +149,8 @@ export async function salvarProposta(
       descricao: i.descricao,
       inclui: i.inclui.filter(Boolean),
       etapa: i.etapa,
+      grupo: i.grupo,
+      secoes: i.secoes.filter((x) => x.titulo.trim()),
       prazo: i.prazo,
       incluido: i.incluido,
       formato_id:
@@ -146,6 +178,8 @@ export async function salvarProposta(
     p_validade: d.validade,
     p_pagamento: d.pagamento,
     p_itens: itens,
+    p_agrupar: d.agrupar_por,
+    p_blocos: d.blocos,
   });
   if (error) return { erro: traduzirErroBanco(error) };
   atualizar(data as string);
@@ -299,4 +333,25 @@ export async function cadastrarServicoNaProposta(
   const res = data as { tipo: "servico" | "sugestao"; id: string };
   revalidatePath("/configuracoes/servicos");
   return { tipo: res.tipo, id: res.id };
+}
+
+const FORMATOS_IMAGEM = /\.(png|jpe?g|webp|gif)$/i;
+
+/** Passo 1 do envio de imagem da proposta: reserva o caminho na pasta de propostas da agência. */
+export async function prepararUploadImagemProposta(
+  nomeArquivo: string,
+): Promise<{ erro?: string; caminho?: string; token?: string }> {
+  if (!FORMATOS_IMAGEM.test(nomeArquivo))
+    return { erro: "Use imagem PNG, JPG, WebP ou GIF." };
+  const { ativo } = await obterSessao();
+  if (!ativo || ativo.cargo.tipo !== "equipe")
+    return { erro: "Sem permissão para anexar imagens." };
+  const caminho = `${ativo.agencia.id}/propostas/${randomUUID()}-${nomeDeArquivoSeguro(nomeArquivo)}`;
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.storage
+    .from("arquivos")
+    .createSignedUploadUrl(caminho);
+  if (error || !data)
+    return { erro: "Você não tem permissão para anexar imagens." };
+  return { caminho, token: data.token };
 }
