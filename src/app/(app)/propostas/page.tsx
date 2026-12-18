@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -219,7 +219,11 @@ async function Conteudo({
               aria-current={visao === v ? "page" : undefined}
               className={`rounded px-3 py-1 ${visao === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
-              {v === "lista" ? "Cartões" : v === "tabela" ? "Tabela" : "Quadro"}
+              {v === "lista"
+                ? "Resumida"
+                : v === "tabela"
+                  ? "Tabela"
+                  : "Quadro"}
             </Link>
           ))}
         </nav>
@@ -238,104 +242,7 @@ async function Conteudo({
       ) : visao === "quadro" ? (
         <Quadro propostas={visiveis} hoje={hoje} />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {visiveis.map((p) => {
-            const sit = situacaoDaProposta(p.status, p.validade_ate, hoje);
-            const v = valores(p);
-            const parada = STATUS_EM_ABERTO.includes(p.status)
-              ? diasParada(p.atualizado_em, hoje)
-              : 0;
-            return (
-              <li key={p.id}>
-                <Card className="gap-3 p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <Link
-                        href={`/propostas/${p.id}`}
-                        className="text-base font-semibold hover:underline"
-                      >
-                        {p.destinatario}
-                      </Link>
-                      <p className="text-sm text-muted-foreground">
-                        #{p.numero} · {p.titulo}
-                      </p>
-                      {p.lead_id && p.lead && (
-                        <p className="text-xs text-muted-foreground">
-                          Lead:{" "}
-                          <Link
-                            href={`/leads/${p.lead_id}`}
-                            className="underline"
-                          >
-                            {p.lead}
-                          </Link>
-                        </p>
-                      )}
-                    </div>
-                    <span
-                      className={cn(
-                        "rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                        COR_STATUS_PROPOSTA[sit],
-                      )}
-                    >
-                      {ROTULO_SITUACAO[sit]}
-                    </span>
-                  </div>
-                  <p className="text-sm tabular-nums">
-                    {v.mensal > 0 && <>{dinheiro(v.mensal)}/mês</>}
-                    {v.mensal > 0 && v.unico > 0 && " + "}
-                    {v.unico > 0 && <>{dinheiro(v.unico)} único</>}
-                    {v.mensal === 0 && v.unico === 0 && "Sem valor"}
-                    {valorFinal(p) && (
-                      <strong>
-                        {" "}
-                        · valor final {dinheiro(valorFinal(p)!.total)}
-                      </strong>
-                    )}
-                    <span className="text-muted-foreground">
-                      {" "}
-                      · {p.itens.length} serviço
-                      {p.itens.length === 1 ? "" : "s"}
-                      {p.validade_ate
-                        ? ` · válida até ${dataBr(p.validade_ate)}`
-                        : ""}
-                      {` · atualizada em ${dataBr(p.atualizado_em.slice(0, 10))}`}
-                    </span>
-                  </p>
-                  {parada > 0 && (
-                    <p className="text-xs font-medium text-amber-700">
-                      {parada} dias sem alterações. Vale um retorno.
-                    </p>
-                  )}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <SeletorStatus id={p.id} status={p.status} />
-                    <CopiarLink slug={p.slug} />
-                    <Link
-                      href={`/propostas/${p.id}`}
-                      className={buttonVariants({
-                        size: "sm",
-                        variant: "outline",
-                      })}
-                    >
-                      Abrir
-                    </Link>
-                    {!["aprovada", "recusada"].includes(p.status) && (
-                      <Link
-                        href={`/propostas/${p.id}/editar`}
-                        className={buttonVariants({
-                          size: "sm",
-                          variant: "outline",
-                        })}
-                      >
-                        Editar
-                      </Link>
-                    )}
-                    <Duplicar id={p.id} />
-                  </div>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
+        <Resumidas propostas={visiveis} hoje={hoje} />
       )}
     </>
   );
@@ -490,5 +397,114 @@ function Quadro({ propostas, hoje }: { propostas: Linha[]; hoje: string }) {
         );
       })}
     </div>
+  );
+}
+
+/** Uma linha por proposta: cliente, título, serviços e status. O botão abre os detalhes. */
+function Resumidas({ propostas, hoje }: { propostas: Linha[]; hoje: string }) {
+  return (
+    <ul className="flex flex-col gap-2">
+      {propostas.map((p) => {
+        const { v, final } = valorResumo(p);
+        const nomes = p.itens
+          .filter((i) => i.incluido !== false)
+          .map((i) => i.titulo);
+        const parada = STATUS_EM_ABERTO.includes(p.status)
+          ? diasParada(p.atualizado_em, hoje)
+          : 0;
+        return (
+          <li key={p.id}>
+            <details className="group rounded-xl border bg-card">
+              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                <div className="min-w-0 flex-1 basis-64">
+                  <p className="truncate font-semibold">{p.destinatario}</p>
+                  <p className="truncate text-sm text-muted-foreground">
+                    {p.titulo}
+                  </p>
+                </div>
+                <div className="flex min-w-0 flex-[2] basis-72 flex-wrap gap-1">
+                  {nomes.slice(0, 4).map((n, i) => (
+                    <span
+                      key={i}
+                      className="max-w-44 truncate rounded-md bg-muted px-2 py-0.5 text-xs"
+                      title={n}
+                    >
+                      {n}
+                    </span>
+                  ))}
+                  {nomes.length > 4 && (
+                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                      +{nomes.length - 4}
+                    </span>
+                  )}
+                </div>
+                <Selo p={p} hoje={hoje} />
+              </summary>
+              <div className="flex flex-col gap-3 border-t px-4 py-3">
+                <p className="text-sm text-muted-foreground">
+                  #{p.numero}
+                  {p.lead_id && p.lead && (
+                    <>
+                      {" · Lead: "}
+                      <Link href={`/leads/${p.lead_id}`} className="underline">
+                        {p.lead}
+                      </Link>
+                    </>
+                  )}
+                </p>
+                <p className="text-sm tabular-nums">
+                  {v.mensal > 0 && <>{dinheiro(v.mensal)}/mês</>}
+                  {v.mensal > 0 && v.unico > 0 && " + "}
+                  {v.unico > 0 && <>{dinheiro(v.unico)} único</>}
+                  {v.mensal === 0 && v.unico === 0 && "Sem valor"}
+                  {final && (
+                    <strong> · valor final {dinheiro(final.total)}</strong>
+                  )}
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {p.itens.length} serviço{p.itens.length === 1 ? "" : "s"}
+                    {p.validade_ate
+                      ? ` · válida até ${dataBr(p.validade_ate)}`
+                      : ""}
+                    {` · atualizada em ${dataBr(p.atualizado_em.slice(0, 10))}`}
+                  </span>
+                </p>
+                {parada > 0 && (
+                  <p className="text-xs font-medium text-amber-700">
+                    {parada} dias sem alterações. Vale um retorno.
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <SeletorStatus id={p.id} status={p.status} />
+                  <CopiarLink slug={p.slug} />
+                  <Link
+                    href={`/propostas/${p.id}`}
+                    className={buttonVariants({
+                      size: "sm",
+                      variant: "outline",
+                    })}
+                  >
+                    Abrir
+                  </Link>
+                  {!["aprovada", "recusada"].includes(p.status) && (
+                    <Link
+                      href={`/propostas/${p.id}/editar`}
+                      className={buttonVariants({
+                        size: "sm",
+                        variant: "outline",
+                      })}
+                    >
+                      Editar
+                    </Link>
+                  )}
+                  <Duplicar id={p.id} />
+                </div>
+              </div>
+            </details>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
