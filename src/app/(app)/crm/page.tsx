@@ -20,6 +20,8 @@ import {
 import { carregarPropostas } from "../propostas/dados";
 import {
   COLUNAS_LEAD,
+  carregarValoresDosLeads,
+  valorDoLead,
   exigirAcessoComercial,
   type LeadLinha,
 } from "../leads/dados";
@@ -59,13 +61,14 @@ export default function CrmPage() {
 
 async function Conteudo() {
   const { ativo, supabase } = await exigirAcessoComercial();
-  const [{ data }, { propostas }] = await Promise.all([
+  const [{ data }, { propostas }, valores] = await Promise.all([
     supabase
       .from("leads")
       .select(COLUNAS_LEAD)
       .eq("agencia_id", ativo.agencia.id)
       .is("excluido_em", null),
     carregarPropostas(),
+    carregarValoresDosLeads(supabase, ativo.agencia.id),
   ]);
   const leads = (data ?? []) as unknown as LeadLinha[];
   const hoje = hojeIso();
@@ -74,7 +77,7 @@ async function Conteudo() {
     (l) => !["ganho", "perdido"].includes(l.etapa),
   );
   const valorLeads = leadsAbertos.reduce(
-    (t, l) => t + Number(l.valor_estimado ?? 0),
+    (t, l) => t + (valorDoLead(l, valores) ?? 0),
     0,
   );
   const acoesVencidas = leadsAbertos
@@ -145,7 +148,7 @@ async function Conteudo() {
             {ETAPAS_LEAD.map((e: EtapaLead) => {
               const da = leads.filter((l) => l.etapa === e);
               const valor = da.reduce(
-                (t, l) => t + Number(l.valor_estimado ?? 0),
+                (t, l) => t + (valorDoLead(l, valores) ?? 0),
                 0,
               );
               return (

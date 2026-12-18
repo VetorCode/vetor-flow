@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { temPermissao } from "@/lib/permissoes";
+import { valorFinalDaProposta } from "@/lib/propostas";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -64,4 +65,57 @@ export async function carregarResponsaveis(
       nome: (ps?.find((p) => p.id === m.pessoa_id)?.nome as string) ?? "—",
     }))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+export type ValoresDosLeads = Map<string, { total: number; propostas: number }>;
+
+/**
+ * O valor do lead é a soma das propostas ligadas a ele (valor final de cada uma, sem as
+ * recusadas). Só vale quando a soma passa de zero; senão fica o valor estimado à mão.
+ */
+export async function carregarValoresDosLeads(
+  supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
+  agencia: string,
+): Promise<ValoresDosLeads> {
+  const { data: ps } = await supabase
+    .from("propostas")
+    .select("id, lead_id, status")
+    .eq("agencia_id", agencia)
+    .not("lead_id", "is", null)
+    .neq("status", "recusada")
+    .is("excluido_em", null);
+  const ids = (ps ?? []).map((p) => p.id as string);
+  const mapa: ValoresDosLeads = new Map();
+  if (!ids.length) return mapa;
+  const { data: is } = await supabase
+    .from("proposta_itens")
+    .select(
+      "proposta_id, quantidade, valor_unitario, periodicidade, incluido, prazo",
+    )
+    .eq("agencia_id", agencia)
+    .in("proposta_id", ids)
+    .is("excluido_em", null);
+  for (const p of ps ?? []) {
+    const itens = (is ?? []).filter(
+      (i) => i.proposta_id === p.id,
+    ) as unknown as Parameters<typeof valorFinalDaProposta>[0];
+    const total = valorFinalDaProposta(itens)?.total ?? 0;
+    const lead = p.lead_id as string;
+    const atual = mapa.get(lead) ?? { total: 0, propostas: 0 };
+    mapa.set(lead, {
+      total: atual.total + total,
+      propostas: atual.propostas + 1,
+    });
+  }
+  return mapa;
+}
+
+/** Valor do lead: a soma das propostas ligadas; sem proposta com valor, o estimado à mão. */
+export function valorDoLead(
+  l: Pick<LeadLinha, "id" | "valor_estimado">,
+  valores: ValoresDosLeads,
+): number | null {
+  const soma = valores.get(l.id)?.total ?? 0;
+  if (soma > 0) return soma;
+  return l.valor_estimado == null ? null : Number(l.valor_estimado);
 }

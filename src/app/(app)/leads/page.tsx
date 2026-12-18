@@ -19,6 +19,9 @@ import { hojeIso } from "@/lib/pedidos";
 import {
   COLUNAS_LEAD,
   carregarResponsaveis,
+  carregarValoresDosLeads,
+  valorDoLead,
+  type ValoresDosLeads,
   exigirAcessoComercial,
   type LeadLinha,
 } from "./dados";
@@ -84,7 +87,7 @@ async function Conteudo({
     resp: um(sp.resp),
   };
   const { ativo, supabase } = await exigirAcessoComercial();
-  const [{ data }, responsaveis] = await Promise.all([
+  const [{ data }, responsaveis, valores] = await Promise.all([
     supabase
       .from("leads")
       .select(COLUNAS_LEAD)
@@ -93,6 +96,7 @@ async function Conteudo({
       .order("proxima_acao_em", { nullsFirst: false })
       .order("empresa"),
     carregarResponsaveis(supabase, ativo.agencia.id),
+    carregarValoresDosLeads(supabase, ativo.agencia.id),
   ]);
   const todos = (data ?? []) as unknown as LeadLinha[];
   const hoje = hojeIso();
@@ -119,7 +123,7 @@ async function Conteudo({
   });
   const abertos = leads.filter((l) => !["ganho", "perdido"].includes(l.etapa));
   const emAberto = abertos.reduce(
-    (t, l) => t + Number(l.valor_estimado ?? 0),
+    (t, l) => t + (valorDoLead(l, valores) ?? 0),
     0,
   );
   const vencidas = abertos.filter((l) =>
@@ -263,9 +267,9 @@ async function Conteudo({
           Nenhum lead com esses filtros.
         </Card>
       ) : f.visao === "lista" ? (
-        <Lista leads={leads} nome={nome} hoje={hoje} />
+        <Lista leads={leads} nome={nome} hoje={hoje} valores={valores} />
       ) : (
-        <Quadro leads={leads} nome={nome} hoje={hoje} />
+        <Quadro leads={leads} nome={nome} hoje={hoje} valores={valores} />
       )}
     </>
   );
@@ -284,9 +288,10 @@ type Visao = {
   leads: LeadLinha[];
   nome: (id: string | null) => string | undefined;
   hoje: string;
+  valores: ValoresDosLeads;
 };
 
-function Lista({ leads, nome, hoje }: Visao) {
+function Lista({ leads, nome, hoje, valores }: Visao) {
   return (
     <Card className="gap-0 overflow-x-auto p-0">
       <table className="w-full min-w-[820px] text-sm">
@@ -329,8 +334,8 @@ function Lista({ leads, nome, hoje }: Visao) {
               </td>
               <td className="px-3 py-2.5">{nome(l.responsavel_id) ?? "—"}</td>
               <td className="px-3 py-2.5 text-right tabular-nums">
-                {l.valor_estimado != null
-                  ? dinheiro(Number(l.valor_estimado))
+                {valorDoLead(l, valores) != null
+                  ? dinheiro(valorDoLead(l, valores) as number)
                   : "—"}
               </td>
               <td className="px-4 py-2.5">
@@ -361,7 +366,7 @@ function Lista({ leads, nome, hoje }: Visao) {
   );
 }
 
-function Quadro({ leads, nome, hoje }: Visao) {
+function Quadro({ leads, nome, hoje, valores }: Visao) {
   return (
     <div className="grid gap-4 lg:grid-cols-3 xl:grid-cols-6">
       {ETAPAS_LEAD.map((e) => {
@@ -386,9 +391,9 @@ function Quadro({ leads, nome, hoje }: Visao) {
                     {ROTULO_ORIGEM_LEAD[l.origem as OrigemLead]}
                     {nome(l.responsavel_id) && ` · ${nome(l.responsavel_id)}`}
                   </p>
-                  {l.valor_estimado != null && (
+                  {valorDoLead(l, valores) != null && (
                     <p className="text-xs tabular-nums">
-                      {dinheiro(Number(l.valor_estimado))}
+                      {dinheiro(valorDoLead(l, valores) as number)}
                     </p>
                   )}
                   {l.proxima_acao && (

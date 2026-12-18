@@ -7,7 +7,7 @@ import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { dataBr } from "@/lib/contratos";
+import { dataBr, dinheiro } from "@/lib/contratos";
 import {
   ETAPAS_LEAD,
   ROTULO_ETAPA_LEAD,
@@ -25,6 +25,8 @@ import {
 import {
   COLUNAS_LEAD,
   carregarResponsaveis,
+  carregarValoresDosLeads,
+  valorDoLead,
   exigirAcessoComercial,
   type LeadLinha,
 } from "../dados";
@@ -63,6 +65,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
     { data: props },
     responsaveis,
     { data: pessoas },
+    valores,
   ] = await Promise.all([
     supabase
       .from("leads")
@@ -93,6 +96,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       .eq("lead_id", id)
       .is("excluido_em", null)
       .order("criado_em"),
+    carregarValoresDosLeads(supabase, ativo.agencia.id),
   ]);
   if (!data) notFound();
   const lead = data as unknown as LeadLinha;
@@ -109,6 +113,16 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
             {ROTULO_ETAPA_LEAD[lead.etapa as keyof typeof ROTULO_ETAPA_LEAD]}
             {lead.motivo_perda && ` · ${lead.motivo_perda}`}
           </p>
+          {valorDoLead(lead, valores) != null && (
+            <p className="text-sm tabular-nums">
+              <strong>{dinheiro(valorDoLead(lead, valores) as number)}</strong>
+              <span className="text-muted-foreground">
+                {(valores.get(lead.id)?.total ?? 0) > 0
+                  ? ` · soma de ${valores.get(lead.id)?.propostas} proposta${valores.get(lead.id)?.propostas === 1 ? "" : "s"} ligada${valores.get(lead.id)?.propostas === 1 ? "" : "s"}`
+                  : " · valor estimado"}
+              </span>
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           {!encerrado && (

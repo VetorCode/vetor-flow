@@ -77,6 +77,10 @@ export function FormLead({
       </label>
       <label className={campo}>
         Valor estimado (R$)
+        <span className="text-xs font-normal text-muted-foreground">
+          Vale até ligar uma proposta: depois disso, o valor do lead é a soma
+          das propostas ligadas.
+        </span>
         <Input
           name="valor"
           inputMode="decimal"
