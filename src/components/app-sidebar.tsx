@@ -113,6 +113,7 @@ export function AppSidebar({
   empresas = [],
   empresaAtivaId,
   temAssinatura = false,
+  podeSolicitar = false,
   carteira = [],
   clienteFoco = null,
 }: {
@@ -128,6 +129,8 @@ export function AppSidebar({
   empresaAtivaId?: string;
   temAssinatura?: boolean;
   /** Equipe: clientes da carteira e o que está em foco. */
+  /** Cliente: tem acesso para solicitar pedidos pelo portal. */
+  podeSolicitar?: boolean;
   carteira?: ClienteDaCarteira[];
   clienteFoco?: string | null;
 }) {
@@ -305,6 +308,16 @@ export function AppSidebar({
           ativaId={empresaAtivaId}
           className={`px-1.5 ${TXT}`}
         />
+      )}
+      {!equipe && podeSolicitar && (
+        <Link
+          href="/portal/pedidos/novo"
+          title="Novo pedido"
+          className="flex h-10 items-center justify-center gap-2 rounded-md bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
+        >
+          <Plus className="size-4" />
+          <span className={TXT}>Novo pedido</span>
+        </Link>
       )}
       {equipe && podeCriarPedido && (
         <Link

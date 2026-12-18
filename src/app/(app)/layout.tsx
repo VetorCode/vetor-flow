@@ -43,6 +43,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   let naoLidas = 0;
   let mostrarTour = false;
   let temAssinatura = false;
+  let podeSolicitar = false;
   let servicos: ServicoMenu[] = [];
   let empresas: Awaited<ReturnType<typeof empresaAtiva>>["empresas"] = [];
   let ativa: Awaited<ReturnType<typeof empresaAtiva>>["ativa"] = null;
@@ -60,13 +61,21 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
   if (sessao.ativo?.cargo.tipo === "cliente") {
     // tudo em paralelo: cliente com mais de uma empresa escolhe qual ver; marca branca (logo da agência)
-    const [empresaSel, logo, icone, nl, assinatura] = await Promise.all([
-      empresaAtiva(),
-      logoDaAgencia(sessao.ativo.agencia.id),
-      iconeDaAgencia(sessao.ativo.agencia.id),
-      contaNaoLidas(),
-      assinaturaDoPortal(),
-    ]);
+    const [empresaSel, logo, icone, nl, assinatura, acessos] =
+      await Promise.all([
+        empresaAtiva(),
+        logoDaAgencia(sessao.ativo.agencia.id),
+        iconeDaAgencia(sessao.ativo.agencia.id),
+        contaNaoLidas(),
+        assinaturaDoPortal(),
+        supabase
+          .from("acessos_cliente")
+          .select("id")
+          .eq("pode_solicitar", true)
+          .is("excluido_em", null)
+          .limit(1),
+      ]);
+    podeSolicitar = (acessos.data?.length ?? 0) > 0;
     empresas = empresaSel.empresas;
     ativa = empresaSel.ativa;
     logoAgencia = logo;
@@ -131,6 +140,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         empresas={empresas}
         empresaAtivaId={ativa?.id}
         temAssinatura={temAssinatura}
+        podeSolicitar={podeSolicitar}
         carteira={carteira}
         clienteFoco={foco}
       />
