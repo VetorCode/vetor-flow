@@ -33,6 +33,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
     servicos,
     sugestoes,
     pacotes,
+    leads,
   } = await carregarProposta(id);
   if (p.status === "aprovada" || p.status === "recusada")
     redirect(`/propostas/${p.id}`);
@@ -40,6 +41,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   const inicial: DadosForm = {
     id: p.id,
     cliente_id: p.cliente_id,
+    lead_id: p.lead_id,
     prospecto: p.prospecto_nome ?? "",
     contato_nome: p.contato_nome ?? "",
     contato_email: p.contato_email ?? "",
@@ -103,6 +105,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       servicos={servicos}
       sugestoes={sugestoes}
       pacotes={pacotes}
+      leads={leads}
     />
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
+  carregarLeadsParaProposta,
   carregarPacotes,
   exigirAcessoPropostas,
   type ServicoCatalogo,
@@ -78,9 +79,11 @@ async function Conteudo({
         .order("nome"),
     ]);
   const pacotes = await carregarPacotes(supabase, ativo.agencia.id);
+  const leads = await carregarLeadsParaProposta(supabase, ativo.agencia.id);
   const inicial: DadosForm = {
     id: null,
     cliente_id: null,
+    lead_id: doLead ? (doLead.id as string) : null,
     prospecto: (doLead?.empresa as string) ?? "",
     contato_nome: (doLead?.contato_nome as string) ?? "",
     contato_email: (doLead?.contato_email as string) ?? "",
@@ -103,7 +106,7 @@ async function Conteudo({
       formatos={fs ?? []}
       servicos={(ss ?? []) as unknown as ServicoCatalogo[]}
       pacotes={pacotes}
-      leadId={doLead ? (doLead.id as string) : null}
+      leads={leads}
       sugestoes={(sg ?? []) as unknown as ServicoCatalogo[]}
     />
   );

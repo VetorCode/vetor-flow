@@ -39,6 +39,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
     proposta: p,
     itens,
     destinatario,
+    leads,
   } = await carregarProposta(id);
   const hoje = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "America/Sao_Paulo",
@@ -80,6 +81,18 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
         {p.status === "rascunho" && (
           <p className="text-xs text-muted-foreground">
             O link público só abre depois que a proposta sair de rascunho.
+          </p>
+        )}
+
+        {p.lead_id && leads.find((l) => l.id === p.lead_id) && (
+          <p className="text-sm text-muted-foreground">
+            Lead no CRM:{" "}
+            <Link
+              href={`/leads/${p.lead_id}`}
+              className="font-semibold underline"
+            >
+              {leads.find((l) => l.id === p.lead_id)?.rotulo}
+            </Link>
           </p>
         )}
 

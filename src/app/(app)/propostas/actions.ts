@@ -184,10 +184,10 @@ export async function salvarProposta(
   if (error) return { erro: traduzirErroBanco(error) };
   atualizar(data as string);
   // proposta nova que nasceu de um lead: guarda o vínculo e leva o lead para "proposta"
-  if (d.lead_id && !d.id) {
+  if (d.lead_id !== undefined && (d.id || d.lead_id)) {
     const { error: e2 } = await supabase.rpc("ligar_proposta_ao_lead", {
       p_proposta: data as string,
-      p_lead: d.lead_id,
+      p_lead: d.lead_id ?? null,
     });
     if (e2) return { erro: traduzirErroBanco(e2), id: data as string };
     revalidatePath("/leads");

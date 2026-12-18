@@ -21,6 +21,7 @@ export type ItemForm = {
 export type DadosForm = {
   id: string | null;
   cliente_id: string | null;
+  lead_id: string | null;
   prospecto: string;
   contato_nome: string;
   contato_email: string;

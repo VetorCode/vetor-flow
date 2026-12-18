@@ -16,6 +16,7 @@ export type PropostaLinha = {
   numero: number;
   slug: string;
   cliente_id: string | null;
+  lead_id: string | null;
   prospecto_nome: string | null;
   contato_nome: string | null;
   contato_email: string | null;
@@ -51,7 +52,7 @@ const COLUNAS_CATALOGO =
 export type ItemLinha = ItemProposta & { id: string; proposta_id: string };
 
 const COLUNAS =
-  "id, numero, slug, cliente_id, prospecto_nome, contato_nome, contato_email, contato_telefone, titulo, introducao, condicoes, pagamento, validade_ate, agrupar_por, blocos, status, enviada_em, decidida_em, motivo_recusa, contrato_id, atualizado_em";
+  "id, numero, slug, cliente_id, lead_id, prospecto_nome, contato_nome, contato_email, contato_telefone, titulo, introducao, condicoes, pagamento, validade_ate, agrupar_por, blocos, status, enviada_em, decidida_em, motivo_recusa, contrato_id, atualizado_em";
 const COLUNAS_ITEM =
   "id, proposta_id, titulo, descricao, inclui, etapa, grupo, secoes, prazo, incluido, formato_id, servico_id, sugestao_id, quantidade, periodicidade, valor_unitario";
 
@@ -67,27 +68,73 @@ export async function exigirAcessoPropostas() {
   return { ativo, supabase: await criarClienteServidor() };
 }
 
+/** Lead que aparece nas listas e no seletor: "Empresa · Contato". */
+export type OpcaoLead = {
+  id: string;
+  rotulo: string;
+  empresa: string;
+  contato: string;
+};
+
+/** Leads em aberto (e o que já está ligado, mesmo encerrado), para ligar à proposta. */
+export async function carregarLeadsParaProposta(
+  supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
+  agencia: string,
+  ligado: string | null = null,
+): Promise<OpcaoLead[]> {
+  const { data } = await supabase
+    .from("leads")
+    .select("id, empresa, contato_nome, etapa")
+    .eq("agencia_id", agencia)
+    .is("excluido_em", null)
+    .order("empresa");
+  return (data ?? [])
+    .filter((l) => l.id === ligado || !["ganho", "perdido"].includes(l.etapa))
+    .map((l) => ({
+      id: l.id as string,
+      empresa: l.empresa as string,
+      contato: (l.contato_nome as string | null) ?? "",
+      rotulo: l.contato_nome
+        ? `${l.empresa} · ${l.contato_nome}`
+        : (l.empresa as string),
+    }));
+}
+
 export async function carregarPropostas() {
   const { ativo, supabase } = await exigirAcessoPropostas();
-  const [{ data: ps }, { data: is }, { data: cs }] = await Promise.all([
-    supabase
-      .from("propostas")
-      .select(COLUNAS)
-      .eq("agencia_id", ativo.agencia.id)
-      .is("excluido_em", null)
-      .order("atualizado_em", { ascending: false }),
-    supabase
-      .from("proposta_itens")
-      .select(COLUNAS_ITEM)
-      .eq("agencia_id", ativo.agencia.id)
-      .is("excluido_em", null)
-      .order("ordem"),
-    supabase
-      .from("clientes")
-      .select("id, nome")
-      .eq("agencia_id", ativo.agencia.id)
-      .is("excluido_em", null),
-  ]);
+  const [{ data: ps }, { data: is }, { data: cs }, { data: ls }] =
+    await Promise.all([
+      supabase
+        .from("propostas")
+        .select(COLUNAS)
+        .eq("agencia_id", ativo.agencia.id)
+        .is("excluido_em", null)
+        .order("atualizado_em", { ascending: false }),
+      supabase
+        .from("proposta_itens")
+        .select(COLUNAS_ITEM)
+        .eq("agencia_id", ativo.agencia.id)
+        .is("excluido_em", null)
+        .order("ordem"),
+      supabase
+        .from("clientes")
+        .select("id, nome")
+        .eq("agencia_id", ativo.agencia.id)
+        .is("excluido_em", null),
+      supabase
+        .from("leads")
+        .select("id, empresa, contato_nome")
+        .eq("agencia_id", ativo.agencia.id)
+        .is("excluido_em", null),
+    ]);
+  const leads = new Map(
+    (ls ?? []).map((l) => [
+      l.id as string,
+      l.contato_nome
+        ? `${l.empresa} · ${l.contato_nome}`
+        : (l.empresa as string),
+    ]),
+  );
   const itens = (is ?? []) as unknown as ItemLinha[];
   const nomes = new Map((cs ?? []).map((c) => [c.id, c.nome as string]));
   return {
@@ -98,6 +145,7 @@ export async function carregarPropostas() {
         p.prospecto_nome ??
         (p.cliente_id ? nomes.get(p.cliente_id) : null) ??
         "—",
+      lead: p.lead_id ? (leads.get(p.lead_id) ?? null) : null,
       itens: itens.filter((i) => i.proposta_id === p.id),
     })),
   };
@@ -166,6 +214,11 @@ export async function carregarProposta(id: string) {
     servicos: (ss ?? []) as unknown as ServicoCatalogo[],
     sugestoes: (sg ?? []) as unknown as ServicoCatalogo[],
     pacotes: await carregarPacotes(supabase, ativo.agencia.id),
+    leads: await carregarLeadsParaProposta(
+      supabase,
+      ativo.agencia.id,
+      proposta.lead_id,
+    ),
     destinatario:
       proposta.prospecto_nome ??
       clientes.find((c) => c.id === proposta.cliente_id)?.nome ??

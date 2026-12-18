@@ -149,6 +149,54 @@ describe("leads", () => {
     );
   });
 
+  it("liga a proposta a um lead depois de criada, troca e desliga", async () => {
+    const a = await salvar(c.pessoas.donoA, "Lead A da proposta");
+    const b = await salvar(c.pessoas.donoA, "Lead B da proposta");
+    const proposta = (
+      await persistente<{ salvar_proposta: string }>(
+        c.pessoas.donoA,
+        c.agA,
+        "select salvar_proposta(null, null, 'Empresa Ligada', null, null, null, 'Proposta ligada', null, null, '2099-12-31', '{}'::jsonb, $1::jsonb)",
+        [JSON.stringify([{ titulo: "Gestão de redes", valor_unitario: 1000 }])],
+      )
+    )[0].salvar_proposta;
+    const ligar = (lead: string | null, quem = c.pessoas.donoA) =>
+      persistente(quem, c.agA, "select ligar_proposta_ao_lead($1, $2)", [
+        proposta,
+        lead,
+      ]);
+    const doLead = async () =>
+      (
+        await db.query("select lead_id from propostas where id = $1", [
+          proposta,
+        ])
+      ).rows[0].lead_id;
+
+    await ligar(a);
+    expect(await doLead()).toBe(a);
+    expect((await estado(a)).etapa).toBe("proposta");
+    await ligar(b);
+    expect(await doLead()).toBe(b);
+    await ligar(null);
+    expect(await doLead()).toBeNull();
+    // lead de outra agência não vale
+    const deB = (
+      await persistente<{ salvar_lead: string }>(
+        c.pessoas.donoB,
+        c.agB,
+        "select salvar_lead(null, 'Lead da outra agência', null, null, null, 'site', null, null, null, null, null)",
+      )
+    )[0].salvar_lead;
+    await recusa(() =>
+      persistente(
+        c.pessoas.donoA,
+        c.agA,
+        "select ligar_proposta_ao_lead($1, $2)",
+        [proposta, deB],
+      ),
+    );
+  });
+
   it("ganho manual cria o cliente; excluir some da lista", async () => {
     const outro = await salvar(c.pessoas.gestorA, "Clínica Aurora");
     await etapa(c.pessoas.gestorA, outro, "ganho");

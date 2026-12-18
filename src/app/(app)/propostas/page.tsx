@@ -76,6 +76,7 @@ async function Conteudo({
     (p) =>
       !busca ||
       p.destinatario.toLowerCase().includes(busca) ||
+      (p.lead ?? "").toLowerCase().includes(busca) ||
       p.titulo.toLowerCase().includes(busca),
   );
   const visiveis = porBusca.filter(
@@ -208,6 +209,17 @@ async function Conteudo({
                       <p className="text-sm text-muted-foreground">
                         #{p.numero} · {p.titulo}
                       </p>
+                      {p.lead_id && p.lead && (
+                        <p className="text-xs text-muted-foreground">
+                          Lead:{" "}
+                          <Link
+                            href={`/leads/${p.lead_id}`}
+                            className="underline"
+                          >
+                            {p.lead}
+                          </Link>
+                        </p>
+                      )}
                     </div>
                     <span
                       className={cn(

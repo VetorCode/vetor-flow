@@ -19,7 +19,7 @@ import {
 import { EditorBlocos, EditorSecoes } from "./editor-blocos";
 import { cadastrarServicoNaProposta, salvarProposta } from "./actions";
 import type { Pacote } from "@/lib/pacotes";
-import type { ServicoCatalogo } from "./dados";
+import type { OpcaoLead, ServicoCatalogo } from "./dados";
 import { itemVazio, type DadosForm, type ItemForm } from "./itens-form";
 
 type Opcao = { id: string; nome: string };
@@ -49,7 +49,7 @@ export function FormularioProposta({
   sugestoes: sugestoesIniciais,
   pacotes,
   previas = {},
-  leadId = null,
+  leads = [],
 }: {
   inicial: DadosForm;
   clientes: Opcao[];
@@ -58,7 +58,7 @@ export function FormularioProposta({
   sugestoes: ServicoCatalogo[];
   pacotes: Pacote[];
   previas?: Record<string, string>;
-  leadId?: string | null;
+  leads?: OpcaoLead[];
 }) {
   const router = useRouter();
   const [d, setD] = useState(inicial);
@@ -183,12 +183,23 @@ export function FormularioProposta({
   const totais = totaisDaProposta(itensDeValor);
   const final = valorFinalDaProposta(itensDeValor);
 
+  function escolherLead(id: string | null) {
+    const l = leads.find((x) => x.id === id);
+    setD((x) => ({
+      ...x,
+      lead_id: id,
+      // ao ligar o lead, completa só o que ainda está vazio
+      prospecto: !x.cliente_id && !x.prospecto && l ? l.empresa : x.prospecto,
+      contato_nome: !x.contato_nome && l ? l.contato : x.contato_nome,
+    }));
+  }
+
   function salvar() {
     setErro("");
     iniciar(async () => {
       const r = await salvarProposta({
         id: d.id,
-        lead_id: leadId,
+        lead_id: d.lead_id,
         cliente_id: d.cliente_id,
         prospecto: d.prospecto,
         contato_nome: d.contato_nome,
@@ -238,6 +249,25 @@ export function FormularioProposta({
     <div className="flex flex-col gap-6" data-aviso-sair>
       <Card className="gap-4">
         <h2 className="text-base font-bold">Para quem é</h2>
+        <label className={campo}>
+          Lead do CRM (opcional)
+          <select
+            className="h-10 rounded-md border border-input bg-card px-3 text-sm font-normal"
+            value={d.lead_id ?? ""}
+            onChange={(e) => escolherLead(e.target.value || null)}
+          >
+            <option value="">Sem lead</option>
+            {leads.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.rotulo}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs font-normal text-muted-foreground">
+            Ao ligar, o lead passa para a etapa Proposta; aprovada a proposta,
+            ele vira Ganho.
+          </span>
+        </label>
         <label className={campo}>
           Cliente que já existe (ou deixe vazio para uma empresa nova)
           <select
