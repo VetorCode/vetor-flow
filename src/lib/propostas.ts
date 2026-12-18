@@ -138,6 +138,9 @@ export function valorDoContrato(
   };
 }
 
+/** Nas somas internas (lista, CRM, lead), recorrência sem prazo conta como 12 meses. */
+export const MESES_PADRAO_RECORRENCIA = 12;
+
 /**
  * Valor final da proposta: pagamentos únicos mais cada recorrência pelo prazo. Serviço mensal sem
  * prazo não tem como ser multiplicado: fica fora do total e é contado em `semPrazo`, para a tela

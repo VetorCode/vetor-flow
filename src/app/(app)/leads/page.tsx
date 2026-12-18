@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { FormFiltroAuto } from "@/components/form-filtro-auto";
 import { dataBr, dinheiro } from "@/lib/contratos";
 import {
   ETAPAS_LEAD,
@@ -165,8 +166,7 @@ async function Conteudo({
         </Card>
       </div>
 
-      <form
-        method="get"
+      <FormFiltroAuto
         action="/leads"
         className="flex flex-wrap items-end gap-3"
       >
@@ -214,12 +214,6 @@ async function Conteudo({
             ))}
           </select>
         </label>
-        <button
-          type="submit"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Filtrar
-        </button>
         {filtrando && (
           <Link
             href={`/leads?visao=${f.visao}`}
@@ -228,7 +222,7 @@ async function Conteudo({
             Limpar
           </Link>
         )}
-      </form>
+      </FormFiltroAuto>
 
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">

@@ -5,9 +5,11 @@ import { Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { FormFiltroAuto } from "@/components/form-filtro-auto";
 import { dataBr, dinheiro } from "@/lib/contratos";
 import {
   COR_STATUS_PROPOSTA,
+  MESES_PADRAO_RECORRENCIA,
   ROTULO_SITUACAO,
   ROTULO_STATUS_PROPOSTA,
   STATUS_EM_ABERTO,
@@ -65,19 +67,25 @@ async function Conteudo({
   const busca = (um(sp.q) ?? "").trim().toLowerCase();
   const filtro = um(sp.status) ?? "";
   const mostrarRecusadas = um(sp.recusadas) === "1" || filtro === "recusada";
+  const mostrarContratos = um(sp.contratos) === "1";
+  const visao = ["tabela", "quadro"].includes(um(sp.visao) ?? "")
+    ? (um(sp.visao) as "tabela" | "quadro")
+    : "lista";
 
   const valores = (p: (typeof propostas)[number]) => totaisDaProposta(p.itens);
   const valorFinal = (p: (typeof propostas)[number]) =>
-    valorFinalDaProposta(p.itens);
+    valorFinalDaProposta(p.itens, MESES_PADRAO_RECORRENCIA);
 
   // As somas do resumo seguem os filtros: a busca vale para todos os cartões; o filtro de
   // status e "mostrar recusadas" valem para o cartão "Total".
+  const ocultas = propostas.filter((p) => p.contrato_id).length;
   const porBusca = propostas.filter(
     (p) =>
-      !busca ||
-      p.destinatario.toLowerCase().includes(busca) ||
-      (p.lead ?? "").toLowerCase().includes(busca) ||
-      p.titulo.toLowerCase().includes(busca),
+      (mostrarContratos || !p.contrato_id) &&
+      (!busca ||
+        p.destinatario.toLowerCase().includes(busca) ||
+        (p.lead ?? "").toLowerCase().includes(busca) ||
+        p.titulo.toLowerCase().includes(busca)),
   );
   const visiveis = porBusca.filter(
     (p) =>
@@ -98,9 +106,18 @@ async function Conteudo({
     ? Math.round((aprovadas.length / decididas) * 100)
     : null;
 
+  const hrefVisao = (v: string) => {
+    const p = new URLSearchParams();
+    for (const k of ["q", "status", "recusadas", "contratos"]) {
+      const val = um(sp[k]);
+      if (val) p.set(k, val);
+    }
+    p.set("visao", v);
+    return `/propostas?${p.toString()}`;
+  };
   const aviso = (l: typeof propostas) =>
     semPrazo(l) > 0
-      ? ` · ${semPrazo(l)} serviço(s) mensal(is) sem prazo, fora do valor final`
+      ? ` · ${semPrazo(l)} serviço(s) mensal(is) sem prazo contado(s) como ${MESES_PADRAO_RECORRENCIA} meses`
       : "";
   const resumo: [string, string, string?][] = [
     [
@@ -139,7 +156,11 @@ async function Conteudo({
         ))}
       </div>
 
-      <form className="flex flex-wrap items-end gap-2" role="search">
+      <FormFiltroAuto
+        action="/propostas"
+        className="flex flex-wrap items-end gap-2"
+      >
+        <input type="hidden" name="visao" value={visao} />
         <Input
           name="q"
           defaultValue={um(sp.q) ?? ""}
@@ -171,13 +192,38 @@ async function Conteudo({
           />
           Mostrar recusadas
         </label>
-        <button
-          type="submit"
-          className={buttonVariants({ size: "sm", variant: "outline" })}
+        <label className="flex h-9 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="contratos"
+            value="1"
+            defaultChecked={mostrarContratos}
+          />
+          Mostrar as que já viraram contrato
+          {ocultas > 0 && !mostrarContratos && ` (${ocultas} ocultas)`}
+        </label>
+      </FormFiltroAuto>
+
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          {visiveis.length} proposta{visiveis.length === 1 ? "" : "s"}
+        </p>
+        <nav
+          aria-label="Forma de ver"
+          className="inline-flex rounded-md border border-input p-0.5 text-sm"
         >
-          Filtrar
-        </button>
-      </form>
+          {(["lista", "tabela", "quadro"] as const).map((v) => (
+            <Link
+              key={v}
+              href={hrefVisao(v)}
+              aria-current={visao === v ? "page" : undefined}
+              className={`rounded px-3 py-1 ${visao === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {v === "lista" ? "Cartões" : v === "tabela" ? "Tabela" : "Quadro"}
+            </Link>
+          ))}
+        </nav>
+      </div>
 
       {visiveis.length === 0 ? (
         <Card className="items-center py-10 text-center">
@@ -187,6 +233,10 @@ async function Conteudo({
               : "Nada com esses filtros."}
           </p>
         </Card>
+      ) : visao === "tabela" ? (
+        <Tabela propostas={visiveis} hoje={hoje} />
+      ) : visao === "quadro" ? (
+        <Quadro propostas={visiveis} hoje={hoje} />
       ) : (
         <ul className="flex flex-col gap-3">
           {visiveis.map((p) => {
@@ -288,5 +338,157 @@ async function Conteudo({
         </ul>
       )}
     </>
+  );
+}
+
+type Linha = Awaited<ReturnType<typeof carregarPropostas>>["propostas"][number];
+
+function valorResumo(p: Linha) {
+  const v = totaisDaProposta(p.itens);
+  const final = valorFinalDaProposta(p.itens, MESES_PADRAO_RECORRENCIA);
+  return { v, final };
+}
+
+function Selo({ p, hoje }: { p: Linha; hoje: string }) {
+  const sit = situacaoDaProposta(p.status, p.validade_ate, hoje);
+  return (
+    <span
+      className={cn(
+        "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        COR_STATUS_PROPOSTA[sit],
+      )}
+    >
+      {ROTULO_SITUACAO[sit]}
+    </span>
+  );
+}
+
+function Tabela({ propostas, hoje }: { propostas: Linha[]; hoje: string }) {
+  return (
+    <Card className="gap-0 overflow-x-auto p-0">
+      <table className="w-full min-w-[860px] text-sm">
+        <thead>
+          <tr className="border-b text-left text-xs text-muted-foreground">
+            <th className="px-4 py-2 font-medium">Proposta</th>
+            <th className="px-3 py-2 font-medium">Lead</th>
+            <th className="px-3 py-2 font-medium">Status</th>
+            <th className="px-3 py-2 text-right font-medium">Mensal</th>
+            <th className="px-3 py-2 text-right font-medium">Único</th>
+            <th className="px-3 py-2 text-right font-medium">Valor final</th>
+            <th className="px-4 py-2 font-medium">Atualizada</th>
+          </tr>
+        </thead>
+        <tbody>
+          {propostas.map((p) => {
+            const { v, final } = valorResumo(p);
+            return (
+              <tr
+                key={p.id}
+                className="border-b last:border-0 hover:bg-muted/40"
+              >
+                <td className="px-4 py-2.5">
+                  <Link
+                    href={`/propostas/${p.id}`}
+                    className="font-semibold hover:underline"
+                  >
+                    {p.destinatario}
+                  </Link>
+                  <span className="block text-xs text-muted-foreground">
+                    #{p.numero} · {p.titulo}
+                  </span>
+                </td>
+                <td className="px-3 py-2.5">
+                  {p.lead_id && p.lead ? (
+                    <Link href={`/leads/${p.lead_id}`} className="underline">
+                      {p.lead}
+                    </Link>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td className="px-3 py-2.5">
+                  <Selo p={p} hoje={hoje} />
+                </td>
+                <td className="px-3 py-2.5 text-right tabular-nums">
+                  {v.mensal > 0 ? dinheiro(v.mensal) : "—"}
+                </td>
+                <td className="px-3 py-2.5 text-right tabular-nums">
+                  {v.unico > 0 ? dinheiro(v.unico) : "—"}
+                </td>
+                <td className="px-3 py-2.5 text-right font-semibold tabular-nums">
+                  {final ? dinheiro(final.total) : "—"}
+                </td>
+                <td className="px-4 py-2.5">
+                  {dataBr(p.atualizado_em.slice(0, 10))}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+function Quadro({ propostas, hoje }: { propostas: Linha[]; hoje: string }) {
+  const colunas = Object.keys(ROTULO_STATUS_PROPOSTA) as StatusProposta[];
+  return (
+    <div className="grid gap-4 lg:grid-cols-3 xl:grid-cols-6">
+      {colunas.map((st) => {
+        const da = propostas.filter((p) => p.status === st);
+        const total = da.reduce(
+          (t, p) => t + (valorResumo(p).final?.total ?? 0),
+          0,
+        );
+        return (
+          <section
+            key={st}
+            aria-label={ROTULO_STATUS_PROPOSTA[st]}
+            className="flex flex-col gap-2 rounded-xl bg-muted/50 p-3"
+          >
+            <h2 className="text-sm font-bold">
+              {ROTULO_STATUS_PROPOSTA[st]}{" "}
+              <span className="font-normal text-muted-foreground">
+                {da.length}
+              </span>
+              {da.length > 0 && (
+                <span className="block text-xs font-normal tabular-nums text-muted-foreground">
+                  {dinheiro(total)}
+                </span>
+              )}
+            </h2>
+            {da.map((p) => {
+              const { v, final } = valorResumo(p);
+              return (
+                <Link key={p.id} href={`/propostas/${p.id}`}>
+                  <Card className="gap-1 p-3 hover:border-primary/40">
+                    <p className="text-sm font-semibold">{p.destinatario}</p>
+                    <p className="text-xs text-muted-foreground">
+                      #{p.numero} · {p.titulo}
+                    </p>
+                    {final && (
+                      <p className="text-xs font-semibold tabular-nums">
+                        {dinheiro(final.total)}
+                      </p>
+                    )}
+                    <p className="text-xs tabular-nums text-muted-foreground">
+                      {v.mensal > 0 && <>{dinheiro(v.mensal)}/mês</>}
+                      {v.mensal > 0 && v.unico > 0 && " + "}
+                      {v.unico > 0 && <>{dinheiro(v.unico)} único</>}
+                    </p>
+                    {situacaoDaProposta(p.status, p.validade_ate, hoje) ===
+                      "vencida" && (
+                      <p className="text-xs font-medium text-amber-700">
+                        Vencida
+                      </p>
+                    )}
+                  </Card>
+                </Link>
+              );
+            })}
+          </section>
+        );
+      })}
+    </div>
   );
 }

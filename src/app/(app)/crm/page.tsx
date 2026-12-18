@@ -15,6 +15,7 @@ import { hojeIso } from "@/lib/pedidos";
 import {
   STATUS_EM_ABERTO,
   diasParada,
+  MESES_PADRAO_RECORRENCIA,
   valorFinalDaProposta,
 } from "@/lib/propostas";
 import { carregarPropostas } from "../propostas/dados";
@@ -90,7 +91,12 @@ async function Conteudo() {
   const aprovadas = propostas.filter((p) => p.status === "aprovada");
   const recusadas = propostas.filter((p) => p.status === "recusada");
   const somaFinal = (l: typeof propostas) =>
-    l.reduce((t, p) => t + (valorFinalDaProposta(p.itens)?.total ?? 0), 0);
+    l.reduce(
+      (t, p) =>
+        t +
+        (valorFinalDaProposta(p.itens, MESES_PADRAO_RECORRENCIA)?.total ?? 0),
+      0,
+    );
   const decididas = aprovadas.length + recusadas.length;
   const taxa = decididas
     ? Math.round((aprovadas.length / decididas) * 100)

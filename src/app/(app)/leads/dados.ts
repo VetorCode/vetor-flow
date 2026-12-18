@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { temPermissao } from "@/lib/permissoes";
-import { valorFinalDaProposta } from "@/lib/propostas";
+import {
+  MESES_PADRAO_RECORRENCIA,
+  valorFinalDaProposta,
+} from "@/lib/propostas";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -71,7 +74,7 @@ export type ValoresDosLeads = Map<string, { total: number; propostas: number }>;
 
 /**
  * O valor do lead é a soma das propostas ligadas a ele (valor final de cada uma, sem as
- * recusadas). Só vale quando a soma passa de zero; senão fica o valor estimado à mão.
+ * recusadas), com a recorrência contada pelo prazo (12 meses quando não há prazo). Só vale quando a soma passa de zero; senão fica o valor estimado à mão.
  */
 export async function carregarValoresDosLeads(
   supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
@@ -99,7 +102,8 @@ export async function carregarValoresDosLeads(
     const itens = (is ?? []).filter(
       (i) => i.proposta_id === p.id,
     ) as unknown as Parameters<typeof valorFinalDaProposta>[0];
-    const total = valorFinalDaProposta(itens)?.total ?? 0;
+    const total =
+      valorFinalDaProposta(itens, MESES_PADRAO_RECORRENCIA)?.total ?? 0;
     const lead = p.lead_id as string;
     const atual = mapa.get(lead) ?? { total: 0, propostas: 0 };
     mapa.set(lead, {
