@@ -674,23 +674,34 @@ export default async function PedidoPage({
       clienteFicha?.rodadas_ajuste ?? 2,
     );
     const outras = dasVersoes.filter((v) => v.id !== paraAprovar?.id);
-    const anotacoesDaArte = (anotacoesBd ?? [])
-      .filter((a) => a.versao_id === paraAprovar?.id)
-      .map((a) => ({
-        arquivo_id: (a.arquivo_id as string | null) ?? null,
-        id: a.id as string,
-        x: Number(a.x),
-        y: Number(a.y),
-        texto: a.texto as string,
-        origem: a.origem as "equipe" | "cliente",
-        criado_em: a.criado_em as string,
-        resolvida: a.resolvida_em !== null,
-        autor:
-          a.origem === "cliente"
-            ? "Cliente"
-            : (a.criado_por && nomeDe(a.criado_por as string)) || "Equipe",
-        podeRemover: a.criado_por === pessoa.id || gestao,
-      }));
+    const anotacoesDaVersao = (versaoId: string | undefined) =>
+      (anotacoesBd ?? [])
+        .filter((a) => a.versao_id === versaoId)
+        .map((a) => ({
+          arquivo_id: (a.arquivo_id as string | null) ?? null,
+          id: a.id as string,
+          x: Number(a.x),
+          y: Number(a.y),
+          texto: a.texto as string,
+          origem: a.origem as "equipe" | "cliente",
+          criado_em: a.criado_em as string,
+          resolvida: a.resolvida_em !== null,
+          autor:
+            a.origem === "cliente"
+              ? "Cliente"
+              : (a.criado_por && nomeDe(a.criado_por as string)) || "Equipe",
+          podeRemover: a.criado_por === pessoa.id || gestao,
+        }));
+    const anotacoesDaArte = anotacoesDaVersao(paraAprovar?.id);
+    // etapa de trabalho devolvida: o que o cliente (ou a revisão) pediu na última versão com comentários,
+    // mesmo que essa versão já tenha sido substituída ou reaberta
+    const versaoComentada =
+      t.tipo === "trabalho" && t.motivo_devolucao && t.status === "em_andamento"
+        ? [...dasVersoes]
+            .sort((a, b) => b.numero - a.numero)
+            .find((v) => anotacoesDaVersao(v.id).length > 0)
+        : undefined;
+    const anotacoesAnteriores = anotacoesDaVersao(versaoComentada?.id);
     const comentarios = (comentariosBd ?? [])
       .filter((c) => c.peca_id === peca.id)
       .map((c) => ({
@@ -1030,6 +1041,32 @@ export default async function PedidoPage({
               <p className="rounded-lg bg-orange-50 px-3 py-2 text-sm text-orange-800">
                 <strong>Devolvida:</strong> {t.motivo_devolucao}
               </p>
+            )}
+
+            {versaoComentada && (
+              <section
+                aria-label="Comentários da versão anterior"
+                className="rounded-xl border-2 border-orange-300 bg-card p-4"
+              >
+                <h3 className="mb-1 text-sm font-semibold">
+                  Comentários na versão {versaoComentada.numero}
+                </h3>
+                {versaoComentada.comentario_decisao && (
+                  <p className="mb-3 text-sm text-muted-foreground">
+                    {versaoComentada.comentario_decisao}
+                  </p>
+                )}
+                <PaginasDaVersao
+                  versao={versaoComentada}
+                  extras={extrasDeVersoes}
+                  urls={urls}
+                  pedidoId={pedido.id}
+                  anotacoes={anotacoesAnteriores}
+                  anotavel={false}
+                  podeComentar={false}
+                  podeResolver
+                />
+              </section>
             )}
 
             {(aprovInterna || aprovCliente) && (
