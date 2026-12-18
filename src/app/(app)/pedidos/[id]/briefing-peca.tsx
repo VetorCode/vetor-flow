@@ -57,7 +57,10 @@ export function BriefingDaPeca({
               <div
                 key={c.chave}
                 className={cn(
-                  c.chave === "objetivo" || c.chave === "mensagem_principal"
+                  c.chave === "objetivo" ||
+                    c.chave === "mensagem_principal" ||
+                    c.chave === "headline" ||
+                    c.chave === "texto_card"
                     ? "sm:col-span-2"
                     : undefined,
                 )}
@@ -143,26 +146,28 @@ export function BriefingDaPeca({
       {mostrarConteudo && (
         <div>
           <Recolhivel
-            titulo="Conteúdo"
+            titulo="Legenda do post"
             resumo={conteudo ? conteudo.split("\n")[0] : null}
           >
             {conteudo ? (
-              <p className="rounded-lg border bg-card px-3 py-2.5 text-sm whitespace-pre-wrap">
+              <p className="rounded-lg border-2 border-primary/40 bg-card px-3 py-2.5 text-sm whitespace-pre-wrap">
                 {conteudo}
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">
-                O conteúdo ainda não foi escrito.
+                A legenda ainda não foi escrita.
               </p>
             )}
           </Recolhivel>
           {podeEditarConteudo && (
             <details
               open={conteudoEmAndamento}
-              className="mt-2 rounded-lg border bg-card"
+              className="mt-2 rounded-lg border-2 border-primary/40 bg-card"
             >
               <summary className="cursor-pointer px-4 py-2.5 text-sm font-medium">
-                {conteudo ? "Editar conteúdo" : "Escrever conteúdo"}
+                {conteudo
+                  ? "Editar legenda do post"
+                  : "Escrever a legenda do post"}
               </summary>
               <FormAcao
                 acao={salvarBriefing}
@@ -172,8 +177,12 @@ export function BriefingDaPeca({
                 <input type="hidden" name="pedido_id" value={pedidoId} />
                 <input type="hidden" name="peca_id" value={pecaId} />
                 <input type="hidden" name="secao" value="conteudo" />
-                <label htmlFor={`c-${pecaId}`} className="sr-only">
-                  Conteúdo de {peca}
+                <label htmlFor={`c-${pecaId}`} className="text-sm font-medium">
+                  Legenda do post
+                  <span className="ml-1 text-xs font-normal text-muted-foreground">
+                    É o texto que acompanha a arte quando for publicada. Se a
+                    peça for vídeo, escreva aqui também o roteiro.
+                  </span>
                 </label>
                 <textarea
                   id={`c-${pecaId}`}
@@ -181,11 +190,11 @@ export function BriefingDaPeca({
                   defaultValue={briefing?.conteudo ?? ""}
                   maxLength={20000}
                   rows={8}
-                  placeholder="Legenda, roteiro ou texto da peça"
+                  placeholder="Escreva a legenda como vai ser postada"
                   className={area}
                 />
                 <div>
-                  <BotaoEnviar>Salvar conteúdo</BotaoEnviar>
+                  <BotaoEnviar>Salvar legenda</BotaoEnviar>
                 </div>
               </FormAcao>
             </details>

@@ -175,6 +175,31 @@ describe("briefing", () => {
     });
   });
 
+  it("briefing guarda headline, texto do card e chamada para ação (opcional); só o atendimento edita", async () => {
+    await como(c.pessoas.atendA, c.agA, async (q) => {
+      const x = await umPost(q);
+      await x.briefing({
+        ...BRIEFING,
+        headline: "Plantio sem pressa",
+        texto_card: "Condições especiais até sexta",
+      });
+      const [b] = await q<{
+        headline: string;
+        texto_card: string;
+        chamada_acao: string | null;
+      }>("select headline, texto_card, chamada_acao from peca_briefings");
+      expect(b).toEqual({
+        headline: "Plantio sem pressa",
+        texto_card: "Condições especiais até sexta",
+        chamada_acao: null,
+      });
+      await eu(c.pessoas.designerA);
+      await expect(
+        t.isolado(() => x.briefing({ headline: "Outra" })),
+      ).rejects.toThrow(/preenchido pelo atendimento/);
+    });
+  });
+
   it("designer lê o briefing, mas não o edita; quem não atende o cliente nem vê", async () => {
     await como(c.pessoas.atendA, c.agA, async (q) => {
       const x = await umPost(q);

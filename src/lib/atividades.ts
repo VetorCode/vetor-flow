@@ -73,6 +73,8 @@ const NOMES_CAMPO: Record<string, string> = {
   objetivo: "objetivo",
   publico: "público",
   mensagem_principal: "mensagem principal",
+  headline: "headline",
+  texto_card: "texto do card",
   chamada_acao: "chamada para ação",
   referencias: "referências",
   observacoes: "observações",

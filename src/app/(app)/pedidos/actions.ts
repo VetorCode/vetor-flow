@@ -463,6 +463,8 @@ const CAMPOS_DO_BRIEFING = [
   "objetivo",
   "publico",
   "mensagem_principal",
+  "headline",
+  "texto_card",
   "chamada_acao",
   "referencias",
   "observacoes",
@@ -498,9 +500,16 @@ export async function salvarBriefing(
     p_campos: campos,
   });
   if (error) return { erro: traduzirErroBanco(error) };
+  // O texto escrito na etapa de conteúdo é a legenda do post: a prévia "como vai ficar postado" usa o mesmo texto.
+  if (secao.data === "conteudo") {
+    await supabase.rpc("definir_legenda_peca", {
+      p_peca: peca.data,
+      p_legenda: campos.conteudo.slice(0, 2200),
+    });
+  }
   return pronto(
     pedido.data,
-    secao.data === "conteudo" ? "Conteúdo salvo." : "Briefing salvo.",
+    secao.data === "conteudo" ? "Legenda salva." : "Briefing salvo.",
   );
 }
 

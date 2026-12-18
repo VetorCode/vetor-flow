@@ -22,15 +22,27 @@ export const CAMPOS_BRIEFING = [
     obrigatorio: true,
   },
   {
-    chave: "publico",
-    rotulo: "Público",
-    ajuda: "Para quem a peça fala.",
+    chave: "headline",
+    rotulo: "Headline",
+    ajuda: "O título que vai na arte.",
+    obrigatorio: false,
+  },
+  {
+    chave: "texto_card",
+    rotulo: "Texto do card",
+    ajuda: "O texto que vai na arte, abaixo da headline.",
     obrigatorio: false,
   },
   {
     chave: "chamada_acao",
-    rotulo: "Chamada para ação",
-    ajuda: "O que a pessoa deve fazer depois de ver.",
+    rotulo: "Chamada para ação (se houver)",
+    ajuda: "O que a pessoa deve fazer depois de ver. Não é obrigatória.",
+    obrigatorio: false,
+  },
+  {
+    chave: "publico",
+    rotulo: "Público",
+    ajuda: "Para quem a peça fala.",
     obrigatorio: false,
   },
   {

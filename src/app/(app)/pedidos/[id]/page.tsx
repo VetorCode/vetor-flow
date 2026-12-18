@@ -253,7 +253,7 @@ export default async function PedidoPage({
     ? await supabase
         .from("peca_briefings")
         .select(
-          "peca_id, objetivo, publico, mensagem_principal, chamada_acao, referencias, observacoes, conteudo",
+          "peca_id, objetivo, publico, mensagem_principal, headline, texto_card, chamada_acao, referencias, observacoes, conteudo",
         )
         .in(
           "peca_id",
