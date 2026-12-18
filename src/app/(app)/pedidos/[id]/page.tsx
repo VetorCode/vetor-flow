@@ -1700,12 +1700,23 @@ export default async function PedidoPage({
                     itens={recentes.map((v) => itemDaVersao(v, false))}
                   />
                 )}
-                {recentes.length > 0 &&
-                  midiasDaVersao(recentes[0], extrasDeVersoes, urls).length >
-                    0 && (
+                {(() => {
+                  const comArte = recentes.find(
+                    (v) => midiasDaVersao(v, extrasDeVersoes, urls).length > 0,
+                  );
+                  if (!comArte) {
+                    return (
+                      <p className="rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                        {recentes.length
+                          ? 'Prévia "como vai ficar postado": a versão enviada não é imagem nem vídeo (por exemplo, PDF), então não há como simular o feed.'
+                          : 'Prévia "como vai ficar postado": aparece assim que o design subir a primeira arte desta peça.'}
+                      </p>
+                    );
+                  }
+                  return (
                     <details className="rounded-lg border bg-muted/30 px-3 py-2">
                       <summary className="cursor-pointer text-sm font-medium">
-                        Ver como vai ficar postado (versão {recentes[0].numero})
+                        Ver como vai ficar postado (versão {comArte.numero})
                       </summary>
                       <div className="pt-3 pb-1">
                         {!peca.legenda && (
@@ -1719,14 +1730,15 @@ export default async function PedidoPage({
                           plataforma={peca.plataforma}
                           legenda={peca.legenda}
                           midias={midiasDaVersao(
-                            recentes[0],
+                            comArte,
                             extrasDeVersoes,
                             urls,
                           )}
                         />
                       </div>
                     </details>
-                  )}
+                  );
+                })()}
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-3 px-5 py-4">
