@@ -64,6 +64,8 @@ import { EnviarVersao } from "../enviar-versao";
 import { Devolver } from "../devolver";
 import { ReabrirPeca } from "../reabrir";
 import { LegendaDaPeca } from "../legenda";
+import { PreviaComoPostado } from "@/components/previa-como-postado";
+import { midiasDaVersao } from "@/lib/previa";
 import { CamposPedido, type PedidoForm } from "../campos";
 import { Triagem } from "./triagem";
 import { PainelReferencias } from "../referencias";
@@ -1698,6 +1700,33 @@ export default async function PedidoPage({
                     itens={recentes.map((v) => itemDaVersao(v, false))}
                   />
                 )}
+                {recentes.length > 0 &&
+                  midiasDaVersao(recentes[0], extrasDeVersoes, urls).length >
+                    0 && (
+                    <details className="rounded-lg border bg-muted/30 px-3 py-2">
+                      <summary className="cursor-pointer text-sm font-medium">
+                        Ver como vai ficar postado (versão {recentes[0].numero})
+                      </summary>
+                      <div className="pt-3 pb-1">
+                        {!peca.legenda && (
+                          <p className="mb-2 text-center text-xs text-amber-700">
+                            A legenda ainda não foi preenchida. Use o botão
+                            Legenda desta peça.
+                          </p>
+                        )}
+                        <PreviaComoPostado
+                          perfil={cliente?.nome ?? "perfil"}
+                          plataforma={peca.plataforma}
+                          legenda={peca.legenda}
+                          midias={midiasDaVersao(
+                            recentes[0],
+                            extrasDeVersoes,
+                            urls,
+                          )}
+                        />
+                      </div>
+                    </details>
+                  )}
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-3 px-5 py-4">
