@@ -945,3 +945,25 @@ export async function revogarLinksAprovacao(
   if (error) return { erro: traduzirErroBanco(error) };
   return { revogados: true };
 }
+
+/** Legenda do post: aparece na prévia "como postado" que o cliente vê ao aprovar. */
+export async function salvarLegendaPeca(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const id = uuid.safeParse(form.get("id"));
+  const legenda = z
+    .string()
+    .max(2200, "A legenda aceita até 2.200 caracteres.")
+    .safeParse(form.get("legenda") ?? "");
+  if (!pedido.success || !id.success) return { erro: "Peça inválida." };
+  if (!legenda.success) return { erro: legenda.error.issues[0].message };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("definir_legenda_peca", {
+    p_peca: id.data,
+    p_legenda: legenda.data,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(pedido.data, "Legenda salva.");
+}

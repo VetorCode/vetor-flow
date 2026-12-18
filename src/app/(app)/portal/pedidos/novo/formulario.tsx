@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Paperclip } from "lucide-react";
+import { CircleCheck, Paperclip } from "lucide-react";
 import { Mensagem } from "@/components/auth-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -98,25 +98,77 @@ export function FormularioPedidoCliente({
     if (entrada.current) entrada.current.value = "";
   }
   const [aviso, setAviso] = useState<string | null>(null);
+  const [tituloEnviado, setTituloEnviado] = useState("");
 
   if (estado.ok) {
     return (
-      <div className="flex max-w-xl flex-col gap-4 rounded-xl border bg-card p-6">
-        <Mensagem tipo="aviso">{estado.ok}</Mensagem>
-        {envio.andamento && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {envio.texto} Não feche esta página.
-          </p>
-        )}
-        {!envio.andamento && envio.falhas.length > 0 && (
-          <Mensagem tipo="erro">
-            Alguns arquivos não subiram: {envio.falhas.join(" ")} Mande-os ao
-            atendimento por mensagem.
-          </Mensagem>
-        )}
-        <Button asChild className="w-fit">
-          <Link href="/portal/pedidos">Ver meus pedidos</Link>
-        </Button>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pedido-recebido"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      >
+        <div className="flex w-full max-w-md flex-col gap-4 rounded-2xl border bg-card p-6 shadow-xl">
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700"
+            >
+              <CircleCheck className="size-6" />
+            </span>
+            <div className="min-w-0">
+              <h2
+                id="pedido-recebido"
+                className="text-lg font-bold tracking-tight"
+              >
+                Recebemos o seu pedido
+              </h2>
+              {tituloEnviado && (
+                <p className="truncate text-sm text-muted-foreground">
+                  {tituloEnviado}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="text-sm">
+            <p className="mb-1.5 font-medium">O que acontece agora</p>
+            <ol className="flex list-decimal flex-col gap-1 pl-5 text-muted-foreground">
+              <li>O atendimento da agência analisa o seu pedido.</li>
+              <li>
+                Você recebe a confirmação com a data de entrega em até 4 horas
+                úteis.
+              </li>
+              <li>
+                Acompanhe tudo em <strong>Meus pedidos</strong>. Avisamos por
+                notificação a cada novidade.
+              </li>
+            </ol>
+          </div>
+          {envio.andamento && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {envio.texto} Não feche esta página.
+            </p>
+          )}
+          {!envio.andamento && envio.falhas.length > 0 && (
+            <Mensagem tipo="erro">
+              Alguns arquivos não subiram: {envio.falhas.join(" ")} Mande-os ao
+              atendimento por mensagem.
+            </Mensagem>
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={envio.andamento}
+              onClick={() => window.location.reload()}
+            >
+              Fazer outro pedido
+            </Button>
+            <Button asChild disabled={envio.andamento}>
+              <Link href="/portal/pedidos">Ver meus pedidos</Link>
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -124,6 +176,10 @@ export function FormularioPedidoCliente({
   return (
     <form
       action={acao}
+      onSubmit={(e) => {
+        const t = new FormData(e.currentTarget).get("titulo");
+        setTituloEnviado(typeof t === "string" ? t.trim() : "");
+      }}
       className="flex max-w-xl flex-col gap-4 rounded-xl border bg-card p-6"
       noValidate
     >

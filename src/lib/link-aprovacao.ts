@@ -28,6 +28,7 @@ export type DadosDoLink = {
   peca: {
     titulo: string;
     plataforma: string | null;
+    legenda: string | null;
     data_publicacao: string | null;
     status: string;
     rodadas_usadas: number;

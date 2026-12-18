@@ -1,3 +1,5 @@
+import { PreviaComoPostado } from "@/components/previa-como-postado";
+import { midiasDaVersao } from "@/lib/previa";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Marca, MarcaDaAgencia } from "@/components/marca";
@@ -101,6 +103,38 @@ async function Conteudo({ params }: { params: Promise<{ token: string }> }) {
               url={urls.get(a.caminho)}
             />
           ))}
+          {atual.estado === "enviada" &&
+            midiasDaVersao(
+              atual,
+              (atual.arquivos ?? []).map((a, n) => ({
+                ...a,
+                versao_id: atual.id,
+                ordem: n,
+              })),
+              urls,
+            ).length > 0 && (
+              <details className="rounded-lg border bg-muted/30 px-3 py-2">
+                <summary className="cursor-pointer text-sm font-medium">
+                  Ver como vai ficar postado
+                </summary>
+                <div className="pt-3 pb-1">
+                  <PreviaComoPostado
+                    perfil={dados.cliente}
+                    plataforma={dados.peca.plataforma}
+                    legenda={dados.peca.legenda}
+                    midias={midiasDaVersao(
+                      atual,
+                      (atual.arquivos ?? []).map((a, n) => ({
+                        ...a,
+                        versao_id: atual.id,
+                        ordem: n,
+                      })),
+                      urls,
+                    )}
+                  />
+                </div>
+              </details>
+            )}
           {atual.observacao && (
             <p className="rounded-md bg-muted px-3 py-2 text-sm">
               {atual.observacao}

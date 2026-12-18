@@ -63,6 +63,7 @@ import { LinkAprovacao } from "../link-aprovacao";
 import { EnviarVersao } from "../enviar-versao";
 import { Devolver } from "../devolver";
 import { ReabrirPeca } from "../reabrir";
+import { LegendaDaPeca } from "../legenda";
 import { CamposPedido, type PedidoForm } from "../campos";
 import { Triagem } from "./triagem";
 import { PainelReferencias } from "../referencias";
@@ -97,6 +98,7 @@ type Peca = {
   titulo: string;
   formato_id: string;
   plataforma: string | null;
+  legenda: string | null;
   data_publicacao: string | null;
   status: StatusPeca;
   excedente: boolean;
@@ -181,7 +183,7 @@ export default async function PedidoPage({
     supabase
       .from("pecas")
       .select(
-        "id, titulo, formato_id, plataforma, data_publicacao, status, excedente, rodadas_ajuste_usadas, tema_id, marca_id",
+        "id, titulo, formato_id, plataforma, legenda, data_publicacao, status, excedente, rodadas_ajuste_usadas, tema_id, marca_id",
       )
       .eq("pedido_id", id)
       .is("excluido_em", null)
@@ -1591,6 +1593,13 @@ export default async function PedidoPage({
                   </span>
                 )}
               </span>
+              {!["cancelada", "concluida"].includes(peca.status) && (
+                <LegendaDaPeca
+                  pedidoId={pedido.id}
+                  pecaId={peca.id}
+                  legenda={peca.legenda}
+                />
+              )}
               {podeTriar &&
                 !["cancelada", "concluida", "publicada"].includes(
                   peca.status,

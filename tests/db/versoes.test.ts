@@ -340,6 +340,41 @@ describe("decisão do cliente", () => {
     });
   });
 
+  it("legenda da peça: a equipe escreve, o cliente não, e o limite vale", async () => {
+    await t.isolado(async () => {
+      await como(c.pessoas.gestorA, c.agA, async (q) => {
+        const x = await umPost(q);
+        await q("select definir_legenda_peca($1, $2)", [
+          x.peca,
+          "  Novo carregador chegando  ",
+        ]);
+        const [r] = await q<{ legenda: string }>(
+          "select legenda from pecas where id = $1",
+          [x.peca],
+        );
+        expect(r.legenda).toBe("Novo carregador chegando");
+        await expect(
+          t.isolado(() =>
+            q("select definir_legenda_peca($1, $2)", [
+              x.peca,
+              "a".repeat(2201),
+            ]),
+          ),
+        ).rejects.toThrow(/2\.200/);
+        await eu(c.pessoas.clienteA);
+        try {
+          await expect(
+            t.isolado(() =>
+              q("select definir_legenda_peca($1, 'x')", [x.peca]),
+            ),
+          ).rejects.toThrow(/equipe/);
+        } finally {
+          await eu(c.pessoas.gestorA);
+        }
+      });
+    });
+  });
+
   it("reabrir peça aprovada: gestão e atendimento escolhem a etapa de volta; a versão aprovada é substituída", async () => {
     await t.isolado(async () => {
       await liberar(c.pessoas.clienteA);

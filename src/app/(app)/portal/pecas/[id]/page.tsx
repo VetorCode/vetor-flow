@@ -1,3 +1,5 @@
+import { PreviaComoPostado } from "@/components/previa-como-postado";
+import { midiasDaVersao } from "@/lib/previa";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -52,7 +54,7 @@ export default async function PecaDoPortal({
   const { data: peca } = await supabase
     .from("pecas")
     .select(
-      "id, pedido_id, cliente_id, titulo, plataforma, data_publicacao, status, rodadas_ajuste_usadas",
+      "id, pedido_id, cliente_id, titulo, plataforma, legenda, data_publicacao, status, rodadas_ajuste_usadas",
     )
     .eq("id", id)
     .is("excluido_em", null)
@@ -86,7 +88,7 @@ export default async function PecaDoPortal({
       .maybeSingle(),
     supabase
       .from("clientes")
-      .select("rodadas_ajuste")
+      .select("nome, rodadas_ajuste")
       .eq("id", peca.cliente_id)
       .maybeSingle(),
   ]);
@@ -278,6 +280,24 @@ export default async function PecaDoPortal({
                   grande={v.estado === "enviada"}
                 />
               </div>
+              {v.estado === "enviada" &&
+                midiasDaVersao(v, extras, urls).length > 0 && (
+                  <details className="mt-3 rounded-lg border bg-muted/30 px-3 py-2">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Ver como vai ficar postado
+                    </summary>
+                    <div className="pt-3 pb-1">
+                      <PreviaComoPostado
+                        perfil={
+                          (cliente?.nome as string | undefined) ?? "perfil"
+                        }
+                        plataforma={peca.plataforma as string | null}
+                        legenda={peca.legenda as string | null}
+                        midias={midiasDaVersao(v, extras, urls)}
+                      />
+                    </div>
+                  </details>
+                )}
               {v.observacao && (
                 <p className="mt-2 text-muted-foreground">{v.observacao}</p>
               )}
