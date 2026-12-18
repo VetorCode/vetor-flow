@@ -1062,10 +1062,23 @@ export default async function PedidoPage({
                   urls={urls}
                   pedidoId={pedido.id}
                   anotacoes={anotacoesAnteriores}
-                  anotavel={false}
+                  anotavel
                   podeComentar={false}
                   podeResolver
                 />
+                <ol className="mt-3 flex list-decimal flex-col gap-1 pl-5 text-sm">
+                  {anotacoesAnteriores.map((a) => (
+                    <li
+                      key={a.id}
+                      className={a.resolvida ? "line-through opacity-60" : ""}
+                    >
+                      <span className="text-xs text-muted-foreground">
+                        {a.autor}:{" "}
+                      </span>
+                      {a.texto}
+                    </li>
+                  ))}
+                </ol>
               </section>
             )}
 
