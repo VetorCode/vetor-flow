@@ -17,7 +17,12 @@ function atualizar(id?: string) {
 }
 
 const uuid = z.string().uuid();
-const texto = (max: number) => z.string().trim().max(max).default("");
+const texto = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Texto longo demais: o máximo é ${max} letras.`)
+    .default("");
 
 const item = z.object({
   titulo: z
@@ -26,7 +31,18 @@ const item = z.object({
     .min(2, "Cada item precisa de um nome.")
     .max(160, "Nome do item longo demais."),
   descricao: texto(2000),
-  inclui: z.array(z.string().trim().max(200)).max(30).default([]),
+  inclui: z
+    .array(
+      z
+        .string()
+        .trim()
+        .max(
+          600,
+          'Um item de "O que inclui" passou de 600 letras. Divida em linhas menores.',
+        ),
+    )
+    .max(30, 'No máximo 30 linhas em "O que inclui".')
+    .default([]),
   etapa: texto(60),
   prazo: texto(60),
   incluido: z.boolean().default(true),
@@ -237,7 +253,18 @@ const novoServico = z.object({
     .min(2, "Dê um nome ao serviço.")
     .max(80, "Nome longo demais."),
   descricao: texto(2000),
-  inclui: z.array(z.string().trim().max(200)).max(30).default([]),
+  inclui: z
+    .array(
+      z
+        .string()
+        .trim()
+        .max(
+          600,
+          'Um item de "O que inclui" passou de 600 letras. Divida em linhas menores.',
+        ),
+    )
+    .max(30, 'No máximo 30 linhas em "O que inclui".')
+    .default([]),
   valor: z.string().max(20).default(""),
   periodicidade: z.enum(["mensal", "vigencia", "avulso"]),
 });
