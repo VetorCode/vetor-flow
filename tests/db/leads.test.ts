@@ -28,7 +28,7 @@ const salvar = (
   persistente<{ salvar_lead: string }>(
     p,
     c.agA,
-    "select salvar_lead($1, $2, 'João', 'joao@boavista.example', '66999990000', 'indicacao', null, 25000, 'Ligar para marcar reunião', '2099-01-10', null)",
+    "select salvar_lead($1, $2, 'João', 'joao@boavista.example', '66999990000', 'site', null, 25000, 'Ligar para marcar reunião', '2099-01-10', null)",
     [id, empresa],
   ).then((r) => r[0].salvar_lead);
 const etapa = (p: P, id: string, e: string, motivo: string | null = null) =>
@@ -173,5 +173,45 @@ describe("leads", () => {
     expect(lista.map((r) => (r as { id: string }).id)).not.toContain(
       descartado,
     );
+  });
+});
+
+describe("lead por indicação", () => {
+  const por = (
+    nome: string | null,
+    tel: string | null,
+    comissao: string | null,
+  ) =>
+    persistente(
+      c.pessoas.atendA,
+      c.agA,
+      "select salvar_lead(null, 'Fazenda Indicada', null, null, null, 'indicacao', null, null, null, null, null, $1, $2, $3) as id",
+      [nome, tel, comissao],
+    );
+
+  it("exige nome, telefone e a observação da comissão", async () => {
+    await recusa(() => por(null, "66999990000", "sem comissão"));
+    await recusa(() => por("Carlos", null, "sem comissão"));
+    await recusa(() => por("Carlos", "123", "sem comissão"));
+    await recusa(() => por("Carlos", "66999990000", null));
+    const [r] = await por("Carlos", "(66) 99999-0000", "10% do 1º mês");
+    const l = (
+      await db.query(
+        "select indicado_por_nome, indicado_por_telefone, indicacao_comissao from leads where id = $1",
+        [(r as { id: string }).id],
+      )
+    ).rows[0];
+    expect(l).toMatchObject({
+      indicado_por_nome: "Carlos",
+      indicacao_comissao: "10% do 1º mês",
+    });
+  });
+
+  it("outras origens não guardam dados de indicação", async () => {
+    const id = await salvar(c.pessoas.atendA, "Fazenda Site");
+    const l = (
+      await db.query("select indicado_por_nome from leads where id = $1", [id])
+    ).rows[0];
+    expect(l.indicado_por_nome).toBeNull();
   });
 });

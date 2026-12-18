@@ -33,7 +33,7 @@ beforeAll(async () => {
     await persistente<{ salvar_lead: string }>(
       c.pessoas.atendA,
       c.agA,
-      "select salvar_lead(null, 'Fazenda Boa Vista', null, null, null, 'indicacao', null, null, null, null, null)",
+      "select salvar_lead(null, 'Fazenda Boa Vista', null, null, null, 'site', null, null, null, null, null)",
     )
   )[0].salvar_lead;
 });

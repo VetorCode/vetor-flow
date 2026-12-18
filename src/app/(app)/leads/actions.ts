@@ -34,6 +34,9 @@ const lead = z.object({
   origem: z.enum(ORIGENS_LEAD),
   proxima_acao: texto(200),
   observacoes: texto(2000),
+  indicado_por_nome: texto(120),
+  indicado_por_telefone: texto(30),
+  indicacao_comissao: texto(500),
 });
 
 export async function salvarLead(
@@ -72,6 +75,9 @@ export async function salvarLead(
     p_proxima_acao: r.data.proxima_acao,
     p_proxima_acao_em: quando?.data ?? null,
     p_observacoes: r.data.observacoes,
+    p_indicado_nome: r.data.indicado_por_nome,
+    p_indicado_telefone: r.data.indicado_por_telefone,
+    p_indicacao_comissao: r.data.indicacao_comissao,
   });
   if (error) return { erro: traduzirErroBanco(error) };
   atualizar(novo as string);

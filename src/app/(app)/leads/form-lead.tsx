@@ -1,6 +1,6 @@
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { Input } from "@/components/ui/input";
-import { ORIGENS_LEAD, ROTULO_ORIGEM_LEAD } from "@/lib/leads";
+import { CampoOrigem } from "./campo-origem";
 import { salvarLead } from "./actions";
 import type { LeadLinha, Responsavel } from "./dados";
 
@@ -34,20 +34,7 @@ export function FormLead({
           required
         />
       </label>
-      <label className={campo}>
-        Origem
-        <select
-          name="origem"
-          className={seletor}
-          defaultValue={lead?.origem ?? "indicacao"}
-        >
-          {ORIGENS_LEAD.map((o) => (
-            <option key={o} value={o}>
-              {ROTULO_ORIGEM_LEAD[o]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <CampoOrigem lead={lead} />
       <label className={campo}>
         Contato
         <Input

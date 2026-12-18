@@ -18,10 +18,13 @@ export type LeadLinha = {
   proxima_acao_em: string | null;
   observacoes: string | null;
   cliente_id: string | null;
+  indicado_por_nome: string | null;
+  indicado_por_telefone: string | null;
+  indicacao_comissao: string | null;
 };
 
 export const COLUNAS_LEAD =
-  "id, empresa, contato_nome, contato_email, contato_telefone, origem, responsavel_id, etapa, motivo_perda, valor_estimado, proxima_acao, proxima_acao_em, observacoes, cliente_id";
+  "id, empresa, contato_nome, contato_email, contato_telefone, origem, responsavel_id, etapa, motivo_perda, valor_estimado, proxima_acao, proxima_acao_em, observacoes, cliente_id, indicado_por_nome, indicado_por_telefone, indicacao_comissao";
 
 /** Só a equipe com "propostas.editar" (o comercial) entra; o banco confere de novo (RLS). */
 export async function exigirAcessoComercial() {

@@ -34,7 +34,7 @@ beforeAll(async () => {
   const lead = (
     await rpc(
       c.pessoas.atendA,
-      "select salvar_lead(null, 'Fazenda X', null, null, null, 'indicacao', null, null, null, null, null) as id",
+      "select salvar_lead(null, 'Fazenda X', null, null, null, 'site', null, null, null, null, null) as id",
     )
   )[0] as { id: string };
   reuniao = (
