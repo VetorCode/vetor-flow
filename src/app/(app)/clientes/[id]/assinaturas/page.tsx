@@ -43,10 +43,10 @@ async function Conteudo({ params }: Pick<PageProps<"/clientes/[id]/assinaturas">
     .maybeSingle()
     .overrideTypes<{
       logo_url: string; rodape: string; habilitada: boolean; fundo_modelo?: string; textura_modelo?: string;
-      layout_modelo?: string; cor_destaque?: string;
+      layout_modelo?: string; cor_destaque?: string; cliente_opera?: boolean;
     }, { merge: false }>();
   const campos = "logo_url, rodape, habilitada";
-  const resultado = acesso === "somente-previa" ? { data: null, error: null } : await consultar(`${campos}, fundo_modelo, textura_modelo, layout_modelo, cor_destaque`);
+  const resultado = acesso === "somente-previa" ? { data: null, error: null } : await consultar(`${campos}, fundo_modelo, textura_modelo, layout_modelo, cor_destaque, cliente_opera`);
   const semColunasDoModelo = resultado.error?.code === "42703";
   const { data, error } = semColunasDoModelo ? await consultar(campos) : resultado;
   const somentePrevia = acesso === "somente-previa" || semColunasDoModelo;
@@ -82,6 +82,7 @@ async function Conteudo({ params }: Pick<PageProps<"/clientes/[id]/assinaturas">
       }}
       ativa={cliente.status === "ativo"}
       habilitada={data?.habilitada ?? false}
+      clienteOpera={data?.cliente_opera ?? false}
       somentePrevia={somentePrevia}
       modelos={modelosDaAssinatura(cores, coresDoLogo, data?.fundo_modelo)}
       destaques={destaquesDaAssinatura(cores, coresDoLogo, cor, data?.cor_destaque)}

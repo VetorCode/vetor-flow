@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { assinaturaDoPortal } from "@/lib/assinatura-portal";
 import { atualizarFotoDaAssinatura } from "./foto-actions";
 import { GeradorAssinatura } from "./gerador";
+import { AssinaturasOperadasPeloCliente } from "./operar";
 
 export const metadata: Metadata = { title: "Assinatura de e-mail" };
 
@@ -30,6 +31,17 @@ async function Conteudo() {
         )}
         <Link href="/portal/painel" className="w-fit text-sm font-medium text-primary underline">Voltar ao painel</Link>
       </section>
+    );
+  }
+
+  if (resultado.clienteOpera) {
+    return (
+      <AssinaturasOperadasPeloCliente
+        empresa={resultado.empresa}
+        redes={resultado.redes}
+        site={resultado.marca.site}
+        localizacao={resultado.marca.localizacao}
+      />
     );
   }
 

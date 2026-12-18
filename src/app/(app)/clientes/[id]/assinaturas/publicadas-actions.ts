@@ -32,7 +32,18 @@ export async function publicarAssinatura(clienteId: string, form: FormData): Pro
   if (!z.uuid().safeParse(clienteId).success) return { erro: "Não foi possível identificar a empresa." };
   const { cliente, agencia, podeEditar } = await carregarCliente(clienteId);
   if (!podeEditar || await acessoAssinatura(cliente.id) !== "editar") return SEM_PERMISSAO;
+  return publicarNaFila({ cliente, agencia }, form, [`/clientes/${cliente.id}/assinaturas`]);
+}
 
+/** Publica uma assinatura na fila da empresa. Quem chama já conferiu a permissão (o RLS confere de novo). */
+export async function publicarNaFila(
+  { cliente, agencia }: {
+    cliente: { id: string; nome: string; site: string | null; localizacao: string | null; redes: Record<string, unknown> | null };
+    agencia: string;
+  },
+  form: FormData,
+  telasParaAtualizar: string[],
+): Promise<EstadoAcao> {
   const lida = dadosProfissionais.safeParse(Object.fromEntries(
     ["nome", "email", "cargo", "departamento", "telefone"].map((campo) => [campo, form.get(campo)]),
   ));
@@ -112,7 +123,7 @@ export async function publicarAssinatura(clienteId: string, form: FormData): Pro
   if (error) return { erro: traduzirErroBanco(error) };
 
   // Em lote, a tela atualiza a fila uma vez só, no fim.
-  if (form.get("lote") !== "1") revalidatePath(`/clientes/${cliente.id}/assinaturas`);
+  if (form.get("lote") !== "1") for (const tela of telasParaAtualizar) revalidatePath(tela);
   return { ok: `Assinatura de ${nome} publicada.`, id };
 }
 

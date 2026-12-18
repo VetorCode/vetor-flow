@@ -37,7 +37,7 @@ const opcao = "relative cursor-pointer rounded-lg border border-border/70 bg-car
 export function FormularioAssinatura({
   empresa, redes, kit, ativa, habilitada, somentePrevia, inicial, perfil, acao,
   modelos, destaques, layoutSalvo, destaqueSalvo, fundoSalvo, texturaSalva, texturas, texturaIndisponivel,
-  fila, publicar, retirar,
+  fila, publicar, retirar, papel = "agencia", clienteOpera = false,
 }: {
   empresa: string;
   redes: Record<string, unknown>;
@@ -59,6 +59,10 @@ export function FormularioAssinatura({
   publicar: (form: FormData) => Promise<EstadoAcao>;
   retirar: (id: string) => Promise<EstadoAcao>;
   acao: (estado: EstadoAcao, form: FormData) => Promise<EstadoAcao>;
+  /** "cliente": o próprio cliente opera pelo portal (sem a aba que libera o gerador). */
+  papel?: "agencia" | "cliente";
+  /** A agência liberou o cliente para criar e publicar as assinaturas sozinho. */
+  clienteOpera?: boolean;
 }) {
   const [foto, setFoto] = useState<string | null>(null);
   const [marca, setMarca] = useState(inicial);
@@ -159,6 +163,9 @@ export function FormularioAssinatura({
             <h2 id="t-assinaturas" className="text-lg leading-6 font-semibold tracking-tight">Assinaturas de e-mail</h2>
             {somentePrevia && <span className="rounded-full bg-muted px-2 py-1 text-xs leading-4 font-medium text-muted-foreground">Somente prévia</span>}
           </div>
+          {!somentePrevia && papel === "cliente" && (
+            <BotaoEnviar name="operacao" value="salvar" variante="outline">Salvar modelo</BotaoEnviar>
+          )}
           {!somentePrevia && (
             modo === "planilha" ? (
               <Button type="button" className="h-9" onClick={aoPublicarPlanilha} disabled={lote.publicando || !lote.aPublicar || !fila.disponivel}
@@ -194,7 +201,7 @@ export function FormularioAssinatura({
         <div className="order-2 grid items-start gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
           <Tabs.Root value={aba} onValueChange={setAba} className="min-w-0 rounded-xl border border-border/70 bg-card">
             <Tabs.List aria-label="Configuração da assinatura" className="flex gap-4 overflow-x-auto border-b border-border/70 px-4">
-              {abas.map(([valor, rotulo]) => (
+              {abas.filter(([valor]) => papel === "agencia" || valor !== "portal").map(([valor, rotulo]) => (
                 <Tabs.Trigger key={valor} value={valor} className="-mb-px border-b-2 border-transparent py-3 text-sm leading-5 font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:text-foreground">
                   {rotulo}
                 </Tabs.Trigger>
@@ -346,6 +353,25 @@ export function FormularioAssinatura({
               </p>
               {!ativa && <p className="text-sm leading-5 text-muted-foreground">A empresa precisa estar ativa para liberar o gerador.</p>}
               {alterada && !somentePrevia && <p className="text-xs leading-4 font-medium text-warning">O modelo do portal tem alterações não salvas.</p>}
+              {!somentePrevia && habilitada && (
+                <div className="grid gap-2 rounded-lg border border-border/70 bg-muted/40 p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-sm leading-5 font-semibold">Cliente cria e publica sozinho</h4>
+                    <span className={cn(
+                      "rounded-full px-2 py-1 text-xs leading-4 font-medium",
+                      clienteOpera ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground",
+                    )}>{clienteOpera ? "Liberado" : "Bloqueado"}</span>
+                  </div>
+                  <p className="text-sm leading-5 text-muted-foreground">
+                    Liberado, a empresa edita o modelo, publica assinaturas (uma a uma ou por planilha) e vê a fila no portal, sem a equipe da agência. Bloqueado, cada pessoa só gera a própria assinatura.
+                  </p>
+                  <div>
+                    {clienteOpera
+                      ? <BotaoEnviar name="operacao" value="bloquear_cliente" variante="outline">Bloquear edição pelo cliente</BotaoEnviar>
+                      : <BotaoEnviar name="operacao" value="liberar_cliente" variante="outline" disabled={!ativa}>Liberar edição pelo cliente</BotaoEnviar>}
+                  </div>
+                </div>
+              )}
               {!somentePrevia && (
                 <div className="flex flex-wrap gap-2">
                   {/* Salvar vem primeiro: é o botão que o Enter aciona. */}

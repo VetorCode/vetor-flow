@@ -13,7 +13,7 @@ export async function salvarAssinatura(
   _estado: EstadoAcao,
   form: FormData,
 ): Promise<EstadoAcao> {
-  const operacao = z.enum(["salvar", "habilitar", "desabilitar"]).safeParse(form.get("operacao"));
+  const operacao = z.enum(["salvar", "habilitar", "desabilitar", "liberar_cliente", "bloquear_cliente"]).safeParse(form.get("operacao"));
   if (!operacao.success || !z.uuid().safeParse(clienteId).success) {
     return { erro: "Não foi possível identificar a operação." };
   }
@@ -27,7 +27,13 @@ export async function salvarAssinatura(
   }
 
   const supabase = await criarClienteServidor();
-  if (operacao.data === "desabilitar") {
+  if (operacao.data === "liberar_cliente" || operacao.data === "bloquear_cliente") {
+    const { error } = await supabase.rpc("definir_cliente_opera_assinatura", {
+      p_cliente: clienteId,
+      p_valor: operacao.data === "liberar_cliente",
+    });
+    if (error) return { erro: traduzirErroBanco(error) };
+  } else if (operacao.data === "desabilitar") {
     const { error, data } = await supabase
       .from("assinaturas_email")
       .update({ habilitada: false })
@@ -63,6 +69,8 @@ export async function salvarAssinatura(
       salvar: "Modelo salvo.",
       habilitar: "Assinatura disponível no portal da empresa.",
       desabilitar: "Assinatura desabilitada no portal da empresa.",
+      liberar_cliente: "A empresa já pode criar e publicar as próprias assinaturas pelo portal.",
+      bloquear_cliente: "A empresa voltou a só gerar a própria assinatura.",
     }[operacao.data],
   };
 }
