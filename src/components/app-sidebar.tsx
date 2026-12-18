@@ -27,6 +27,7 @@ import { TrocaEmpresa } from "@/components/troca-empresa";
 import type { Empresa } from "@/lib/empresa-ativa";
 import { MenuLateral } from "@/components/menu-lateral";
 import { NavLink } from "@/components/nav-link";
+import { GrupoCrm } from "@/components/grupo-crm";
 import { GrupoProducao } from "@/components/grupo-producao";
 import { NavServico } from "@/components/nav-servico";
 import type { ServicoMenu } from "@/lib/servicos";
@@ -74,6 +75,29 @@ function ItemMenu({ item }: { item: Item }) {
           {item.selo > 99 ? "99+" : item.selo}
         </span>
       ) : null}
+    </NavLink>
+  );
+}
+
+function SubItemCrm({
+  href,
+  rotulo,
+  children,
+}: {
+  href: string;
+  rotulo: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <NavLink
+      href={href}
+      title={rotulo}
+      className="flex items-center gap-2.5 rounded-md py-1.5 pr-2.5 pl-6 text-[13px] group-data-[modo=icones]/menu:justify-center group-data-[modo=icones]/menu:px-2.5"
+    >
+      {children}
+      <span className="truncate group-data-[modo=icones]/menu:hidden">
+        {rotulo}
+      </span>
     </NavLink>
   );
 }
@@ -203,14 +227,9 @@ export function AppSidebar({
     ...(equipe && verPropostas
       ? [
           {
-            rotulo: "Leads",
-            href: "/leads",
+            rotulo: "CRM",
+            href: "/crm",
             icone: <Target className="size-4" />,
-          },
-          {
-            rotulo: "Propostas",
-            href: "/propostas",
-            icone: <FilePlus2 className="size-4" />,
           },
         ]
       : []),
@@ -323,9 +342,26 @@ export function AppSidebar({
           >
             Gestão
           </div>
-          {gestao.map((i) => (
-            <ItemMenu key={i.rotulo} item={i} />
-          ))}
+          {gestao.map((i) =>
+            i.rotulo === "CRM" ? (
+              <GrupoCrm
+                key={i.rotulo}
+                item={<ItemMenu item={i} />}
+                filhos={
+                  <>
+                    <SubItemCrm href="/leads" rotulo="Leads">
+                      <Target className="size-3.5" />
+                    </SubItemCrm>
+                    <SubItemCrm href="/propostas" rotulo="Propostas">
+                      <FilePlus2 className="size-3.5" />
+                    </SubItemCrm>
+                  </>
+                }
+              />
+            ) : (
+              <ItemMenu key={i.rotulo} item={i} />
+            ),
+          )}
           <ItemMenu
             item={{
               rotulo: "Ajuda",

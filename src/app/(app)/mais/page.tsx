@@ -9,6 +9,7 @@ import {
   CircleHelp,
   FileBarChart2,
   FilePlus2,
+  Target,
   FileText,
   Settings,
   ShieldCheck,
@@ -92,7 +93,8 @@ export default async function MaisPage() {
       <div className="grid grid-cols-2 gap-3">
         {temAssinatura && (
           <Link href="/portal/assinatura" className={botao}>
-            <Signature className="size-6" aria-hidden="true" /> Assinatura de e-mail
+            <Signature className="size-6" aria-hidden="true" /> Assinatura de
+            e-mail
           </Link>
         )}
         {ativo && (
@@ -119,9 +121,17 @@ export default async function MaisPage() {
           </Link>
         )}
         {equipe && temPermissao(permissoes, "propostas.editar") && (
-          <Link href="/propostas" className={botao}>
-            <FilePlus2 className="size-6" aria-hidden="true" /> Propostas
-          </Link>
+          <>
+            <Link href="/crm" className={botao}>
+              <Target className="size-6" aria-hidden="true" /> CRM
+            </Link>
+            <Link href="/leads" className={botao}>
+              <Target className="size-6" aria-hidden="true" /> Leads
+            </Link>
+            <Link href="/propostas" className={botao}>
+              <FilePlus2 className="size-6" aria-hidden="true" /> Propostas
+            </Link>
+          </>
         )}
         {(!equipe ||
           temPermissao(permissoes, "relatorios.ver") ||
