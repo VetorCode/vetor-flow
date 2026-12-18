@@ -340,6 +340,91 @@ describe("decisão do cliente", () => {
     });
   });
 
+  it("reabrir peça aprovada: gestão e atendimento escolhem a etapa de volta; a versão aprovada é substituída", async () => {
+    await t.isolado(async () => {
+      await liberar(c.pessoas.clienteA);
+      await como(c.pessoas.gestorA, c.agA, async (q) => {
+        const x = await aguardandoCliente(q);
+        await aprovarComo(q, c.pessoas.clienteA, x.peca);
+        expect((await x.dados()).status).toBe("aprovada");
+        const etapas = await q<{ id: string; ordem: number; titulo: string }>(
+          "select id, ordem, titulo from tarefas where peca_id = $1 and tipo = 'trabalho' and not pos_publicacao order by ordem",
+          [x.peca],
+        );
+        const destino = etapas[1]; // volta para uma etapa de trabalho do meio
+        const tentar = async (p: Pessoa, motivo = "Aprovado por engano") => {
+          await eu(p);
+          try {
+            await t.isolado(() =>
+              q("select reabrir_peca($1, $2, $3)", [
+                x.peca,
+                destino.id,
+                motivo,
+              ]),
+            );
+          } finally {
+            await eu(c.pessoas.gestorA);
+          }
+        };
+        await expect(tentar(c.pessoas.designerA)).rejects.toThrow(
+          /gestão e o atendimento/,
+        );
+        await expect(tentar(c.pessoas.clienteA)).rejects.toThrow();
+        await expect(tentar(c.pessoas.gestorA, "x")).rejects.toThrow(
+          /Explique/,
+        );
+        // etapa de aprovação não serve de destino
+        const [aprov] = await q<{ id: string }>(
+          "select id from tarefas where peca_id = $1 and tipo = 'aprovacao_cliente'",
+          [x.peca],
+        );
+        await expect(
+          t.isolado(() =>
+            q("select reabrir_peca($1, $2, 'motivo')", [x.peca, aprov.id]),
+          ),
+        ).rejects.toThrow(/etapa de trabalho/);
+
+        await eu(c.pessoas.atendA);
+        await q("select reabrir_peca($1, $2, 'Aprovado por engano')", [
+          x.peca,
+          destino.id,
+        ]);
+        await eu(c.pessoas.gestorA);
+
+        expect(await x.estados()).toEqual(["substituida"]);
+        const d = await x.dados();
+        expect(d.status).toBe("em_producao");
+        expect(d.rodadas_ajuste_usadas).toBe(0); // não conta como ajuste do cliente
+        const ts = await q<{
+          ordem: number;
+          status: string;
+          motivo_devolucao: string | null;
+        }>(
+          "select ordem, status, motivo_devolucao from tarefas where peca_id = $1 order by ordem",
+          [x.peca],
+        );
+        for (const r of ts) {
+          if (r.ordem < destino.ordem) expect(r.status).toBe("concluida");
+          else if (r.ordem === destino.ordem) {
+            expect(r.status).toBe("em_andamento");
+            expect(r.motivo_devolucao).toBe(
+              "Aprovação reaberta: Aprovado por engano",
+            );
+          } else expect(r.status).toBe("pendente");
+        }
+        // peça ainda não aprovada pelo cliente não reabre
+        await expect(
+          t.isolado(() =>
+            q("select reabrir_peca($1, $2, 'motivo valido')", [
+              x.peca,
+              destino.id,
+            ]),
+          ),
+        ).rejects.toThrow(/ainda não foi aprovada/);
+      });
+    });
+  });
+
   async function aprovarComo(q: Consulta, pessoa: Pessoa, peca: string) {
     const [v] = await q<{ id: string }>(
       "select id from versoes where peca_id = $1 and estado = 'enviada'",

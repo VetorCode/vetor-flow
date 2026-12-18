@@ -249,6 +249,37 @@ export async function cancelarPeca(
   return pronto(pedido.data, "Peça cancelada. A franquia foi devolvida.");
 }
 
+/** Desfaz a aprovação do cliente: a peça volta para a etapa de trabalho escolhida. */
+export async function reabrirPeca(
+  _: EstadoAcao,
+  form: FormData,
+): Promise<EstadoAcao> {
+  const pedido = uuid.safeParse(form.get("pedido_id"));
+  const id = uuid.safeParse(form.get("id"));
+  const etapa = uuid.safeParse(form.get("etapa"));
+  const motivo = z
+    .string()
+    .trim()
+    .min(3, "Explique o que precisa mudar.")
+    .max(500, "Motivo longo demais (até 500 letras).")
+    .safeParse(form.get("motivo"));
+  if (!pedido.success || !id.success) return { erro: "Peça inválida." };
+  if (!etapa.success)
+    return { erro: "Escolha a etapa para onde a peça volta." };
+  if (!motivo.success) return { erro: motivo.error.issues[0].message };
+  const { supabase } = await contexto();
+  const { error } = await supabase.rpc("reabrir_peca", {
+    p_peca: id.data,
+    p_tarefa: etapa.data,
+    p_motivo: motivo.data,
+  });
+  if (error) return { erro: traduzirErroBanco(error) };
+  return pronto(
+    pedido.data,
+    "Peça reaberta. A etapa escolhida recebeu o aviso.",
+  );
+}
+
 export async function gerarTarefasDaPeca(
   _: EstadoAcao,
   form: FormData,

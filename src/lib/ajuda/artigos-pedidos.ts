@@ -105,6 +105,12 @@ export const ARTIGOS_PEDIDOS: Artigo[] = [
           "Quando terminar, conclua a etapa. A próxima pessoa recebe o aviso Sua vez.",
         ],
       },
+      { t: "titulo", texto: "Reabrir uma peça aprovada" },
+      {
+        t: "p",
+        texto:
+          "Se o cliente aprovou por engano, a gestão e o atendimento usam Reabrir peça, no cabeçalho da peça. Escolha a etapa de trabalho para onde ela volta e explique o que precisa mudar: quem faz essa etapa recebe o aviso Devolvida. A versão aprovada deixa de valer e as etapas seguintes voltam a aguardar. Não conta como ajuste do cliente. Peça já publicada ou concluída não reabre.",
+      },
       { t: "titulo", texto: "Devolver para a etapa anterior" },
       {
         t: "p",

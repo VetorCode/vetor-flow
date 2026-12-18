@@ -60,6 +60,7 @@ import { DecidirVersao } from "../decidir-versao";
 import { LinkAprovacao } from "../link-aprovacao";
 import { EnviarVersao } from "../enviar-versao";
 import { Devolver } from "../devolver";
+import { ReabrirPeca } from "../reabrir";
 import { CamposPedido, type PedidoForm } from "../campos";
 import { Triagem } from "./triagem";
 import { PainelReferencias } from "../referencias";
@@ -122,6 +123,7 @@ type Tarefa = {
   ordem: number;
   titulo: string;
   tipo: keyof typeof TIPO_TAREFA;
+  pos_publicacao: boolean;
   entrega: Entrega;
   cargo_id: string | null;
   pessoa_id: string | null;
@@ -198,7 +200,7 @@ export default async function PedidoPage({
     ? await supabase
         .from("tarefas")
         .select(
-          "id, peca_id, ordem, titulo, tipo, entrega, cargo_id, pessoa_id, prazo, status, motivo_devolucao, devolucoes",
+          "id, peca_id, ordem, titulo, tipo, pos_publicacao, entrega, cargo_id, pessoa_id, prazo, status, motivo_devolucao, devolucoes",
         )
         .in(
           "peca_id",
@@ -1532,6 +1534,38 @@ export default async function PedidoPage({
                   </span>
                 )}
               </span>
+              {podeTriar &&
+                !["cancelada", "concluida", "publicada"].includes(
+                  peca.status,
+                ) &&
+                doItem.some(
+                  (x) =>
+                    x.tipo === "aprovacao_cliente" && x.status === "concluida",
+                ) &&
+                !doItem.some(
+                  (x) => x.pos_publicacao && x.status === "concluida",
+                ) && (
+                  <ReabrirPeca
+                    pedidoId={pedido.id}
+                    pecaId={peca.id}
+                    peca={peca.titulo}
+                    etapas={doItem
+                      .filter(
+                        (x) =>
+                          x.tipo === "trabalho" &&
+                          !x.pos_publicacao &&
+                          x.status !== "cancelada" &&
+                          x.ordem <
+                            Math.max(
+                              ...doItem
+                                .filter((y) => y.tipo === "aprovacao_cliente")
+                                .map((y) => y.ordem),
+                            ),
+                      )
+                      .sort((a, b) => a.ordem - b.ordem)
+                      .map((x) => ({ id: x.id, titulo: x.titulo }))}
+                  />
+                )}
               {podeTriar &&
                 peca.status !== "cancelada" &&
                 peca.status !== "concluida" && (
