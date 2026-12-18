@@ -27,6 +27,7 @@ export function Comentarios({
   itens,
   podeComentar,
   equipe = [],
+  nomesDestaque = [],
   euId,
 }: {
   pedidoId: string;
@@ -36,6 +37,8 @@ export function Comentarios({
   podeComentar: boolean;
   /** Pessoas da equipe do cliente que podem ser marcadas com @. */
   equipe?: Mencionavel[];
+  /** Nomes (equipe e contatos do cliente) cujas marcações "@" aparecem em destaque nos comentários. */
+  nomesDestaque?: string[];
   /** Quem escreve: não aparece na lista de marcações. */
   euId?: string;
 }) {
@@ -89,7 +92,7 @@ export function Comentarios({
               <p className="whitespace-pre-wrap">
                 <TextoComMencoes
                   texto={c.texto}
-                  nomes={equipe.map((p) => p.nome)}
+                  nomes={[...equipe.map((p) => p.nome), ...nomesDestaque]}
                 />
               </p>
               {c.anexos && c.anexos.length > 0 && (

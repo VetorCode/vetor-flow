@@ -2,11 +2,12 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, Trash2 } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { MenuTarefa } from "@/components/menu-tarefa";
 import { GradeMiniaturas } from "@/components/visualizador";
 import {} from "@/components/anotador-imagem";
+import { BotaoVoltar } from "@/components/voltar";
 import { ModalRota } from "@/components/modal-rota";
 import { tipoDeArquivo, type ItemArquivo } from "@/lib/arquivos";
 import { PaginasDaVersao, type ArquivoExtra } from "../paginas-da-versao";
@@ -1362,6 +1363,10 @@ export default async function PedidoPage({
                 ...equipe.map((m) => ({ id: m.id, nome: m.nome })),
                 ...(etapaDoCliente(t) ? contatosCliente : []),
               ]}
+              nomesDestaque={[
+                ...equipe.map((m) => m.nome),
+                ...contatosCliente.map((m) => m.nome),
+              ]}
               euId={pessoa.id}
             />
           </aside>
@@ -1372,12 +1377,7 @@ export default async function PedidoPage({
 
   return (
     <>
-      <Link
-        href="/pedidos"
-        className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" /> Pedidos
-      </Link>
+      <BotaoVoltar padrao="/pedidos" nomePadrao="Pedidos" />
 
       <header className="-mt-2 flex flex-wrap items-start gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1">

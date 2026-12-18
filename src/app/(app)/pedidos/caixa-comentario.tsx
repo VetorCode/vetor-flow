@@ -12,6 +12,23 @@ export function mencoesDoTexto(texto: string, pessoas: Mencionavel[]) {
   return pessoas.filter((p) => texto.includes(`@${p.nome}`)).map((p) => p.id);
 }
 
+/** Quebra o texto em trechos comuns e menções válidas ("@Nome" de quem está em `nomes`). */
+function partirMencoes(texto: string, nomes: string[]) {
+  if (!nomes.length) return [{ trecho: texto, mencao: false }];
+  const ordenados = [...nomes].sort((a, b) => b.length - a.length);
+  const escapa = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return texto
+    .split(new RegExp(`(@(?:${ordenados.map(escapa).join("|")}))`, "g"))
+    .filter((p) => p !== "")
+    .map((p) => ({
+      trecho: p,
+      mencao: p.startsWith("@") && ordenados.includes(p.slice(1)),
+    }));
+}
+
+/** Estilo da menção, o mesmo enquanto se digita e no comentário publicado. */
+const ESTILO_MENCAO = "rounded bg-primary/15 font-semibold text-primary";
+
 /** Campo de comentário com "@" para marcar alguém da equipe do cliente. */
 export function CaixaComentario({
   id,
@@ -28,6 +45,7 @@ export function CaixaComentario({
   const [busca, setBusca] = useState<string | null>(null);
   const [indice, setIndice] = useState(0);
   const area = useRef<HTMLTextAreaElement>(null);
+  const fundo = useRef<HTMLDivElement>(null);
 
   // o formulário limpa o campo depois de salvar
   useEffect(() => {
@@ -75,41 +93,67 @@ export function CaixaComentario({
       {marcados.map((m) => (
         <input key={m} type="hidden" name="mencoes" value={m} />
       ))}
-      <textarea
-        ref={area}
-        id={id}
-        name="texto"
-        rows={3}
-        required
-        maxLength={4000}
-        value={texto}
-        placeholder={placeholder}
-        role="combobox"
-        aria-expanded={sugestoes.length > 0}
-        aria-controls={`${id}-lista`}
-        aria-autocomplete="list"
-        onChange={(e) => aoDigitar(e.target.value, e.target.selectionStart)}
-        onClick={(e) =>
-          aoDigitar(e.currentTarget.value, e.currentTarget.selectionStart)
-        }
-        onKeyDown={(e) => {
-          if (!sugestoes.length) return;
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
-            setIndice((i) => (i + 1) % sugestoes.length);
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setIndice((i) => (i - 1 + sugestoes.length) % sugestoes.length);
-          } else if (e.key === "Enter" || e.key === "Tab") {
-            e.preventDefault();
-            escolher(sugestoes[indice]);
-          } else if (e.key === "Escape") {
-            e.preventDefault();
-            setBusca(null);
+      <div className="relative rounded-md border border-input bg-card focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
+        {/* camada de baixo: repete o texto e pinta só as menções */}
+        <div
+          ref={fundo}
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-hidden px-2.5 py-2 text-sm break-words whitespace-pre-wrap text-transparent"
+        >
+          {partirMencoes(
+            texto,
+            pessoas.map((p) => p.nome),
+          ).map((t, i) =>
+            t.mencao ? (
+              <mark key={i} className="rounded bg-primary/20 text-transparent">
+                {t.trecho}
+              </mark>
+            ) : (
+              <span key={i}>{t.trecho}</span>
+            ),
+          )}
+          {"\n"}
+        </div>
+        <textarea
+          ref={area}
+          onScroll={(e) => {
+            if (fundo.current)
+              fundo.current.scrollTop = e.currentTarget.scrollTop;
+          }}
+          id={id}
+          name="texto"
+          rows={3}
+          required
+          maxLength={4000}
+          value={texto}
+          placeholder={placeholder}
+          role="combobox"
+          aria-expanded={sugestoes.length > 0}
+          aria-controls={`${id}-lista`}
+          aria-autocomplete="list"
+          onChange={(e) => aoDigitar(e.target.value, e.target.selectionStart)}
+          onClick={(e) =>
+            aoDigitar(e.currentTarget.value, e.currentTarget.selectionStart)
           }
-        }}
-        className="rounded-md border border-input bg-card px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
-      />
+          onKeyDown={(e) => {
+            if (!sugestoes.length) return;
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setIndice((i) => (i + 1) % sugestoes.length);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setIndice((i) => (i - 1 + sugestoes.length) % sugestoes.length);
+            } else if (e.key === "Enter" || e.key === "Tab") {
+              e.preventDefault();
+              escolher(sugestoes[indice]);
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              setBusca(null);
+            }
+          }}
+          className="relative block w-full resize-none bg-transparent px-2.5 py-2 text-sm break-words whitespace-pre-wrap outline-none"
+        />
+      </div>
       {pessoas.length > 0 && (
         <p className="mt-1 text-[11px] text-muted-foreground">
           {ajuda ??
@@ -155,21 +199,15 @@ export function TextoComMencoes({
   texto: string;
   nomes: string[];
 }) {
-  if (!nomes.length) return <>{texto}</>;
-  const ordenados = [...nomes].sort((a, b) => b.length - a.length);
-  const escapa = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const partes = texto.split(
-    new RegExp(`(@(?:${ordenados.map(escapa).join("|")}))`, "g"),
-  );
   return (
     <>
-      {partes.map((p, i) =>
-        p.startsWith("@") && ordenados.includes(p.slice(1)) ? (
-          <strong key={i} className="font-semibold text-primary">
-            {p}
+      {partirMencoes(texto, nomes).map((t, i) =>
+        t.mencao ? (
+          <strong key={i} className={`${ESTILO_MENCAO} px-0.5`}>
+            {t.trecho}
           </strong>
         ) : (
-          <span key={i}>{p}</span>
+          <span key={i}>{t.trecho}</span>
         ),
       )}
     </>

@@ -63,14 +63,16 @@ export default async function NotificacoesPage() {
       ) : (
         <ul className="overflow-hidden rounded-xl border bg-card">
           {itens.map((n) => (
-            <li key={n.id} className="border-b last:border-0">
+            <li key={n.id} className="border-b border-border/80 last:border-0">
               <form action={abrirNotificacao}>
                 <input type="hidden" name="id" value={n.id} />
                 <button
                   type="submit"
                   className={cn(
-                    "flex w-full items-start gap-3 px-5 py-3.5 text-left hover:bg-muted/50",
-                    !n.lida_em && "bg-accent/40",
+                    "flex w-full items-start gap-3 px-5 py-3.5 text-left",
+                    n.lida_em
+                      ? "bg-muted text-muted-foreground hover:bg-muted/70"
+                      : "bg-white text-foreground hover:bg-accent/40 dark:bg-card",
                   )}
                 >
                   <span
