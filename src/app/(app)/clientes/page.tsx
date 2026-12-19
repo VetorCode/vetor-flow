@@ -87,7 +87,7 @@ export default async function ClientesPage() {
                 id="novo-nome"
                 name="nome"
                 required
-                placeholder="Ex.: Agro Sul Sementes"
+                placeholder="Ex.: Nome da empresa"
               />
             </div>
             <div className="flex w-28 flex-col gap-1.5">
@@ -108,7 +108,7 @@ export default async function ClientesPage() {
               <Input
                 id="novo-segmento"
                 name="segmento"
-                placeholder="Agro, imobiliário…"
+                placeholder="Segmento (ex.: saúde, imobiliário…)"
               />
             </div>
             <div className="flex w-52 flex-col gap-1.5">

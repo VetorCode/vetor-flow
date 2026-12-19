@@ -144,7 +144,7 @@ function Campos({
           name="observacao"
           defaultValue={d?.observacao ?? ""}
           maxLength={500}
-          placeholder="Ex.: campanha de sementes, posts nos stories"
+          placeholder="Ex.: campanha do mês, posts nos stories"
           className="h-9"
         />
       </div>

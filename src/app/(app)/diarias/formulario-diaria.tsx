@@ -83,7 +83,7 @@ export function FormularioDiaria({
           name="local"
           required
           maxLength={200}
-          placeholder="Ex.: Fazenda Boa Vista, Sorriso-MT"
+          placeholder="Ex.: Nome do local, cidade-UF"
         />
       </div>
       <div className="flex flex-col gap-2">
@@ -94,7 +94,7 @@ export function FormularioDiaria({
           required
           maxLength={1000}
           className={areaDeTexto}
-          placeholder="Ex.: colheita da soja, entrevistas com o gerente e imagens de drone."
+          placeholder="Ex.: entrevistas com o gerente e imagens de drone."
         />
       </div>
       <div className="flex flex-col gap-2">

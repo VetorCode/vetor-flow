@@ -74,7 +74,7 @@ export function MarcasDoCliente({
               name="nome"
               maxLength={80}
               required
-              placeholder="VIG Sementes"
+              placeholder="Nome da marca"
             />
           </div>
           <div className="flex flex-col gap-1.5">

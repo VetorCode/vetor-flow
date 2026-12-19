@@ -396,7 +396,7 @@ export default async function PlanejamentoPage({
                       name="nome"
                       required
                       maxLength={120}
-                      placeholder="Safra 2027: preparo do solo"
+                      placeholder="Ex.: 1º trimestre: lançamento"
                       className="h-9"
                     />
                   </div>
@@ -502,7 +502,7 @@ export default async function PlanejamentoPage({
                 name="titulo"
                 required
                 maxLength={120}
-                placeholder="Ex.: Safra de verão"
+                placeholder="Ex.: Campanha de lançamento"
                 className="h-9"
               />
             </div>

@@ -1524,7 +1524,7 @@ export default async function PedidoPage({
                 name="justificativa"
                 maxLength={1000}
                 defaultValue={pedido.prazo_justificativa ?? ""}
-                placeholder="Ex.: a equipe está com a campanha de safra até o dia 27"
+                placeholder="Ex.: a equipe está com a campanha do mês até o dia 27"
                 className={cn(seletor, "h-9")}
               />
             </label>

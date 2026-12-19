@@ -791,7 +791,7 @@ export async function arquivarTema(
 }
 
 // ---------------------------------------------------------------------------
-// Marcas do cliente (ex.: Araguaia, VIG Sementes, Baia Nutrição)
+// Marcas do cliente (ex.: marcas ou linhas de produto da empresa)
 // ---------------------------------------------------------------------------
 
 const marcaDoClienteSchema = z.object({
