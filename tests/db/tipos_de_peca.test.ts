@@ -143,4 +143,22 @@ describe("tipos de peça", () => {
       ).rejects.toThrow(/Tipo de peça inválido/);
     });
   });
+
+  it("a equipe informa os tipos ao criar o pedido, e só valores válidos", async () => {
+    await como(c.pessoas.atendA, c.agA, async (q) => {
+      const [p] = await q<{ tipos_solicitados: string[] }>(
+        "insert into pedidos (agencia_id, cliente_id, titulo, tipos_solicitados) values ($1, $2, 'Folder', array['design_impresso']) returning tipos_solicitados",
+        [c.agA, c.clientes.agroSul],
+      );
+      expect(p.tipos_solicitados).toEqual(["design_impresso"]);
+      await expect(
+        t.isolado(() =>
+          q(
+            "insert into pedidos (agencia_id, cliente_id, titulo, tipos_solicitados) values ($1, $2, 'X', array['xyz'])",
+            [c.agA, c.clientes.agroSul],
+          ),
+        ),
+      ).rejects.toThrow();
+    });
+  });
 });

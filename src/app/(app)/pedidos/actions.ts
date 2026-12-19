@@ -96,10 +96,32 @@ export async function criarPedido(
     };
   if (links.validos.length > 30)
     return { erro: "Use no máximo 30 links por pedido." };
+  const tipos = z
+    .array(
+      z.enum([
+        "social",
+        "design_digital",
+        "design_impresso",
+        "design_ambos",
+        "video",
+        "outros",
+      ]),
+    )
+    .safeParse(form.getAll("tipos"));
+  if (!tipos.success) return { erro: "Tipo de peça inválido." };
+  const tipoOutro = String(form.get("tipo_outro") ?? "")
+    .trim()
+    .slice(0, 200);
   const { supabase, agencia } = await contexto();
   const { data, error } = await supabase
     .from("pedidos")
-    .insert({ agencia_id: agencia, cliente_id: cliente.data, ...r.data })
+    .insert({
+      agencia_id: agencia,
+      cliente_id: cliente.data,
+      ...r.data,
+      tipos_solicitados: tipos.data,
+      tipo_outro: tipos.data.includes("outros") && tipoOutro ? tipoOutro : null,
+    })
     .select("id")
     .single();
   if (error) return { erro: traduzirErroBanco(error) };

@@ -39,7 +39,10 @@ const DESIGN: { chave: TipoPeca; rotulo: string }[] = [
  */
 export function SeletorTipos({
   doContrato,
+  equipe = false,
 }: {
+  /** Equipe criando o pedido pelo cliente: textos em terceira pessoa. */
+  equipe?: boolean;
   /** Tipos que o contrato ativo da empresa escolhida cobre (vazio: o contrato não define). */
   doContrato: TipoDoFormato[];
 }) {
@@ -70,12 +73,16 @@ export function SeletorTipos({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm leading-none font-medium">
-        Que tipo de peça você precisa?
+        {equipe
+          ? "Que tipo de peça o cliente precisa?"
+          : "Que tipo de peça você precisa?"}
       </legend>
       <p className="text-xs text-muted-foreground">
-        {doContrato.length
-          ? "Estes são os tipos do seu contrato. Pode marcar mais de um. O atendimento confirma na análise do pedido."
-          : "Pode marcar mais de um. O atendimento confirma na análise do pedido."}
+        {equipe
+          ? "Pode marcar mais de um. O atendimento confirma o tipo de cada peça na triagem."
+          : doContrato.length
+            ? "Estes são os tipos do seu contrato. Pode marcar mais de um. O atendimento confirma na análise do pedido."
+            : "Pode marcar mais de um. O atendimento confirma na análise do pedido."}
       </p>
       {valores.map((v) => (
         <input key={v} type="hidden" name="tipos" value={v} />

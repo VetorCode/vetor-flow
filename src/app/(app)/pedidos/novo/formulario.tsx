@@ -9,6 +9,7 @@ import { seletor } from "@/lib/estilos";
 import { criarPedido } from "../actions";
 import { enviarArquivoReferencia } from "../adicionar-referencia";
 import { CamposPedido } from "../campos";
+import { SeletorTipos } from "../../portal/pedidos/novo/seletor-tipos";
 
 const area =
   "min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30";
@@ -92,6 +93,7 @@ export function FormularioNovoPedido({
           ))}
         </select>
       </div>
+      <SeletorTipos equipe doContrato={[]} />
       <CamposPedido prefixo="novo" />
 
       <fieldset className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4">
