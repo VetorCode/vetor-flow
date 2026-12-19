@@ -1,4 +1,5 @@
 import {
+  Activity,
   Bell,
   CalendarDays,
   CalendarRange,
@@ -211,6 +212,9 @@ export function AppSidebar({
       : []),
   ];
   const gestao: Item[] = [
+    ...(temPermissao(ativo?.cargo.permissoes, "clientes.editar")
+      ? [{ rotulo: "Vetor Pulse", href: "/pulse", icone: <Activity className="size-4" /> }]
+      : []),
     {
       rotulo: "Clientes",
       href: "/clientes",
