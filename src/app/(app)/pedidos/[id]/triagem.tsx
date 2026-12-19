@@ -7,18 +7,29 @@ import { Input } from "@/components/ui/input";
 import { seletor } from "@/lib/estilos";
 import type { EstadoAcao } from "@/lib/erros-banco";
 import type { LinhaTriagem } from "@/lib/pedidos";
+import { TipoPecaTag } from "@/components/tipo-peca-tag";
+import {
+  ordenarTipos,
+  TIPOS_PECA,
+  tipoPadraoDoFormato,
+  tipoPublica,
+  type TipoDoFormato,
+  type TipoPeca,
+} from "@/lib/tipos-peca";
 import { triarPedido } from "../actions";
 
 type Servico = {
   id: string;
   nome: string;
-  formatos: { id: string; nome: string }[];
+  formatos: { id: string; nome: string; tipo_peca: TipoDoFormato }[];
 };
 type Contrato = { id: string; titulo: string };
 type Marca = { id: string; nome: string };
 type Linha = {
   chave: number;
   formato_id: string;
+  /** Tipo escolhido pelo atendimento; vazio = o padrão do formato. */
+  tipo: string;
   marca_id: string;
   quantidade: number;
   titulo: string;
@@ -30,6 +41,7 @@ let proxima = 1;
 const nova = (): Linha => ({
   chave: proxima++,
   formato_id: "",
+  tipo: "",
   marca_id: "",
   quantidade: 1,
   titulo: "",
@@ -43,12 +55,17 @@ export function Triagem({
   contratos,
   servicos,
   marcas,
+  tiposSolicitados,
+  tipoOutro,
   linkContratos,
 }: {
   pedidoId: string;
   contratos: Contrato[];
   servicos: Servico[];
   marcas: Marca[];
+  /** Tipos que o cliente marcou ao pedir (o atendimento confirma abaixo). */
+  tiposSolicitados: TipoPeca[];
+  tipoOutro: string | null;
   linkContratos: string;
 }) {
   const [estado, acao, enviando] = useActionState<EstadoAcao, FormData>(
@@ -73,6 +90,10 @@ export function Triagem({
     );
   }
 
+  const tipoDoFormato = (id: string): TipoDoFormato | undefined =>
+    servicos.flatMap((sv) => sv.formatos).find((f) => f.id === id)?.tipo_peca;
+  const tipoDaLinha = (l: Linha): TipoPeca =>
+    (l.tipo as TipoPeca) || tipoPadraoDoFormato(tipoDoFormato(l.formato_id));
   const mudar = (chave: number, campo: keyof Linha, valor: string | number) =>
     setLinhas((ls) =>
       ls.map((l) => (l.chave === chave ? { ...l, [campo]: valor } : l)),
@@ -82,11 +103,14 @@ export function Triagem({
     .filter((l) => l.formato_id)
     .map((l) => ({
       formato_id: l.formato_id,
+      ...(l.tipo && { tipo: l.tipo }),
       ...(l.marca_id && { marca_id: l.marca_id }),
       quantidade: l.quantidade,
       ...(l.titulo.trim() && { titulo: l.titulo.trim() }),
-      ...(l.plataforma.trim() && { plataforma: l.plataforma.trim() }),
-      ...(l.data_publicacao && { data_publicacao: l.data_publicacao }),
+      ...(tipoDaLinha(l) === "social" &&
+        l.plataforma.trim() && { plataforma: l.plataforma.trim() }),
+      ...(tipoDaLinha(l) === "social" &&
+        l.data_publicacao && { data_publicacao: l.data_publicacao }),
     }));
   const total = payload.reduce((s, l) => s + l.quantidade, 0);
 
@@ -94,6 +118,29 @@ export function Triagem({
     <form action={acao} className="flex flex-col gap-4">
       <input type="hidden" name="pedido_id" value={pedidoId} />
       <input type="hidden" name="pecas" value={JSON.stringify(payload)} />
+
+      {(tiposSolicitados.length > 0 || tipoOutro) && (
+        <div className="flex flex-col gap-1.5 rounded-lg border bg-muted/30 p-3">
+          <p className="text-sm font-medium">O cliente pediu</p>
+          <div className="flex flex-wrap gap-1.5">
+            {ordenarTipos(tiposSolicitados).map((t) => (
+              <TipoPecaTag
+                key={t}
+                tipo={t}
+                rotulo={
+                  t === "outros" && tipoOutro
+                    ? `Outro: ${tipoOutro}`
+                    : undefined
+                }
+              />
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Confirme se é isso mesmo: escolha o <strong>tipo</strong> de cada
+            peça abaixo. Só Social Media pede plataforma e data de publicação.
+          </p>
+        </div>
+      )}
 
       <div className="flex max-w-md flex-col gap-1.5">
         <label htmlFor="triagem-contrato" className="text-sm font-medium">
@@ -123,14 +170,9 @@ export function Triagem({
         {linhas.map((l, i) => (
           <div
             key={l.chave}
-            className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2 lg:items-end"
-            style={{
-              gridTemplateColumns: marcas.length
-                ? "1.4fr 1.2fr 6rem 1.2fr 1fr 1fr auto"
-                : "2fr 6rem 1.4fr 1fr 1fr auto",
-            }}
+            className="flex flex-wrap items-end gap-3 rounded-lg border bg-muted/30 p-3"
           >
-            <div className="flex flex-col gap-1">
+            <div className="flex min-w-36 flex-1 flex-col gap-1">
               <label
                 htmlFor={`f-${l.chave}`}
                 className="text-xs text-muted-foreground"
@@ -140,7 +182,15 @@ export function Triagem({
               <select
                 id={`f-${l.chave}`}
                 value={l.formato_id}
-                onChange={(e) => mudar(l.chave, "formato_id", e.target.value)}
+                onChange={(e) =>
+                  setLinhas((ls) =>
+                    ls.map((x) =>
+                      x.chave === l.chave
+                        ? { ...x, formato_id: e.target.value, tipo: "" }
+                        : x,
+                    ),
+                  )
+                }
                 className={seletor}
                 required={i === 0}
               >
@@ -156,8 +206,29 @@ export function Triagem({
                 ))}
               </select>
             </div>
+            <div className="flex min-w-36 flex-1 flex-col gap-1">
+              <label
+                htmlFor={`tp-${l.chave}`}
+                className="text-xs text-muted-foreground"
+              >
+                Tipo da peça
+              </label>
+              <select
+                id={`tp-${l.chave}`}
+                value={tipoDaLinha(l)}
+                onChange={(e) => mudar(l.chave, "tipo", e.target.value)}
+                className={seletor}
+                disabled={!l.formato_id}
+              >
+                {TIPOS_PECA.map((t) => (
+                  <option key={t.chave} value={t.chave}>
+                    {t.rotulo}
+                  </option>
+                ))}
+              </select>
+            </div>
             {marcas.length > 0 && (
-              <div className="flex flex-col gap-1">
+              <div className="flex min-w-36 flex-1 flex-col gap-1">
                 <label
                   htmlFor={`m-${l.chave}`}
                   className="text-xs text-muted-foreground"
@@ -180,7 +251,7 @@ export function Triagem({
                 </select>
               </div>
             )}
-            <div className="flex flex-col gap-1">
+            <div className="flex w-24 flex-col gap-1">
               <label
                 htmlFor={`q-${l.chave}`}
                 className="text-xs text-muted-foreground"
@@ -202,7 +273,7 @@ export function Triagem({
                 }
               />
             </div>
-            <div className="flex flex-col gap-1">
+            <div className="flex min-w-36 flex-1 flex-col gap-1">
               <label
                 htmlFor={`t-${l.chave}`}
                 className="text-xs text-muted-foreground"
@@ -217,37 +288,43 @@ export function Triagem({
                 placeholder="Natal"
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor={`p-${l.chave}`}
-                className="text-xs text-muted-foreground"
-              >
-                Plataforma
-              </label>
-              <Input
-                id={`p-${l.chave}`}
-                value={l.plataforma}
-                maxLength={60}
-                onChange={(e) => mudar(l.chave, "plataforma", e.target.value)}
-                placeholder="Instagram"
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor={`d-${l.chave}`}
-                className="text-xs text-muted-foreground"
-              >
-                Publicação
-              </label>
-              <Input
-                id={`d-${l.chave}`}
-                type="date"
-                value={l.data_publicacao}
-                onChange={(e) =>
-                  mudar(l.chave, "data_publicacao", e.target.value)
-                }
-              />
-            </div>
+            {tipoPublica(tipoDaLinha(l)) && (
+              <>
+                <div className="flex min-w-36 flex-1 flex-col gap-1">
+                  <label
+                    htmlFor={`p-${l.chave}`}
+                    className="text-xs text-muted-foreground"
+                  >
+                    Plataforma
+                  </label>
+                  <Input
+                    id={`p-${l.chave}`}
+                    value={l.plataforma}
+                    maxLength={60}
+                    onChange={(e) =>
+                      mudar(l.chave, "plataforma", e.target.value)
+                    }
+                    placeholder="Instagram"
+                  />
+                </div>
+                <div className="flex min-w-36 flex-1 flex-col gap-1">
+                  <label
+                    htmlFor={`d-${l.chave}`}
+                    className="text-xs text-muted-foreground"
+                  >
+                    Publicação
+                  </label>
+                  <Input
+                    id={`d-${l.chave}`}
+                    type="date"
+                    value={l.data_publicacao}
+                    onChange={(e) =>
+                      mudar(l.chave, "data_publicacao", e.target.value)
+                    }
+                  />
+                </div>
+              </>
+            )}
             <button
               type="button"
               aria-label={`Remover linha ${i + 1}`}
@@ -274,8 +351,8 @@ export function Triagem({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Sem data de publicação, os prazos contam a partir de hoje. Cada peça
-        reserva 1 unidade na franquia do contrato.
+        Sem data (peças que não são publicadas não têm), os prazos contam a
+        partir de hoje. Cada peça reserva 1 unidade na franquia do contrato.
       </p>
 
       {estado.erro && (

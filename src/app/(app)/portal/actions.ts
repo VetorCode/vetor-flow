@@ -28,6 +28,22 @@ const schema = z.object({
     .string()
     .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Data inválida."),
   links: z.string().max(4000),
+  tipos: z
+    .array(
+      z.enum([
+        "social",
+        "design_digital",
+        "design_impresso",
+        "design_ambos",
+        "video",
+        "outros",
+      ]),
+    )
+    .min(1, "Escolha o tipo de peça que você precisa."),
+  tipo_outro: z
+    .string()
+    .trim()
+    .max(200, "Descreva o outro formato em até 200 letras."),
 });
 
 /** O cliente pede um trabalho pelo portal; o pedido cai na triagem do atendimento. */
@@ -42,7 +58,15 @@ export async function solicitarPedido(
     objetivo: form.get("objetivo") ?? "",
     prazo: form.get("prazo") ?? "",
     links: form.get("links") ?? "",
+    tipos: form.getAll("tipos"),
+    tipo_outro: String(form.get("tipo_outro") ?? ""),
   });
+  if (
+    r.success &&
+    r.data.tipos.includes("outros") &&
+    r.data.tipo_outro.length < 3
+  )
+    return { erro: "Descreva o outro formato que você precisa." };
   if (!r.success)
     return { erro: r.error.issues[0]?.message ?? "Confira os dados." };
   const { ativo } = await obterSessao();
@@ -67,6 +91,8 @@ export async function solicitarPedido(
     p_objetivo: r.data.objetivo || null,
     p_prazo_desejado: r.data.prazo || null,
     p_links: links,
+    p_tipos: r.data.tipos,
+    p_tipo_outro: r.data.tipos.includes("outros") ? r.data.tipo_outro : null,
   });
   if (error) return { erro: traduzirErroBanco(error) };
 

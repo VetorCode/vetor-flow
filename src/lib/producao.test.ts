@@ -1,25 +1,79 @@
 import { describe, expect, it } from "vitest";
-import { colunasDoKanban, enderecoProducao, filtrosAtivos, gradeDoMes, iniciais, lerFiltros, nomeDoMes, somarMeses } from "./producao";
+import {
+  colunasDoKanban,
+  enderecoProducao,
+  filtrosAtivos,
+  gradeDoMes,
+  iniciais,
+  lerFiltros,
+  nomeDoMes,
+  somarMeses,
+} from "./producao";
 
 const ID = "3f2b8c1e-7a4d-4b9e-9c61-0d5a2e8f7b13";
 
 describe("filtros da produção", () => {
   it("sem parâmetros, usa o padrão: tabela, em andamento", () => {
-    expect(lerFiltros({})).toMatchObject({ vista: "tabela", status: "abertas", cliente: null, q: "", cal: "pub" });
+    expect(lerFiltros({})).toMatchObject({
+      vista: "tabela",
+      status: "abertas",
+      cliente: null,
+      q: "",
+      cal: "pub",
+    });
   });
 
   it("aceita valores válidos e descarta o resto", () => {
     const f = lerFiltros({
-      vista: "kanban", cliente: ID, responsavel: "eu", status: "atrasadas", prioridade: "urgente",
-      formato: ID, q: "  natal  ", mes: "2026-12", cal: "prazo", etapa: "Design",
+      vista: "kanban",
+      cliente: ID,
+      responsavel: "eu",
+      status: "atrasadas",
+      prioridade: "urgente",
+      formato: ID,
+      q: "  natal  ",
+      mes: "2026-12",
+      cal: "prazo",
+      etapa: "Design",
     });
     expect(f).toEqual({
-      vista: "kanban", cliente: ID, responsavel: "eu", etapa: "Design", status: "atrasadas",
-      prioridade: "urgente", formato: ID, q: "natal", mes: "2026-12", cal: "prazo", servico: null,
-      tema: null, plataforma: null, marca: null, semestre: null, bimestre: null, vistaEscolhida: true,
+      vista: "kanban",
+      cliente: ID,
+      responsavel: "eu",
+      etapa: "Design",
+      status: "atrasadas",
+      prioridade: "urgente",
+      formato: ID,
+      q: "natal",
+      mes: "2026-12",
+      cal: "prazo",
+      servico: null,
+      tema: null,
+      tipo: null,
+      plataforma: null,
+      marca: null,
+      semestre: null,
+      bimestre: null,
+      vistaEscolhida: true,
     });
-    const ruim = lerFiltros({ vista: "mapa", cliente: "x'; drop", responsavel: "todos", status: "?", prioridade: "máxima", mes: "2026-13", cal: "x" });
-    expect(ruim).toMatchObject({ vista: "tabela", cliente: null, responsavel: null, status: "abertas", prioridade: null, mes: null, cal: "pub" });
+    const ruim = lerFiltros({
+      vista: "mapa",
+      cliente: "x'; drop",
+      responsavel: "todos",
+      status: "?",
+      prioridade: "máxima",
+      mes: "2026-13",
+      cal: "x",
+    });
+    expect(ruim).toMatchObject({
+      vista: "tabela",
+      cliente: null,
+      responsavel: null,
+      status: "abertas",
+      prioridade: null,
+      mes: null,
+      cal: "pub",
+    });
   });
 
   it("filtra por marca e descarta valor inválido", () => {
@@ -31,10 +85,23 @@ describe("filtros da produção", () => {
   });
 
   it("filtra por tema, plataforma e semestre, descartando o inválido", () => {
-    const f = lerFiltros({ tema: ID, plataforma: "  Instagram ", semestre: "2027-1" });
-    expect(f).toMatchObject({ tema: ID, plataforma: "Instagram", semestre: "2027-1" });
-    expect(lerFiltros({ tema: "x", semestre: "2027-3" })).toMatchObject({ tema: null, semestre: null });
-    expect(enderecoProducao(f)).toBe(`/producao?tema=${ID}&plataforma=Instagram&semestre=2027-1`);
+    const f = lerFiltros({
+      tema: ID,
+      plataforma: "  Instagram ",
+      semestre: "2027-1",
+    });
+    expect(f).toMatchObject({
+      tema: ID,
+      plataforma: "Instagram",
+      semestre: "2027-1",
+    });
+    expect(lerFiltros({ tema: "x", semestre: "2027-3" })).toMatchObject({
+      tema: null,
+      semestre: null,
+    });
+    expect(enderecoProducao(f)).toBe(
+      `/producao?tema=${ID}&plataforma=Instagram&semestre=2027-1`,
+    );
     expect(filtrosAtivos(f)).toBe(3);
   });
 
@@ -48,7 +115,9 @@ describe("filtros da produção", () => {
   it("filtra por tipo de demanda e mantém o filtro no endereço", () => {
     expect(lerFiltros({ servico: ID }).servico).toBe(ID);
     expect(lerFiltros({ servico: "x'; drop" }).servico).toBeNull();
-    expect(enderecoProducao(lerFiltros({ servico: ID }))).toBe(`/producao?vista=tabela&servico=${ID}`);
+    expect(enderecoProducao(lerFiltros({ servico: ID }))).toBe(
+      `/producao?vista=tabela&servico=${ID}`,
+    );
   });
 
   it("responsável pode ser uma pessoa, eu ou sem responsável", () => {
@@ -64,27 +133,51 @@ describe("filtros da produção", () => {
   it("monta o endereço sem repetir o que é padrão", () => {
     const base = lerFiltros({});
     expect(enderecoProducao(base)).toBe("/producao");
-    expect(enderecoProducao(base, { vista: "kanban" })).toBe("/producao?vista=kanban");
+    expect(enderecoProducao(base, { vista: "kanban" })).toBe(
+      "/producao?vista=kanban",
+    );
     const f = lerFiltros({ vista: "calendario", cliente: ID, mes: "2026-12" });
-    expect(enderecoProducao(f, { mes: "2027-01" })).toBe(`/producao?vista=calendario&cliente=${ID}&mes=2027-01`);
-    expect(enderecoProducao(f, { cliente: null, mes: null, vista: "tabela" })).toBe("/producao");
+    expect(enderecoProducao(f, { mes: "2027-01" })).toBe(
+      `/producao?vista=calendario&cliente=${ID}&mes=2027-01`,
+    );
+    expect(
+      enderecoProducao(f, { cliente: null, mes: null, vista: "tabela" }),
+    ).toBe("/producao");
   });
 
   it("conta os filtros ligados, sem contar a visão", () => {
     expect(filtrosAtivos(lerFiltros({ vista: "kanban" }))).toBe(0);
-    expect(filtrosAtivos(lerFiltros({ cliente: ID, q: "x", status: "todas" }))).toBe(3);
+    expect(
+      filtrosAtivos(lerFiltros({ cliente: ID, q: "x", status: "todas" })),
+    ).toBe(3);
   });
 });
 
 describe("colunas do kanban", () => {
   it("ordem do fluxo, repetindo uma etapa só uma vez, e etapas antigas no fim", () => {
     const config = [
-      { titulo: "Atendimento", ordem: 1 }, { titulo: "Briefing", ordem: 2 }, { titulo: "Conteúdo", ordem: 3 },
-      { titulo: "Aprovação interna", ordem: 4 }, { titulo: "Design", ordem: 5 }, { titulo: "Aprovação interna", ordem: 6 },
-      { titulo: "Edição", ordem: 5 }, { titulo: "Aprovação do cliente", ordem: 7 }, { titulo: "Atendimento", ordem: 1 },
+      { titulo: "Atendimento", ordem: 1 },
+      { titulo: "Briefing", ordem: 2 },
+      { titulo: "Conteúdo", ordem: 3 },
+      { titulo: "Aprovação interna", ordem: 4 },
+      { titulo: "Design", ordem: 5 },
+      { titulo: "Aprovação interna", ordem: 6 },
+      { titulo: "Edição", ordem: 5 },
+      { titulo: "Aprovação do cliente", ordem: 7 },
+      { titulo: "Atendimento", ordem: 1 },
     ];
-    expect(colunasDoKanban(config, ["Texto", "Design", "Texto", "Arte"])).toEqual([
-      "Atendimento", "Briefing", "Conteúdo", "Aprovação interna", "Design", "Edição", "Aprovação do cliente", "Texto", "Arte",
+    expect(
+      colunasDoKanban(config, ["Texto", "Design", "Texto", "Arte"]),
+    ).toEqual([
+      "Atendimento",
+      "Briefing",
+      "Conteúdo",
+      "Aprovação interna",
+      "Design",
+      "Edição",
+      "Aprovação do cliente",
+      "Texto",
+      "Arte",
     ]);
   });
 });

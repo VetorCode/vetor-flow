@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { empresaAtiva } from "@/lib/empresa-ativa";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import type { TipoDoFormato } from "@/lib/tipos-peca";
 import { FormularioPedidoCliente } from "./formulario";
 
 export const metadata: Metadata = { title: "Fazer um pedido" };
@@ -36,6 +37,20 @@ export default async function NovoPedidoDoClientePage() {
     (a, b) => Number(b.id === ativa?.id) - Number(a.id === ativa?.id),
   );
 
+  // o que o contrato ativo de cada empresa cobre (Social Media, Design, Vídeo)
+  const tiposPorCliente: Record<string, TipoDoFormato[]> = {};
+  await Promise.all(
+    ordenados.map(async (c) => {
+      const { data } = await supabase.rpc("tipos_do_contrato", {
+        p_cliente: c.id,
+      });
+      tiposPorCliente[c.id] = ((data ?? []) as string[]).filter(
+        (t): t is TipoDoFormato =>
+          t === "social" || t === "design" || t === "video",
+      );
+    }),
+  );
+
   return (
     <>
       <Link
@@ -55,6 +70,7 @@ export default async function NovoPedidoDoClientePage() {
       </header>
       <FormularioPedidoCliente
         clientes={ordenados as { id: string; nome: string }[]}
+        tiposPorCliente={tiposPorCliente}
       />
     </>
   );

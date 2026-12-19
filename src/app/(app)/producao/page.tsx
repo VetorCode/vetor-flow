@@ -7,7 +7,9 @@ import { Plus } from "lucide-react";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { temPermissao } from "@/lib/permissoes";
-import { lerFiltros } from "@/lib/producao";
+import { enderecoProducao, lerFiltros } from "@/lib/producao";
+import { ROTULO_TIPO_DO_FORMATO, type TipoDoFormato } from "@/lib/tipos-peca";
+import { cn } from "@/lib/utils";
 import { AvisosDoCliente } from "@/components/avisos-do-cliente";
 import { aparenciaDoServico, perfilDeFiltros } from "@/lib/servicos";
 import { carregarProducao } from "./dados";
@@ -107,6 +109,39 @@ export default async function ProducaoPage({
           <AvisosDoCliente clienteId={f.cliente} />
         </Suspense>
       )}
+
+      <nav
+        aria-label="Filtrar por tipo de peça"
+        className="flex flex-wrap gap-1.5"
+      >
+        <Link
+          href={enderecoProducao(f, { tipo: null })}
+          aria-current={!f.tipo ? "page" : undefined}
+          className={cn(
+            "rounded-full border px-3 py-1 text-xs font-medium",
+            !f.tipo
+              ? "border-primary bg-primary text-primary-foreground"
+              : "hover:bg-muted",
+          )}
+        >
+          Todos os tipos
+        </Link>
+        {(Object.keys(ROTULO_TIPO_DO_FORMATO) as TipoDoFormato[]).map((t) => (
+          <Link
+            key={t}
+            href={enderecoProducao(f, { tipo: t })}
+            aria-current={f.tipo === t ? "page" : undefined}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-medium",
+              f.tipo === t
+                ? "border-primary bg-primary text-primary-foreground"
+                : "hover:bg-muted",
+            )}
+          >
+            {ROTULO_TIPO_DO_FORMATO[t]}
+          </Link>
+        ))}
+      </nav>
 
       <BarraProducao
         f={f}

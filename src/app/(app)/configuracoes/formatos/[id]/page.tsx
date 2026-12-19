@@ -1,3 +1,4 @@
+import { ROTULO_TIPO_DO_FORMATO } from "@/lib/tipos-peca";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -51,7 +52,7 @@ export default async function FormatoPage({
   const supabase = await criarClienteServidor();
   const { data: formato } = await supabase
     .from("formatos")
-    .select("id, nome, descricao, servico_id, ativo")
+    .select("id, nome, descricao, servico_id, ativo, tipo_peca")
     .eq("id", id)
     .is("excluido_em", null)
     .maybeSingle();
@@ -134,6 +135,27 @@ export default async function FormatoPage({
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="formato-tipo" className="text-sm font-medium">
+                Tipo de peça
+              </label>
+              <select
+                id="formato-tipo"
+                name="tipo_peca"
+                defaultValue={formato.tipo_peca}
+                className={seletor}
+              >
+                {Object.entries(ROTULO_TIPO_DO_FORMATO).map(([chave, nome]) => (
+                  <option key={chave} value={chave}>
+                    {nome}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">
+                Define o tipo padrão da peça e o que o cliente vê para pedir. Só
+                Social Media pede plataforma e data de publicação.
+              </p>
             </div>
             <div className="flex flex-col gap-2 sm:col-span-2">
               <label

@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -157,6 +158,16 @@ const linhaTriagem = z.object({
     .int()
     .min(1, "Quantidade: no mínimo 1.")
     .max(50, "Quantidade: no máximo 50 por linha."),
+  tipo: z
+    .enum([
+      "social",
+      "design_digital",
+      "design_impresso",
+      "design_ambos",
+      "video",
+      "outros",
+    ])
+    .optional(),
   titulo: z.string().trim().max(120).optional(),
   plataforma: z.string().trim().max(60).optional(),
   data_publicacao: z
@@ -307,7 +318,11 @@ export async function concluirTarefa(
     p_tarefa: id.data,
   });
   if (error) return { erro: traduzirErroBanco(error) };
-  return pronto(pedido.data, "Tarefa concluída.");
+  const resultado = pronto(pedido.data, "Tarefa concluída.");
+  // Aberta no popup da peça: segue para a etapa atual (sem ?etapa, a tela escolhe a que está em andamento).
+  const peca = uuid.safeParse(form.get("ir_para_atual"));
+  if (peca.success) redirect(`/pedidos/${pedido.data}?peca=${peca.data}`);
+  return resultado;
 }
 
 /** Exclui uma tarefa em aberto (só dono e gestão; a regra está no banco). */

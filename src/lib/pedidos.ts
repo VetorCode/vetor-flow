@@ -112,6 +112,8 @@ export function hojeIso(agora = new Date()) {
 export type LinhaTriagem = {
   formato_id: string;
   marca_id?: string;
+  /** Tipo confirmado pelo atendimento (sem ele, vale o padrão do formato). */
+  tipo?: string;
   quantidade: number;
   titulo?: string;
   plataforma?: string;

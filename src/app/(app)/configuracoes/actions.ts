@@ -422,11 +422,20 @@ export async function salvarFormato(
       .slice(0, 500) || null;
   // o formulário manda um "off" escondido antes da caixa: marcada, chega também "on"
   const ativo = form.has("ativo") ? form.getAll("ativo").includes("on") : true;
+  const tipoPeca = z
+    .enum(["social", "design", "video", "outros"])
+    .safeParse(form.get("tipo_peca"));
   const { supabase, agencia } = await contexto();
   const { data, error } = id
     ? await supabase
         .from("formatos")
-        .update({ nome: nome.data, descricao, servico_id: servico.data, ativo })
+        .update({
+          nome: nome.data,
+          descricao,
+          servico_id: servico.data,
+          ativo,
+          ...(tipoPeca.success && { tipo_peca: tipoPeca.data }),
+        })
         .eq("id", id.data)
         .select("id")
     : await supabase

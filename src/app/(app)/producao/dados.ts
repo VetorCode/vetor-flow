@@ -10,11 +10,13 @@ import {
 } from "@/lib/pedidos";
 import { colunasDoKanban, gradeDoMes, type Filtros } from "@/lib/producao";
 import { limitesDoBimestre, limitesDoSemestre } from "@/lib/planejamento";
+import type { TipoPeca } from "@/lib/tipos-peca";
 import { carregarMembrosEquipe } from "../clientes/dados";
 
 export type PecaProducao = {
   id: string;
   titulo: string;
+  tipo: TipoPeca;
   status: StatusPeca;
   excedente: boolean;
   plataforma: string | null;
@@ -72,7 +74,7 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
   let consulta = supabase
     .from("pecas")
     .select(
-      "id, titulo, status, excedente, plataforma, data_publicacao, pedido_id, cliente_id, formato_id, tema_id",
+      "id, titulo, tipo, status, excedente, plataforma, data_publicacao, pedido_id, cliente_id, formato_id, tema_id",
     )
     .eq("agencia_id", agencia)
     .is("excluido_em", null)
@@ -92,6 +94,15 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
   if (f.tema) consulta = consulta.eq("tema_id", f.tema);
   if (f.plataforma) consulta = consulta.eq("plataforma", f.plataforma);
   if (f.marca) consulta = consulta.eq("marca_id", f.marca);
+  if (f.tipo)
+    consulta =
+      f.tipo === "design"
+        ? consulta.in("tipo", [
+            "design_digital",
+            "design_impresso",
+            "design_ambos",
+          ])
+        : consulta.eq("tipo", f.tipo);
   if (f.q)
     consulta = consulta.ilike("titulo", `%${f.q.replace(/[\\%_]/g, "\\$&")}%`);
 
@@ -211,6 +222,7 @@ export async function carregarProducao(f: Filtros, mesVisivel: string) {
     return {
       id: p.id as string,
       titulo: p.titulo as string,
+      tipo: p.tipo as TipoPeca,
       status,
       excedente: p.excedente as boolean,
       plataforma: (p.plataforma as string | null) ?? null,

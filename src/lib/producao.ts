@@ -1,3 +1,4 @@
+import { ROTULO_TIPO_DO_FORMATO, type TipoDoFormato } from "@/lib/tipos-peca";
 import { PRIORIDADE, type Prioridade } from "@/lib/pedidos";
 
 /** Visões da página Produção: lista, quadro por etapa e calendário. */
@@ -44,6 +45,8 @@ export type Filtros = {
   plataforma: string | null;
   /** Marca do cliente (um cliente pode ter mais de uma). */
   marca: string | null;
+  /** Tipo de peça: Social Media, Design, Vídeo ou Outros. */
+  tipo: TipoDoFormato | null;
   /** AAAA-1 ou AAAA-2: semestre da publicação. */
   semestre: string | null;
   /** AAAA-1 a AAAA-6: bimestre da publicação. */
@@ -75,6 +78,7 @@ export function lerFiltros(b: Bruto): Filtros {
   const tema = um(b.tema);
   const plataforma = um(b.plataforma)?.trim().slice(0, 40);
   const marca = um(b.marca);
+  const tipo = um(b.tipo);
   const semestre = um(b.semestre);
   const bimestre = um(b.bimestre);
   return {
@@ -101,6 +105,8 @@ export function lerFiltros(b: Bruto): Filtros {
     tema: tema && UUID.test(tema) ? tema : null,
     plataforma: plataforma ? plataforma : null,
     marca: marca && UUID.test(marca) ? marca : null,
+    tipo:
+      tipo && tipo in ROTULO_TIPO_DO_FORMATO ? (tipo as TipoDoFormato) : null,
     semestre: semestre && SEMESTRE.test(semestre) ? semestre : null,
     bimestre: bimestre && BIMESTRE.test(bimestre) ? bimestre : null,
     vistaEscolhida: !!vista && vista in VISTAS,
@@ -122,6 +128,7 @@ const PADRAO: Filtros = {
   tema: null,
   plataforma: null,
   marca: null,
+  tipo: null,
   semestre: null,
   bimestre: null,
   vistaEscolhida: false,
@@ -159,6 +166,7 @@ export function filtrosAtivos(f: Filtros) {
     f.tema,
     f.plataforma,
     f.marca,
+    f.tipo,
     f.semestre,
     f.bimestre,
     f.q,

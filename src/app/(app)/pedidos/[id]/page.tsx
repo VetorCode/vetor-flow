@@ -64,6 +64,12 @@ import { EnviarVersao } from "../enviar-versao";
 import { Devolver } from "../devolver";
 import { ReabrirPeca } from "../reabrir";
 import { LegendaDaPeca } from "../legenda";
+import { TipoPecaTag } from "@/components/tipo-peca-tag";
+import {
+  ordenarTipos,
+  type TipoDoFormato,
+  type TipoPeca,
+} from "@/lib/tipos-peca";
 import { PreviaComoPostado } from "@/components/previa-como-postado";
 import { midiasDaVersao } from "@/lib/previa";
 import { CamposPedido, type PedidoForm } from "../campos";
@@ -94,11 +100,14 @@ type Pedido = PedidoForm & {
   prazo_sugerido: string | null;
   prazo_situacao: "aguardando" | "confirmado" | "alterado" | null;
   prazo_justificativa: string | null;
+  tipos_solicitados: TipoPeca[];
+  tipo_outro: string | null;
 };
 type Peca = {
   id: string;
   titulo: string;
   formato_id: string;
+  tipo: TipoPeca;
   plataforma: string | null;
   legenda: string | null;
   data_publicacao: string | null;
@@ -163,7 +172,7 @@ export default async function PedidoPage({
   const { data: pedidoBd } = await supabase
     .from("pedidos")
     .select(
-      "id, numero, cliente_id, contrato_id, titulo, briefing, objetivo, origem, prioridade, complexidade, mes_referencia, estado, prazo_prometido, prazo_sugerido, prazo_situacao, criado_em, prazo_justificativa, triagem_responsavel_id, prazo_triagem",
+      "id, numero, cliente_id, contrato_id, titulo, briefing, objetivo, origem, prioridade, complexidade, mes_referencia, estado, prazo_prometido, prazo_sugerido, prazo_situacao, criado_em, prazo_justificativa, triagem_responsavel_id, prazo_triagem, tipos_solicitados, tipo_outro",
     )
     .eq("id", id)
     .is("excluido_em", null)
@@ -185,7 +194,7 @@ export default async function PedidoPage({
     supabase
       .from("pecas")
       .select(
-        "id, titulo, formato_id, plataforma, legenda, data_publicacao, status, excedente, rodadas_ajuste_usadas, tema_id, marca_id",
+        "id, titulo, formato_id, tipo, plataforma, legenda, data_publicacao, status, excedente, rodadas_ajuste_usadas, tema_id, marca_id",
       )
       .eq("pedido_id", id)
       .is("excluido_em", null)
@@ -193,7 +202,7 @@ export default async function PedidoPage({
       .order("titulo"),
     supabase
       .from("formatos")
-      .select("id, nome, servico_id")
+      .select("id, nome, servico_id, tipo_peca")
       .is("excluido_em", null)
       .order("ordem")
       .order("nome"),
@@ -389,7 +398,7 @@ export default async function PedidoPage({
   let servicos: {
     id: string;
     nome: string;
-    formatos: { id: string; nome: string }[];
+    formatos: { id: string; nome: string; tipo_peca: TipoDoFormato }[];
   }[] = [];
   if (pedido.estado === "triagem" && podeTriar) {
     const { data: quemTria } = await supabase.rpc("candidatos_triagem", {
@@ -418,7 +427,11 @@ export default async function PedidoPage({
       nome: sv.nome as string,
       formatos: (formatos ?? [])
         .filter((f) => f.servico_id === sv.id)
-        .map((f) => ({ id: f.id as string, nome: f.nome as string })),
+        .map((f) => ({
+          id: f.id as string,
+          nome: f.nome as string,
+          tipo_peca: f.tipo_peca as TipoDoFormato,
+        })),
     }));
   }
   const { data: marcasBd } = await supabase
@@ -540,6 +553,18 @@ export default async function PedidoPage({
           t.cargo_id !== null &&
           ativo.cargoIds.includes(t.cargo_id),
       ));
+
+  // O tema (linha editorial) é definido na triagem ou na etapa de conteúdo; depois que o conteúdo
+  // (ou o arquivo) é concluído, deixa de aparecer para edição.
+  const temaEditavel = (p: Peca) =>
+    aberta(p) &&
+    (podeTriar || editaConteudo(p)) &&
+    !tarefas.some(
+      (x) =>
+        x.peca_id === p.id &&
+        x.status === "concluida" &&
+        (x.entrega === "conteudo" || x.entrega === "arquivo"),
+    );
 
   const itemDaVersao = (v: Versao, descartavel: boolean): ItemArquivo => ({
     id: v.id,
@@ -736,6 +761,8 @@ export default async function PedidoPage({
       <FormAcao acao={concluirTarefa}>
         <input type="hidden" name="pedido_id" value={pedido.id} />
         <input type="hidden" name="id" value={t.id} />
+        {/* depois de concluir, a tela vai para a etapa atual da peça */}
+        <input type="hidden" name="ir_para_atual" value={peca.id} />
         <BotaoEnviar
           disabled={Boolean(falta) || (aprovInterna && semArquivo)}
           title={
@@ -870,6 +897,7 @@ export default async function PedidoPage({
                     Excedente
                   </span>
                 )}
+                <TipoPecaTag tipo={peca.tipo} />
                 {formato && (
                   <span className="rounded border px-2 py-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                     {formato}
@@ -905,7 +933,7 @@ export default async function PedidoPage({
                 pecaId={peca.id}
                 temaId={peca.tema_id}
                 temas={temasDoCliente}
-                podeEditar={podeTriar}
+                podeEditar={temaEditavel(peca)}
               />
             )}
 
@@ -1379,6 +1407,11 @@ export default async function PedidoPage({
     );
   };
 
+  // tipos em destaque: o que o cliente pediu (antes da triagem) ou o que o atendimento confirmou nas peças
+  const tiposDoPedido = ordenarTipos(
+    pecas.length ? pecas.map((p) => p.tipo) : (pedido.tipos_solicitados ?? []),
+  );
+
   return (
     <>
       <BotaoVoltar padrao="/pedidos" nomePadrao="Pedidos" />
@@ -1410,6 +1443,26 @@ export default async function PedidoPage({
             {` · prioridade ${PRIORIDADE[pedido.prioridade].toLowerCase()}`}
             {pedido.complexidade && ` · ${COMPLEXIDADE[pedido.complexidade]}`}
           </p>
+          {tiposDoPedido.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {tiposDoPedido.map((t) => (
+                <TipoPecaTag
+                  key={t}
+                  tipo={t}
+                  rotulo={
+                    t === "outros" && pedido.tipo_outro
+                      ? `Outro: ${pedido.tipo_outro}`
+                      : undefined
+                  }
+                />
+              ))}
+              {pedido.estado === "triagem" && (
+                <span className="text-xs text-muted-foreground">
+                  pedido pelo cliente, a triagem confirma
+                </span>
+              )}
+            </div>
+          )}
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
             {datasDoPedido(pedido).map((d) => (
               <span key={d.rotulo}>
@@ -1855,6 +1908,8 @@ export default async function PedidoPage({
             contratos={contratos}
             servicos={servicos}
             marcas={marcas}
+            tiposSolicitados={pedido.tipos_solicitados ?? []}
+            tipoOutro={pedido.tipo_outro}
             linkContratos={`/clientes/${pedido.cliente_id}/contratos`}
           />
         </section>

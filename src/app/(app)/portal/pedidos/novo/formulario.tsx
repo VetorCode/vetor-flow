@@ -11,6 +11,8 @@ import type { EstadoAcao } from "@/lib/erros-banco";
 import { LIMITE_REFERENCIA } from "@/lib/referencias";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { tamanhoLegivel } from "@/lib/texto";
+import type { TipoDoFormato } from "@/lib/tipos-peca";
+import { SeletorTipos } from "./seletor-tipos";
 import {
   prepararAnexoPortal,
   registrarAnexoPortal,
@@ -22,9 +24,13 @@ const areaDeTexto =
 
 export function FormularioPedidoCliente({
   clientes,
+  tiposPorCliente,
 }: {
   clientes: { id: string; nome: string }[];
+  /** Tipos de peça que o contrato ativo de cada empresa cobre. */
+  tiposPorCliente: Record<string, TipoDoFormato[]>;
 }) {
+  const [empresa, setEmpresa] = useState(clientes[0].id);
   const [estado, acao, enviando] = useActionState<EstadoAcao, FormData>(
     solicitarPedido,
     {},
@@ -190,6 +196,8 @@ export function FormularioPedidoCliente({
             id="cliente_id"
             name="cliente_id"
             required
+            value={empresa}
+            onChange={(e) => setEmpresa(e.target.value)}
             className="h-10 rounded-md border border-input bg-card px-3 text-sm"
           >
             {clientes.map((c) => (
@@ -212,6 +220,7 @@ export function FormularioPedidoCliente({
           placeholder="Ex.: Post para o Dia do Campo"
         />
       </div>
+      <SeletorTipos key={empresa} doContrato={tiposPorCliente[empresa] ?? []} />
       <div className="flex flex-col gap-2">
         <Label htmlFor="briefing">O que você precisa?</Label>
         <textarea

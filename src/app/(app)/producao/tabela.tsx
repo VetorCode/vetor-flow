@@ -1,3 +1,4 @@
+import { TipoPecaTag } from "@/components/tipo-peca-tag";
 import Link from "next/link";
 import { dataBr } from "@/lib/contratos";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,7 @@ export function Tabela({ pecas }: { pecas: PecaProducao[] }) {
               Cliente
             </th>
             <th scope="col" className="px-3 py-2.5">
-              Formato
+              Tipo e formato
             </th>
             <th scope="col" className="px-3 py-2.5">
               Etapa
@@ -75,7 +76,12 @@ export function Tabela({ pecas }: { pecas: PecaProducao[] }) {
                 )}
               </td>
               <td className="px-3 py-2.5">{p.cliente}</td>
-              <td className="px-3 py-2.5 text-muted-foreground">{p.formato}</td>
+              <td className="px-3 py-2.5">
+                <TipoPecaTag tipo={p.tipo} />
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  {p.formato}
+                </div>
+              </td>
               <td className="px-3 py-2.5">
                 <ChipEtapa p={p} />
               </td>

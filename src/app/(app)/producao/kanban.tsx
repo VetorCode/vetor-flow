@@ -3,6 +3,7 @@ import { dataBr } from "@/lib/contratos";
 import { iniciais } from "@/lib/producao";
 import { cn } from "@/lib/utils";
 import type { PecaProducao } from "./dados";
+import { TipoPecaTag } from "@/components/tipo-peca-tag";
 import { ChipPrioridade, Prazo, corDaEtapa } from "./comum";
 
 /** Uma coluna por etapa do fluxo. A peça muda de coluna quando a etapa é concluída; não se arrasta. */
@@ -73,6 +74,7 @@ export function Kanban({
                   <div className="mt-1 truncate text-xs text-muted-foreground">
                     {p.cliente} · #{p.pedidoNumero}
                   </div>
+                  <TipoPecaTag tipo={p.tipo} className="mt-1.5" />
                   {p.motivoDevolucao && (
                     <div className="mt-2 rounded-md bg-orange-50 px-2 py-1 text-xs text-orange-800">
                       <strong>Devolvida:</strong> {p.motivoDevolucao}

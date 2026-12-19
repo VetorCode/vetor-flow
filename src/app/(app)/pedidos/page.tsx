@@ -20,6 +20,14 @@ import {
 } from "@/lib/pedidos";
 import { dataBr } from "@/lib/contratos";
 import { areaDaEtapa } from "@/lib/etapas";
+import { TipoPecaTag } from "@/components/tipo-peca-tag";
+import {
+  grupoDoTipo,
+  ordenarTipos,
+  ROTULO_TIPO_DO_FORMATO,
+  type TipoDoFormato,
+  type TipoPeca,
+} from "@/lib/tipos-peca";
 import { cn } from "@/lib/utils";
 import { carregarMembrosEquipe } from "../clientes/dados";
 
@@ -44,6 +52,8 @@ type Linha = {
   prazo_sugerido: string | null;
   criado_em: string;
   triagem_responsavel_id: string | null;
+  tipos_solicitados: TipoPeca[];
+  tipo_outro: string | null;
 };
 
 export default async function PedidosPage({
@@ -54,7 +64,15 @@ export default async function PedidosPage({
   const podeCriar = temPermissao(ativo.cargo.permissoes, "pedidos.criar");
   const podeTriar = temPermissao(ativo.cargo.permissoes, "pedidos.triar");
   const gerencia = temPermissao(ativo.cargo.permissoes, "configuracoes.editar");
-  const { filtro: filtroBruto, cliente: clienteBruto } = await searchParams;
+  const {
+    filtro: filtroBruto,
+    cliente: clienteBruto,
+    tipo: tipoBruto,
+  } = await searchParams;
+  const tipoFiltro =
+    typeof tipoBruto === "string" && tipoBruto in ROTULO_TIPO_DO_FORMATO
+      ? (tipoBruto as TipoDoFormato)
+      : null;
   const filtro = FILTROS.find((f) => f.chave === filtroBruto) ?? FILTROS[0];
   const cliente =
     typeof clienteBruto === "string" && /^[0-9a-f-]{36}$/i.test(clienteBruto)
@@ -65,7 +83,7 @@ export default async function PedidosPage({
   let consulta = supabase
     .from("pedidos")
     .select(
-      "id, numero, cliente_id, titulo, estado, prioridade, prazo_prometido, prazo_sugerido, criado_em, triagem_responsavel_id",
+      "id, numero, cliente_id, titulo, estado, prioridade, prazo_prometido, prazo_sugerido, criado_em, triagem_responsavel_id, tipos_solicitados, tipo_outro",
     )
     .eq("agencia_id", ativo.agencia.id)
     .is("excluido_em", null)
@@ -82,17 +100,29 @@ export default async function PedidosPage({
       .is("excluido_em", null)
       .order("nome"),
   ]);
-  const pedidos = (pedidosBd ?? []) as Linha[];
-  const { data: pecas } = pedidos.length
+  const todos = (pedidosBd ?? []) as Linha[];
+  const { data: pecas } = todos.length
     ? await supabase
         .from("pecas")
-        .select("id, pedido_id, status")
+        .select("id, pedido_id, status, tipo")
         .in(
           "pedido_id",
-          pedidos.map((p) => p.id),
+          todos.map((p) => p.id),
         )
         .is("excluido_em", null)
     : { data: [] };
+  /** Tipos do pedido: o que o atendimento confirmou nas peças ou, antes da triagem, o que o cliente pediu. */
+  const tiposDe = (p: Linha): TipoPeca[] => {
+    const daspecas = (pecas ?? [])
+      .filter((x) => x.pedido_id === p.id)
+      .map((x) => x.tipo as TipoPeca);
+    return ordenarTipos(
+      daspecas.length ? daspecas : (p.tipos_solicitados ?? []),
+    );
+  };
+  const pedidos = tipoFiltro
+    ? todos.filter((p) => tiposDe(p).some((t) => grupoDoTipo(t) === tipoFiltro))
+    : todos;
   // onde cada pedido está agora: a etapa em andamento de cada peça e com quem
   const { data: andamentoBd } = pecas?.length
     ? await supabase
@@ -195,8 +225,8 @@ export default async function PedidosPage({
     return [...new Set(rotulos)];
   };
 
-  const href = (f: string, c: string | null) =>
-    `/pedidos?filtro=${f}${c ? `&cliente=${c}` : ""}`;
+  const href = (f: string, c: string | null, t: string | null = tipoFiltro) =>
+    `/pedidos?filtro=${f}${c ? `&cliente=${c}` : ""}${t ? `&tipo=${t}` : ""}`;
 
   return (
     <>
@@ -242,6 +272,7 @@ export default async function PedidosPage({
         </nav>
         <form action="/pedidos" className="flex items-center gap-2">
           <input type="hidden" name="filtro" value={filtro.chave} />
+          {tipoFiltro && <input type="hidden" name="tipo" value={tipoFiltro} />}
           <label htmlFor="cliente" className="sr-only">
             Cliente
           </label>
@@ -266,6 +297,39 @@ export default async function PedidosPage({
           </button>
         </form>
       </div>
+
+      <nav
+        aria-label="Filtrar por tipo de peça"
+        className="flex flex-wrap gap-1.5"
+      >
+        <Link
+          href={href(filtro.chave, cliente, null)}
+          aria-current={!tipoFiltro ? "page" : undefined}
+          className={cn(
+            "rounded-full border px-3 py-1 text-xs font-medium",
+            !tipoFiltro
+              ? "border-primary bg-primary text-primary-foreground"
+              : "hover:bg-muted",
+          )}
+        >
+          Todos os tipos
+        </Link>
+        {(Object.keys(ROTULO_TIPO_DO_FORMATO) as TipoDoFormato[]).map((t) => (
+          <Link
+            key={t}
+            href={href(filtro.chave, cliente, t)}
+            aria-current={tipoFiltro === t ? "page" : undefined}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-medium",
+              tipoFiltro === t
+                ? "border-primary bg-primary text-primary-foreground"
+                : "hover:bg-muted",
+            )}
+          >
+            {ROTULO_TIPO_DO_FORMATO[t]}
+          </Link>
+        ))}
+      </nav>
 
       <section
         aria-label="Pedidos"
@@ -300,6 +364,21 @@ export default async function PedidosPage({
                       {p.prazo_prometido &&
                         ` · entrega ${dataBr(p.prazo_prometido)}`}
                     </div>
+                    {tiposDe(p).length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {tiposDe(p).map((t) => (
+                          <TipoPecaTag
+                            key={t}
+                            tipo={t}
+                            rotulo={
+                              t === "outros" && p.tipo_outro
+                                ? `Outro: ${p.tipo_outro}`
+                                : undefined
+                            }
+                          />
+                        ))}
+                      </div>
+                    )}
                     {ondeEsta(p).length > 0 && (
                       <div className="mt-1 flex flex-wrap gap-1">
                         {ondeEsta(p)
