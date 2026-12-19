@@ -106,6 +106,8 @@ it("o worker só cria eventos pendentes com evidência literal em grupos ativos"
     );
     const inserir = (trecho: string, estado: string) =>
       b.isolado(async () => {
+        // no Supabase local o dono das migrações é "postgres", que cria o papel mas não pode assumi-lo
+        await b.db.query("grant vetor_pulse_worker to current_user");
         await b.db.query("set local role vetor_pulse_worker");
         await b.db.query(
           `insert into pulse_eventos(agencia_id,cliente_id,mensagem_id,tipo,resumo,evidencia,confianca,estado)
