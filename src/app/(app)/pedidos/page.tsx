@@ -91,15 +91,21 @@ export default async function PedidosPage({
     .order("numero", { ascending: false })
     .limit(200);
   if (cliente) consulta = consulta.eq("cliente_id", cliente);
-  const [{ data: pedidosBd }, { data: clientes }] = await Promise.all([
-    consulta,
-    supabase
-      .from("clientes")
-      .select("id, nome")
-      .eq("agencia_id", ativo.agencia.id)
-      .is("excluido_em", null)
-      .order("nome"),
-  ]);
+  const [{ data: pedidosBd }, { data: clientes }, membros, { data: cargos }] =
+    await Promise.all([
+      consulta,
+      supabase
+        .from("clientes")
+        .select("id, nome")
+        .eq("agencia_id", ativo.agencia.id)
+        .is("excluido_em", null)
+        .order("nome"),
+      carregarMembrosEquipe(ativo.agencia.id),
+      supabase
+        .from("cargos")
+        .select("id, nome")
+        .eq("agencia_id", ativo.agencia.id),
+    ]);
   const todos = (pedidosBd ?? []) as Linha[];
   const { data: pecas } = todos.length
     ? await supabase
@@ -135,13 +141,6 @@ export default async function PedidosPage({
         .eq("status", "em_andamento")
         .is("excluido_em", null)
     : { data: [] };
-  const [membros, { data: cargos }] = await Promise.all([
-    carregarMembrosEquipe(ativo.agencia.id),
-    supabase
-      .from("cargos")
-      .select("id, nome")
-      .eq("agencia_id", ativo.agencia.id),
-  ]);
   const hoje = hojeIso();
   const TAG =
     "rounded px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase";

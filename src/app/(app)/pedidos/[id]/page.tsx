@@ -212,27 +212,115 @@ export default async function PedidoPage({
       .eq("agencia_id", ativo.agencia.id),
   ]);
   const pecas = (pecasBd ?? []) as Peca[];
-  const { data: tarefasBd } = pecas.length
-    ? await supabase
-        .from("tarefas")
-        .select(
-          "id, peca_id, ordem, titulo, tipo, pos_publicacao, entrega, cargo_id, pessoa_id, prazo, status, motivo_devolucao, devolucoes",
-        )
-        .in(
-          "peca_id",
-          pecas.map((p) => p.id),
-        )
-        .order("ordem")
-    : { data: [] };
+  // todas as buscas que só dependem do pedido/peças começam juntas (antes cada uma esperava a anterior)
+  const pecaIds = pecas.map((p) => p.id);
+  const pTarefas = pecas.length
+    ? Promise.resolve(
+        supabase
+          .from("tarefas")
+          .select(
+            "id, peca_id, ordem, titulo, tipo, pos_publicacao, entrega, cargo_id, pessoa_id, prazo, status, motivo_devolucao, devolucoes",
+          )
+          .in("peca_id", pecaIds)
+          .order("ordem"),
+      )
+    : Promise.resolve({ data: [] });
+  const pProrrogacoes = podeTriar
+    ? Promise.resolve(
+        supabase
+          .from("prorrogacoes")
+          .select("id, peca_id, tarefa_id, dias, nova_publicacao")
+          .eq("pedido_id", id)
+          .eq("estado", "pendente")
+          .is("excluido_em", null),
+      )
+    : Promise.resolve({ data: [] });
+  const pVersoes = pecas.length
+    ? Promise.resolve(
+        supabase
+          .from("versoes")
+          .select(
+            "id, peca_id, tarefa_id, numero, nome, tamanho, observacao, estado, comentario_decisao, decidida_pela_equipe, criado_em, caminho, tipo_mime, criado_por",
+          )
+          .in("peca_id", pecaIds)
+          .is("excluido_em", null)
+          .order("numero", { ascending: false }),
+      )
+    : Promise.resolve({ data: [] });
+  const pBriefings = pecas.length
+    ? Promise.resolve(
+        supabase
+          .from("peca_briefings")
+          .select(
+            "peca_id, objetivo, publico, mensagem_principal, headline, texto_card, chamada_acao, referencias, observacoes, conteudo",
+          )
+          .in("peca_id", pecaIds)
+          .is("excluido_em", null),
+      )
+    : Promise.resolve({ data: [] });
+  const pRefs = Promise.resolve(
+    supabase
+      .from("referencias")
+      .select(
+        "id, pedido_id, peca_id, tipo, titulo, url, tamanho, caminho, tipo_mime, criado_em",
+      )
+      .eq("pedido_id", id)
+      .is("excluido_em", null)
+      .order("criado_em"),
+  );
+  const pComentarios = pecas.length
+    ? Promise.resolve(
+        supabase
+          .from("comentarios")
+          .select(
+            "id, peca_id, tarefa_id, texto, criado_em, criado_por, visivel_cliente, autor_cliente, autor_nome",
+          )
+          .in("peca_id", pecaIds)
+          .is("excluido_em", null)
+          .order("criado_em", { ascending: false }),
+      )
+    : Promise.resolve({ data: [] });
+  const pContatos = Promise.resolve(
+    supabase
+      .from("acessos_cliente")
+      .select("pessoa_id, pode_comentar")
+      .eq("cliente_id", pedido.cliente_id)
+      .eq("pode_comentar", true)
+      .is("excluido_em", null),
+  );
+  const pMarcas = Promise.resolve(
+    supabase
+      .from("marcas")
+      .select("id, nome, cor")
+      .eq("cliente_id", pedido.cliente_id)
+      .is("excluido_em", null)
+      .order("nome"),
+  );
+  const pContrato = pedido.contrato_id
+    ? Promise.resolve(
+        supabase
+          .from("contratos")
+          .select("id, titulo")
+          .eq("id", pedido.contrato_id)
+          .maybeSingle(),
+      )
+    : Promise.resolve({ data: null });
+  const pEquipe = Promise.all([
+    carregarMembrosEquipe(ativo.agencia.id),
+    supabase
+      .from("cliente_equipe")
+      .select("pessoa_id")
+      .eq("cliente_id", pedido.cliente_id)
+      .is("excluido_em", null),
+    supabase
+      .from("clientes")
+      .select("responsavel_id, rodadas_ajuste")
+      .eq("id", pedido.cliente_id)
+      .maybeSingle(),
+  ]);
+  const { data: tarefasBd } = await pTarefas;
   const tarefas = (tarefasBd ?? []) as Tarefa[];
-  const { data: prorrogacoesBd } = podeTriar
-    ? await supabase
-        .from("prorrogacoes")
-        .select("id, peca_id, tarefa_id, dias, nova_publicacao")
-        .eq("pedido_id", id)
-        .eq("estado", "pendente")
-        .is("excluido_em", null)
-    : { data: [] };
+  const { data: prorrogacoesBd } = await pProrrogacoes;
   const prorrogacoes = (
     (prorrogacoesBd ?? []) as {
       id: string;
@@ -244,54 +332,12 @@ export default async function PedidoPage({
   ).filter(
     (x) => tarefas.find((t) => t.id === x.tarefa_id)?.status === "em_andamento",
   );
-  const { data: versoesBd } = pecas.length
-    ? await supabase
-        .from("versoes")
-        .select(
-          "id, peca_id, tarefa_id, numero, nome, tamanho, observacao, estado, comentario_decisao, decidida_pela_equipe, criado_em, caminho, tipo_mime, criado_por",
-        )
-        .in(
-          "peca_id",
-          pecas.map((p) => p.id),
-        )
-        .is("excluido_em", null)
-        .order("numero", { ascending: false })
-    : { data: [] };
+  const { data: versoesBd } = await pVersoes;
   const versoes = (versoesBd ?? []) as Versao[];
-  const { data: briefingsBd } = pecas.length
-    ? await supabase
-        .from("peca_briefings")
-        .select(
-          "peca_id, objetivo, publico, mensagem_principal, headline, texto_card, chamada_acao, referencias, observacoes, conteudo",
-        )
-        .in(
-          "peca_id",
-          pecas.map((p) => p.id),
-        )
-        .is("excluido_em", null)
-    : { data: [] };
-  const { data: refsBd } = await supabase
-    .from("referencias")
-    .select(
-      "id, pedido_id, peca_id, tipo, titulo, url, tamanho, caminho, tipo_mime, criado_em",
-    )
-    .eq("pedido_id", id)
-    .is("excluido_em", null)
-    .order("criado_em");
+  const { data: briefingsBd } = await pBriefings;
+  const { data: refsBd } = await pRefs;
   const referencias = (refsBd ?? []) as Referencia[];
-  const { data: comentariosBd } = pecas.length
-    ? await supabase
-        .from("comentarios")
-        .select(
-          "id, peca_id, tarefa_id, texto, criado_em, criado_por, visivel_cliente, autor_cliente, autor_nome",
-        )
-        .in(
-          "peca_id",
-          pecas.map((p) => p.id),
-        )
-        .is("excluido_em", null)
-        .order("criado_em", { ascending: false })
-    : { data: [] };
+  const { data: comentariosBd } = await pComentarios;
   const comentarioIds = (comentariosBd ?? []).map((c) => c.id as string);
   const { data: anexosComBd } = comentarioIds.length
     ? await supabase
@@ -304,12 +350,7 @@ export default async function PedidoPage({
   const urlsAnexosCom = await assinarCaminhos(
     (anexosComBd ?? []).map((a) => a.caminho as string),
   );
-  const { data: contatosBd } = await supabase
-    .from("acessos_cliente")
-    .select("pessoa_id, pode_comentar")
-    .eq("cliente_id", pedido.cliente_id)
-    .eq("pode_comentar", true)
-    .is("excluido_em", null);
+  const { data: contatosBd } = await pContatos;
   const { data: pessoasContatoBd } = (contatosBd ?? []).length
     ? await supabase
         .from("pessoas")
@@ -434,40 +475,17 @@ export default async function PedidoPage({
         })),
     }));
   }
-  const { data: marcasBd } = await supabase
-    .from("marcas")
-    .select("id, nome, cor")
-    .eq("cliente_id", pedido.cliente_id)
-    .is("excluido_em", null)
-    .order("nome");
+  const { data: marcasBd } = await pMarcas;
   const marcas = (marcasBd ?? []) as {
     id: string;
     nome: string;
     cor: string | null;
   }[];
-  const { data: contrato } = pedido.contrato_id
-    ? await supabase
-        .from("contratos")
-        .select("id, titulo")
-        .eq("id", pedido.contrato_id)
-        .maybeSingle()
-    : { data: null };
+  const { data: contrato } = await pContrato;
 
   // quem pode receber tarefa deste cliente: equipe do cliente, responsável e quem vê todos os clientes
   const [membrosEquipe, { data: vinculos }, { data: clienteFicha }] =
-    await Promise.all([
-      carregarMembrosEquipe(ativo.agencia.id),
-      supabase
-        .from("cliente_equipe")
-        .select("pessoa_id")
-        .eq("cliente_id", pedido.cliente_id)
-        .is("excluido_em", null),
-      supabase
-        .from("clientes")
-        .select("responsavel_id, rodadas_ajuste")
-        .eq("id", pedido.cliente_id)
-        .maybeSingle(),
-    ]);
+    await pEquipe;
   const naEquipe = new Set((vinculos ?? []).map((v) => v.pessoa_id as string));
   let pessoaResponsavel: string | null = null;
   if (clienteFicha?.responsavel_id) {

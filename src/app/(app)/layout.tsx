@@ -87,7 +87,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
     const agenciaId = sessao.ativo.agencia.id;
     const pessoaId = sessao.pessoa.id;
     // as quatro buscas não dependem uma da outra, só os serviços dependem dos contratados
-    const [lista, nl, tour] = await Promise.all([
+    const [lista, nl, tour, carteiraEq, focoEq] = await Promise.all([
       (async () => {
         // só os serviços que algum cliente seu tem em contrato ativo
         const { data: contratados } = await supabase.rpc(
@@ -113,8 +113,11 @@ async function Shell({ children }: { children: React.ReactNode }) {
         .eq("pessoa_id", pessoaId)
         .eq("agencia_id", agenciaId)
         .maybeSingle(),
+      carteiraDaEquipe(),
+      clienteEmFoco(),
     ]);
-    [carteira, foco] = await Promise.all([carteiraDaEquipe(), clienteEmFoco()]);
+    carteira = carteiraEq;
+    foco = focoEq;
     servicos = (lista ?? []) as ServicoMenu[];
     naoLidas = nl.count ?? 0;
     mostrarTour = tour.data?.estado === "pendente";
