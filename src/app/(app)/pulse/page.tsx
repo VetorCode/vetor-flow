@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Inbox, LayoutGrid, RefreshCw, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { criarClienteNavegador } from "@/lib/supabase/client";
@@ -32,7 +32,6 @@ export default function Pulse() {
   const [salvando, setSalvando] = useState(false);
   const envio = useRef(false);
   const abaFila = useRef<HTMLButtonElement>(null);
-  const abaConfiguracao = useRef<HTMLButtonElement>(null);
   const [feedback, setFeedback] = useState<{ erro?: string; aviso?: string }>({});
 
   const carregar = useCallback(async (signal: AbortSignal): Promise<BasePulse> => {
@@ -51,10 +50,13 @@ export default function Pulse() {
     if (filtros) requestAnimationFrame(() => abaFila.current?.focus());
   }
 
-  function abrirConfiguracao() {
-    setAba("configuracao");
-    requestAnimationFrame(() => abaConfiguracao.current?.focus());
-  }
+  useEffect(() => {
+    if (aba !== "geral") return;
+    const intervalo = window.setInterval(() => {
+      if (!document.hidden && !envio.current) setRevisao((valor) => valor + 1);
+    }, 30000);
+    return () => window.clearInterval(intervalo);
+  }, [aba]);
 
   const salvar: SalvarPulse = async (acao, dados) => {
     if (envio.current) return false;
@@ -91,7 +93,7 @@ export default function Pulse() {
             key={id}
             type="button"
             aria-label={nome}
-            ref={id === "fila" ? abaFila : id === "configuracao" ? abaConfiguracao : undefined}
+            ref={id === "fila" ? abaFila : undefined}
             aria-current={aba === id ? "page" : undefined}
             className={cn(
               "inline-flex min-h-11 items-center gap-1 border-b-2 px-1 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:gap-2",
@@ -125,7 +127,7 @@ export default function Pulse() {
       {!base && carregando && <p role="status" className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">Carregando Vetor Pulse…</p>}
 
       {base && aba === "geral" && <Indicadores db={db} base={base} revisao={revisao} abrirFila={abrirFila}
-        abrirConfiguracao={abrirConfiguracao} clienteSelecionado={clienteVisao} selecionarCliente={setClienteVisao} />}
+        clienteSelecionado={clienteVisao} selecionarCliente={setClienteVisao} />}
       {base && aba === "fila" && (
         <Fila key={atalho ? `${atalho.filtro}:${atalho.clienteId}:${atalho.grupoId}` : "geral"}
           db={db} base={base} revisao={revisao} salvando={salvando} salvar={salvar} erroAoSalvar={feedback.erro}

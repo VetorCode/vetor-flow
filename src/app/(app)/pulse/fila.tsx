@@ -10,7 +10,7 @@ import {
 
 type Evento = {
   id: string;
-  cliente_id: string;
+  cliente_id: string | null;
   mensagem_id: string;
   tipo: keyof typeof tipos;
   estado: keyof typeof estados;
@@ -112,7 +112,7 @@ export function Fila({
   const evento = dados?.eventos.find((item) => item.id === selecionado) ?? (ladoALado ? dados?.eventos[0] : undefined);
   const total = dados?.total;
   const temProxima = total == null ? dados?.eventos.length === porPagina : (pagina + 1) * porPagina < total;
-  const nomeCliente = (id: string) => base.clientes.find((item) => item.id === id)?.nome ?? "Cliente";
+  const nomeCliente = (id: string | null) => id ? base.clientes.find((item) => item.id === id)?.nome ?? "Cliente" : "WhatsApp";
   const nomeGrupo = (id: string) => base.grupos.find((item) => item.id === id)?.nome ?? "Grupo";
 
   function voltarFila(aposSalvar = false) {
@@ -209,9 +209,9 @@ export function Fila({
             {dados?.eventos.length === 0 && !carregando && !erro && (
               <div className="px-4 py-12 text-center">
                 <Inbox className="mx-auto mb-3 size-6 text-muted-foreground" aria-hidden />
-              <p className="font-medium">{!base.grupos.length ? "Nenhum grupo vinculado" : pagina > 0 ? "Nenhum item nesta página" : vazios[filtro]}</p>
+              <p className="font-medium">{!base.grupos.length ? "Aguardando grupos" : pagina > 0 ? "Nenhum item nesta página" : vazios[filtro]}</p>
               {!base.grupos.length ? (
-                <p className="mt-1 text-sm text-muted-foreground">Vincule um grupo em Configurar para começar.</p>
+                <p className="mt-1 text-sm text-muted-foreground">O Pulse identifica cada grupo na primeira mensagem recebida.</p>
               ) : (cliente || grupo) && <p className="mt-1 text-sm text-muted-foreground">Troque o cliente ou o grupo para ampliar a busca.</p>}
               </div>
             )}

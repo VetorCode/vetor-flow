@@ -1,7 +1,7 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { campo, dataHora, ler, papeis, rotulo, useConsulta, type BancoPulse, type BasePulse, type SalvarPulse } from "./dados";
+import { campo, dataHora, ler, papeis, useConsulta, type BancoPulse, type BasePulse, type SalvarPulse } from "./dados";
 
 const secoes = [
   { id: "grupos", nome: "Grupos" },
@@ -35,50 +35,31 @@ export function Configuracao(props: Props) {
 }
 
 function Grupos({ base, salvando, salvar }: Props) {
-  async function vincular(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    if (await salvar("vincular", Object.fromEntries(new FormData(form)))) form.reset();
-  }
-
   return (
-    <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      <div className="rounded-lg border bg-background p-4">
-        <h3 className="font-semibold">Vincular grupo</h3>
-        <p className="mt-1 text-sm text-muted-foreground">Conecte um grupo do WhatsApp ao cliente.</p>
-        {!base.clientes.length ? <p className="mt-4 text-sm">Cadastre um cliente para vincular um grupo.</p> : (
-          <form className="mt-4" onSubmit={vincular}>
-            <fieldset disabled={salvando} className="grid min-w-0 gap-3">
-              <label className={rotulo}>Cliente
-                <select required name="cliente_id" className={campo}>
-                  <option value="">Escolha o cliente</option>
-                  {base.clientes.map((cliente) => <option key={cliente.id} value={cliente.id}>{cliente.nome}</option>)}
-                </select>
-              </label>
-              <label className={rotulo}>Nome do grupo
-                <input required name="nome" maxLength={120} className={campo} />
-              </label>
-              <label className={rotulo}>Código do grupo
-                <input required name="jid" placeholder="…@g.us" className={campo} />
-              </label>
-              <label className={rotulo}>Meta de resposta em minutos
-                <input required type="number" min="1" max="43200" defaultValue={60} name="sla_minutos" className={campo} />
-              </label>
-              <Button type="submit" className="justify-self-start">Vincular e iniciar coleta</Button>
-            </fieldset>
-          </form>
-        )}
-      </div>
+    <div className="p-4 sm:p-5">
       <div className="min-w-0">
-        <h3 className="mb-3 font-semibold">Grupos vinculados</h3>
-        {!base.grupos.length && <p className="text-sm text-muted-foreground">Nenhum grupo vinculado.</p>}
+        <h3 className="font-semibold">Grupos monitorados</h3>
+        <p className="mb-4 mt-1 text-sm text-muted-foreground">
+          A primeira mensagem cadastra o grupo e inicia a medição. Pausar interrompe a coleta de novas mensagens.
+        </p>
+        {!base.grupos.length && <p className="text-sm text-muted-foreground">Aguardando a primeira mensagem.</p>}
         <ul className="divide-y rounded-lg border empty:hidden">
           {base.grupos.map((grupo) => (
             <li key={grupo.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
                 <p className="break-words text-sm font-medium">{grupo.nome}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{base.clientes.find((cliente) => cliente.id === grupo.cliente_id)?.nome ?? "Cliente"} · Meta de resposta de {grupo.sla_minutos} min · {grupo.ativo ? "Ativo" : "Pausado"}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{base.clientes.find((cliente) => cliente.id === grupo.cliente_id)?.nome ?? "WhatsApp"} · {grupo.ativo ? "Ativo" : "Pausado"}</p>
               </div>
+              <form className="flex items-end gap-2" onSubmit={(e) => {
+                e.preventDefault();
+                void salvar("grupo", { id: grupo.id, ativo: grupo.ativo, sla_minutos: Number(new FormData(e.currentTarget).get("sla_minutos")) });
+              }}>
+                <label className="grid gap-1 text-xs">Meta (min)
+                  <input key={grupo.sla_minutos} required type="number" min="1" max="43200" defaultValue={grupo.sla_minutos}
+                    name="sla_minutos" className={campo + " h-8 w-24"} disabled={salvando} />
+                </label>
+                <Button type="submit" variant="outline" size="sm" disabled={salvando}>Salvar</Button>
+              </form>
               <Button type="button" variant="outline" size="sm" disabled={salvando} onClick={() => void salvar("grupo", { id: grupo.id, ativo: !grupo.ativo, sla_minutos: grupo.sla_minutos })}>
                 {grupo.ativo ? "Pausar" : "Retomar"}
               </Button>
@@ -108,7 +89,7 @@ function Participantes({ db, base, revisao, salvando, salvar }: Props) {
             }}>
               <div className="mr-auto min-w-0">
                 <p className="break-words text-sm font-medium">{pessoa.nome}</p>
-                <p className="mt-1 break-words text-xs text-muted-foreground">{base.clientes.find((cliente) => cliente.id === pessoa.cliente_id)?.nome}</p>
+                <p className="mt-1 break-words text-xs text-muted-foreground">{base.clientes.find((cliente) => cliente.id === pessoa.cliente_id)?.nome ?? "WhatsApp"}</p>
               </div>
               <select name="papel" aria-label={`Papel de ${pessoa.nome}`} className={campo + " max-w-48"} defaultValue={pessoa.papel} disabled={salvando || carregando || erro}>
                 {Object.entries(papeis).map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import {
-  ArrowRight, ChevronDown, CircleAlert, Link2,
+  ArrowRight, ChevronDown, CircleAlert, MessagesSquare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,7 @@ type Indicador = {
   abertos: number;
   vencidos: number;
   fora_sla: number;
+  aberto_desde: string | null;
   primeira_resposta_min: number | null;
   resolucao_min: number | null;
   ultimo_cliente: string | null;
@@ -32,17 +33,16 @@ function duracao(minutos: number | null | undefined) {
   return horas ? `${horas} h${resto ? ` ${resto} min` : ""}` : `${minutos} min`;
 }
 
-export function Indicadores({ db, base, revisao, abrirFila, abrirConfiguracao, clienteSelecionado, selecionarCliente }: {
+export function Indicadores({ db, base, revisao, abrirFila, clienteSelecionado, selecionarCliente }: {
   db: BancoPulse;
   base: BasePulse;
   revisao: number;
   abrirFila: (atalho: AtalhoFila) => void;
-  abrirConfiguracao: () => void;
   clienteSelecionado: string;
   selecionarCliente: (id: string) => void;
 }) {
   const carregar = useCallback((signal: AbortSignal) => ler(db.from("pulse_indicadores")
-    .select("id,abertos,vencidos,fora_sla,primeira_resposta_min,resolucao_min,ultimo_cliente,ultima_vetor,mudancas_escopo,participacao")
+    .select("id,abertos,vencidos,fora_sla,aberto_desde,primeira_resposta_min,resolucao_min,ultimo_cliente,ultima_vetor,mudancas_escopo,participacao")
     .order("id").abortSignal(signal)) as Promise<Indicador[]>, [db]);
   const { dados, erro, carregando } = useConsulta(carregar, revisao);
 
@@ -73,10 +73,9 @@ export function Indicadores({ db, base, revisao, abrirFila, abrirConfiguracao, c
   if (!base.grupos.length) {
     return (
       <div className="rounded-2xl border border-dashed bg-card px-5 py-14 text-center">
-        <span className="mx-auto mb-4 grid size-12 place-items-center rounded-xl bg-primary/10 text-primary-strong"><Link2 className="size-5" aria-hidden /></span>
-        <h2 className={tituloSecao}>Vincule o primeiro grupo</h2>
-        <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">Escolha um grupo do WhatsApp para acompanhar pedidos, prazos e respostas.</p>
-        <Button type="button" className={"mt-5 " + pressao} onClick={abrirConfiguracao}>Vincular grupo <ArrowRight aria-hidden /></Button>
+        <span className="mx-auto mb-4 grid size-12 place-items-center rounded-xl bg-primary/10 text-primary-strong"><MessagesSquare className="size-5" aria-hidden /></span>
+        <h2 className={tituloSecao}>Aguardando a primeira mensagem</h2>
+        <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">Os grupos aparecem automaticamente quando o Pulse recebe a primeira mensagem. Esta tela atualiza a cada 30 segundos.</p>
       </div>
     );
   }
@@ -94,7 +93,7 @@ export function Indicadores({ db, base, revisao, abrirFila, abrirConfiguracao, c
           </select>
         </div>
         <div aria-busy={carregando} className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/75 bg-border/75 shadow-xs lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
-          <Resumo titulo="SLA médio" valor={slaMedio} unidade="min" principal
+          <Resumo titulo="Meta média" valor={slaMedio} unidade="min" principal
             descricao="Média das metas de primeira resposta dos grupos ativos neste filtro." />
           <Resumo titulo="Pedidos abertos" valor={abertos} carregando={carregamentoInicial}
             acao={abertos ? () => abrirFila({ filtro: "aberto", clienteId: cliente }) : undefined} />
@@ -107,7 +106,7 @@ export function Indicadores({ db, base, revisao, abrirFila, abrirConfiguracao, c
         <ul className="grid items-start gap-4 lg:grid-cols-2">
           {grupos.map(({ grupo, indicador }) => (
             <li key={grupo.id} className="min-w-0">
-              <CartaoGrupo grupo={grupo} cliente={clientes.get(grupo.cliente_id) ?? "Cliente"}
+              <CartaoGrupo grupo={grupo} cliente={grupo.cliente_id ? clientes.get(grupo.cliente_id) ?? "Cliente" : "Detectado automaticamente"}
                 indicador={indicador} carregando={carregamentoInicial} abrirFila={abrirFila} />
             </li>
           ))}
@@ -175,6 +174,11 @@ function CartaoGrupo({ grupo, cliente, indicador, carregando, abrirFila }: {
           <span className="rounded-full bg-muted px-2 py-1 text-xs leading-tight font-medium text-muted-foreground">{!grupo.ativo ? "Pausado" : "Sem mensagens"}</span>
         )}
       </div>
+      {grupo.ativo && indicador?.aberto_desde && (
+        <p className="mt-3 text-xs font-medium text-primary-strong">
+          Aguardando resposta desde {dataHora(indicador.aberto_desde)}
+        </p>
+      )}
       <dl className="mt-4 grid grid-cols-3 gap-3">
         <Metrica titulo="Abertos" valor={indicador?.abertos} carregando={carregando} />
         <Metrica titulo="Vencidos" valor={indicador?.vencidos} carregando={carregando} alerta={temVencidos} />
@@ -212,7 +216,7 @@ function CartaoGrupo({ grupo, cliente, indicador, carregando, abrirFila }: {
         )}
         <Button type="button" size="sm" variant="ghost"
           className={cn("absolute top-2 right-0", pressao, temVencidos ? "text-destructive hover:text-destructive" : "text-primary-strong")}
-          onClick={() => abrirFila({ filtro: temVencidos ? "vencido" : "pendente", clienteId: grupo.cliente_id, grupoId: grupo.id })}>
+          onClick={() => abrirFila({ filtro: temVencidos ? "vencido" : "pendente", clienteId: grupo.cliente_id ?? undefined, grupoId: grupo.id })}>
           {temVencidos ? "Ver vencidos" : "Atendimento"}<ArrowRight aria-hidden />
         </Button>
       </div>

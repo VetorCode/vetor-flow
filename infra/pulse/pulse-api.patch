@@ -1,0 +1,93 @@
+--- pulse-api.js
++++ pulse-api.js
+@@ -40,6 +40,7 @@
+ }) {
+   if (!db || !secret || secret.length < 32)
+     throw Error("Configuração do Pulse incompleta");
++  const equipe = require("./equipe.cjs")(process.env.PULSE_EQUIPE);
+   const api = express.Router();
+   const sign = (data) =>
+     createHmac("sha256", secret).update(JSON.stringify(data)).digest("hex");
+@@ -73,28 +74,32 @@
+       [jid],
+     );
+   }
+-  post("group", async (body) => ({
+-    ativo: !!(await group(body)),
+-    instanceId: instance,
+-    jid: body.jid,
+-    mid: body.mid,
+-  }));
+-  async function original(body) {
+-    const g = await group(body);
+-    if (!g) return {};
++  async function origem(body) {
+     const msg = await one(
+       evolution,
+       "select * from vetor_pulse.inbound where jid=$1 and mid=$2 limit 1",
+       [body.jid, body.mid],
+     );
+     if (!msg) throw Error("Aguardando persistência na Evolution");
+-    if (
+-      msg.revogada ||
+-      msg.sent_at < g.inicio ||
+-      !Object.hasOwn(types, msg.kind) ||
+-      (types[msg.kind] === "text" && !msg.body.trim())
+-    )
+-      return {};
++    if (msg.revogada || !Object.hasOwn(types, msg.kind) ||
++        (types[msg.kind] === "text" && !msg.body.trim())) return null;
++    return msg;
++  }
++  post("group", async (body) => {
++    let ativo = !!(await group(body));
++    if (!ativo && await origem(body)) {
++      const chat = await one(evolution,
++        "select nome from vetor_pulse.grupos where jid=$1 limit 1", [body.jid]);
++      ({ ativo } = await one(db, "select public.pulse_descobrir($1,$2) ativo",
++        [body.jid, chat?.nome]));
++    }
++    return { ativo, instanceId: instance, jid: body.jid, mid: body.mid };
++  });
++  async function original(body) {
++    const g = await group(body);
++    if (!g) return {};
++    const msg = await origem(body);
++    if (!msg || msg.sent_at < g.inicio) return {};
+     const sender = msg.from_me
+       ? "instancia:" + instance
+       : msg.sender || "incerto:" + msg.mid;
+@@ -105,12 +110,12 @@
+     if (!g) return { valida: false };
+     const p = await one(
+       db,
+-      `select papel from pulse_participantes where agencia_id=$1 and cliente_id=$2 and remetente=$3`,
++      `select papel from pulse_participantes where agencia_id=$1 and cliente_id is not distinct from $2 and remetente=$3`,
+       [g.agencia_id, g.cliente_id, sender],
+     );
+     return {
+       valida: true,
+-      papel: msg.from_me ? "operacao_vetor" : p?.papel || "desconhecido",
++      papel: msg.from_me ? "operacao_vetor" : p?.papel || equipe(sender)?.papel || (msg.sender ? "cliente" : "desconhecido"),
+       instanceId: instance,
+       jid: g.jid,
+       mid: msg.mid,
+@@ -127,13 +132,15 @@
+       );
+       if (!current) return { nova: false };
+       const who = [g.agencia_id, g.cliente_id, sender];
++      const membro = equipe(sender);
++      const papel = msg.from_me ? "operacao_vetor" : membro?.papel || (msg.sender ? "cliente" : "desconhecido");
+       await t.query(
+-        "insert into pulse_participantes(agencia_id,cliente_id,remetente,nome) values($1,$2,$3,$4) on conflict do nothing",
+-        [...who, msg.label || "Sem nome"],
++        "insert into pulse_participantes(agencia_id,cliente_id,remetente,nome,papel) values($1,$2,$3,$4,$5) on conflict do nothing",
++        [...who, membro?.nome || msg.label || "Sem nome", papel],
+       );
+       const p = await one(
+         t,
+-        "select id,papel from pulse_participantes where agencia_id=$1 and cliente_id=$2 and remetente=$3",
++        "select id,papel from pulse_participantes where agencia_id=$1 and cliente_id is not distinct from $2 and remetente=$3",
+         who,
+       );
+       const tipo = types[msg.kind];

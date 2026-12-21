@@ -4,7 +4,7 @@ import type { criarClienteNavegador } from "@/lib/supabase/client";
 export type BancoPulse = ReturnType<typeof criarClienteNavegador>;
 export type Pessoa = { id: string; nome: string };
 export type Grupo = Pessoa & {
-  cliente_id: string;
+  cliente_id: string | null;
   ativo: boolean;
   sla_minutos: number;
 };
@@ -41,7 +41,7 @@ export const papeis = {
   desconhecido: "Desconhecido",
 };
 
-export type AcaoPulse = "vincular" | "grupo" | "papel" | "salvar" | "confirmar" | "resolver" | "descartar";
+export type AcaoPulse = "grupo" | "papel" | "salvar" | "confirmar" | "resolver" | "descartar";
 export type SalvarPulse = (acao: AcaoPulse, dados: Record<string, unknown>) => Promise<boolean>;
 
 export async function ler<T>(consulta: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {

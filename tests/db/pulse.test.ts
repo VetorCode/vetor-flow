@@ -7,6 +7,10 @@ let c: Cenario;
 beforeAll(async () => {
   await b.iniciar();
   c = await criarCenario(b.db);
+  await b.db.query(
+    "insert into app.pulse_origens(agencia_id,instancia) values($1,'c6e65ad7-8f2d-44be-9c44-8017087f5aa9')",
+    [c.agA],
+  );
 });
 afterAll(() => b.encerrar());
 
@@ -122,5 +126,49 @@ it("o worker só cria eventos pendentes com evidência literal em grupos ativos"
       grupo.id,
     ]);
     await expect(inserir("Aprovado", "pendente")).rejects.toThrow();
+  });
+});
+
+it("descobre uma vez, mede sem cliente e respeita pausa e isolamento", async () => {
+  const { agA, agB, pessoas } = c;
+  const sql = "select pulse_descobrir('777777@g.us','Grupo automático') ativo";
+  await expect(b.como(pessoas.donoA, agA, (q) => q(sql))).rejects.toThrow();
+  await b.isolado(async () => {
+    await b.db.query("grant vetor_pulse_worker to current_user");
+    await b.db.query("set local role vetor_pulse_worker");
+    for (let i = 0; i < 2; i++) {
+      expect((await b.db.query(sql)).rows[0].ativo).toBe(true);
+    }
+    const grupos = await b.db.query("select * from pulse_grupos where jid='777777@g.us'");
+    expect(grupos.rows).toHaveLength(1);
+    const [grupo] = grupos.rows;
+    expect(grupo).toMatchObject({ agencia_id: agA, cliente_id: null, sla_minutos: 60 });
+    await b.db.query(
+      `insert into pulse_participantes(agencia_id,remetente,nome,papel)
+       values ($1,'externo','Visitante','cliente'),($1,'interno','Atendimento','cs_vetor')`,
+      [agA],
+    );
+    const gravar = () => b.db.query(
+      `insert into pulse_mensagens(agencia_id,grupo_id,participante_id,externa_id,enviada_em,tipo,texto)
+       select agencia_id,$1,id,remetente,now()-case papel when 'cliente' then interval '17 min'
+       else interval '2 min' end,'text','Mensagem' from pulse_participantes
+       where cliente_id is null on conflict(grupo_id,externa_id) do nothing`,
+      [grupo.id],
+    );
+    expect((await gravar()).rowCount).toBe(2);
+    expect((await gravar()).rowCount).toBe(0);
+    await b.db.query("reset role");
+    const consulta = "select primeira_resposta_min,fora_sla from pulse_indicadores where id=$1";
+    expect(await b.como(pessoas.donoA, agA, (q) => q(consulta, [grupo.id])))
+      .toEqual([{ primeira_resposta_min: "15", fora_sla: "0" }]);
+    expect(await b.contar(pessoas.donoB, agB, consulta, [grupo.id])).toBe(0);
+    await expect(b.isolado(() => b.db.query(
+      `insert into pulse_mensagens(agencia_id,grupo_id,participante_id,externa_id,enviada_em,tipo,texto)
+       select $1,$2,id,'invalida',now(),'text','Teste' from pulse_participantes where remetente='externo'`,
+      [agB, grupo.id],
+    ))).rejects.toMatchObject({ code: "23503" });
+    await b.db.query("update pulse_grupos set ativo=false where id=$1", [grupo.id]);
+    await b.db.query("set local role vetor_pulse_worker");
+    expect((await b.db.query(sql)).rows[0].ativo).toBe(false);
   });
 });
