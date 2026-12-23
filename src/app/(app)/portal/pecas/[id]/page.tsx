@@ -1,16 +1,22 @@
 import { PreviaComoPostado } from "@/components/previa-como-postado";
+import { PreviaDestacada } from "@/components/previa-destacada";
+import { LegendaDoPost } from "@/components/legenda-do-post";
+import { tipoPublica, type TipoPeca } from "@/lib/tipos-peca";
 import { midiasDaVersao } from "@/lib/previa";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, Check, Download } from "lucide-react";
 import { PASSOS_DO_CLIENTE, etapasDoCliente } from "@/lib/etapas";
 import {
   PaginasDaVersao,
   type ArquivoExtra,
 } from "../../../pedidos/paginas-da-versao";
 import { tipoDeArquivo } from "@/lib/arquivos";
-import { assinarCaminhos } from "@/lib/supabase/urls-arquivos";
+import {
+  assinarCaminhos,
+  assinarParaBaixar,
+} from "@/lib/supabase/urls-arquivos";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { dataBr } from "@/lib/contratos";
@@ -54,7 +60,7 @@ export default async function PecaDoPortal({
   const { data: peca } = await supabase
     .from("pecas")
     .select(
-      "id, pedido_id, cliente_id, titulo, plataforma, legenda, data_publicacao, status, rodadas_ajuste_usadas",
+      "id, pedido_id, cliente_id, titulo, plataforma, legenda, data_publicacao, status, rodadas_ajuste_usadas, tipo",
     )
     .eq("id", id)
     .is("excluido_em", null)
@@ -113,6 +119,17 @@ export default async function PecaDoPortal({
       .filter((e) => tipoDeArquivo(e.tipo_mime, e.nome) !== "outro")
       .map((e) => e.caminho),
   ]);
+  // arquivos das versões aprovadas: o cliente pode baixar (com o nome original)
+  const baixaveis = versoes
+    .filter((v) => v.estado === "aprovada")
+    .flatMap((v) => [
+      { caminho: v.caminho, nome: v.nome },
+      ...extras
+        .filter((e) => e.versao_id === v.id)
+        .map((e) => ({ caminho: e.caminho, nome: e.nome })),
+    ]);
+  const links = await assinarParaBaixar(baixaveis);
+  const ehSocial = tipoPublica((peca.tipo as TipoPeca) ?? "social");
   const { data: anotacoesBd } = versoes.length
     ? await supabase
         .from("anotacoes")
@@ -280,13 +297,11 @@ export default async function PecaDoPortal({
                   grande={v.estado === "enviada"}
                 />
               </div>
-              {v.estado === "enviada" &&
+              {ehSocial &&
+                (v.estado === "enviada" || v.estado === "aprovada") &&
                 midiasDaVersao(v, extras, urls).length > 0 && (
-                  <details className="mt-3 rounded-lg border bg-muted/30 px-3 py-2">
-                    <summary className="cursor-pointer text-sm font-medium">
-                      Ver como vai ficar postado
-                    </summary>
-                    <div className="pt-3 pb-1">
+                  <div className="mt-3">
+                    <PreviaDestacada>
                       <PreviaComoPostado
                         perfil={
                           (cliente?.nome as string | undefined) ?? "perfil"
@@ -295,9 +310,42 @@ export default async function PecaDoPortal({
                         legenda={peca.legenda as string | null}
                         midias={midiasDaVersao(v, extras, urls)}
                       />
-                    </div>
-                  </details>
+                    </PreviaDestacada>
+                  </div>
                 )}
+              {ehSocial && v.estado === "enviada" && (
+                <div className="mt-3">
+                  <LegendaDoPost legenda={peca.legenda as string | null} />
+                </div>
+              )}
+              {v.estado === "aprovada" && links.has(v.caminho) && (
+                <div className="mt-3 flex flex-col gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2">
+                  <span className="text-xs font-semibold text-green-900">
+                    Baixar arquivos aprovados
+                  </span>
+                  <ul className="flex flex-col gap-1">
+                    {[
+                      { caminho: v.caminho, nome: v.nome },
+                      ...extras
+                        .filter((e) => e.versao_id === v.id)
+                        .map((e) => ({ caminho: e.caminho, nome: e.nome })),
+                    ].map((a) => (
+                      <li key={a.caminho}>
+                        {links.get(a.caminho) && (
+                          <a
+                            href={links.get(a.caminho)}
+                            download={a.nome}
+                            className="inline-flex items-center gap-2 text-sm font-medium text-green-900 underline-offset-2 hover:underline"
+                          >
+                            <Download className="size-4" aria-hidden="true" />
+                            {a.nome}
+                          </a>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {v.observacao && (
                 <p className="mt-2 text-muted-foreground">{v.observacao}</p>
               )}

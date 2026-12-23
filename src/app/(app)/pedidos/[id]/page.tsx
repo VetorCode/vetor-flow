@@ -67,10 +67,12 @@ import { LegendaDaPeca } from "../legenda";
 import { TipoPecaTag } from "@/components/tipo-peca-tag";
 import {
   ordenarTipos,
+  tipoPublica,
   type TipoDoFormato,
   type TipoPeca,
 } from "@/lib/tipos-peca";
 import { PreviaComoPostado } from "@/components/previa-como-postado";
+import { PreviaDestacada } from "@/components/previa-destacada";
 import { midiasDaVersao } from "@/lib/previa";
 import { CamposPedido, type PedidoForm } from "../campos";
 import { Triagem } from "./triagem";
@@ -1771,25 +1773,25 @@ export default async function PedidoPage({
                     itens={recentes.map((v) => itemDaVersao(v, false))}
                   />
                 )}
-                {(() => {
-                  const comArte = recentes.find(
-                    (v) => midiasDaVersao(v, extrasDeVersoes, urls).length > 0,
-                  );
-                  if (!comArte) {
-                    return (
-                      <p className="rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                        {recentes.length
-                          ? 'Prévia "como vai ficar postado": a versão enviada não é imagem nem vídeo (por exemplo, PDF), então não há como simular o feed.'
-                          : 'Prévia "como vai ficar postado": aparece assim que o design subir a primeira arte desta peça.'}
-                      </p>
+                {tipoPublica(peca.tipo as TipoPeca) &&
+                  (() => {
+                    const comArte = recentes.find(
+                      (v) =>
+                        midiasDaVersao(v, extrasDeVersoes, urls).length > 0,
                     );
-                  }
-                  return (
-                    <details className="rounded-lg border bg-muted/30 px-3 py-2">
-                      <summary className="cursor-pointer text-sm font-medium">
-                        Ver como vai ficar postado (versão {comArte.numero})
-                      </summary>
-                      <div className="pt-3 pb-1">
+                    if (!comArte) {
+                      return (
+                        <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
+                          {recentes.length
+                            ? 'Prévia "como vai ficar postado": a versão enviada não é imagem nem vídeo (por exemplo, PDF), então não há como simular o feed.'
+                            : 'Prévia "como vai ficar postado": aparece assim que o design subir a primeira arte desta peça.'}
+                        </p>
+                      );
+                    }
+                    return (
+                      <PreviaDestacada
+                        titulo={`Ver como vai ficar postado (versão ${comArte.numero})`}
+                      >
                         {!peca.legenda && (
                           <p className="mb-2 text-center text-xs text-amber-700">
                             A legenda ainda não foi preenchida. Use o botão
@@ -1806,10 +1808,9 @@ export default async function PedidoPage({
                             urls,
                           )}
                         />
-                      </div>
-                    </details>
-                  );
-                })()}
+                      </PreviaDestacada>
+                    );
+                  })()}
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-3 px-5 py-4">

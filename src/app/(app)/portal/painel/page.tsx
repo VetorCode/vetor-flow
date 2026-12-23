@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Signature } from "lucide-react";
+import { assinaturaDoPortal } from "@/lib/assinatura-portal";
 import { dataBr } from "@/lib/contratos";
 import { empresaAtiva } from "@/lib/empresa-ativa";
 import {
@@ -43,7 +44,7 @@ async function Conteudo() {
   const empresaId = empresas.length > 1 ? ativa?.id : undefined;
   const supabase = await criarClienteServidor();
   const hoje = hojeIso();
-  const [{ data: pedidos }, { data: pecas }] = await Promise.all([
+  const [{ data: pedidos }, { data: pecas }, assinatura] = await Promise.all([
     supabase
       .from("pedidos")
       .select("id, numero, titulo, estado, prazo_prometido, criado_em")
@@ -58,6 +59,7 @@ async function Conteudo() {
       .is("excluido_em", null)
       .order("data_publicacao", { nullsFirst: false })
       .limit(500),
+    assinaturaDoPortal(),
   ]);
   const listaPecas = pecas ?? [];
   const listaPedidos = pedidos ?? [];
@@ -112,11 +114,12 @@ async function Conteudo() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <header>
-        <h1 className="text-[26px] font-bold tracking-tight">Painel</h1>
+        <h1 className="text-[26px] font-bold tracking-tight">
+          {ativa ? `Painel · ${ativa.nome}` : "Painel"}
+        </h1>
         <p className="text-sm text-muted-foreground">
-          {pessoa.nome.split(" ")[0]}, este é o resumo do seu trabalho com{" "}
-          {ativo.agencia.nome}
-          {empresas.length > 1 && ativa ? ` para ${ativa.nome}` : ""}.
+          {pessoa.nome.split(" ")[0]}, este é o resumo do trabalho da sua
+          empresa com {ativo.agencia.nome}.
         </p>
       </header>
 
@@ -135,6 +138,31 @@ async function Conteudo() {
           </Link>
         ))}
       </div>
+
+      {assinatura.estado === "disponivel" && (
+        <Link
+          href="/portal/assinatura"
+          className="flex items-center gap-3 rounded-xl border bg-card p-4 hover:bg-muted/50"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Signature className="size-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">
+              Assinaturas de e-mail
+            </span>
+            <span className="block text-xs text-muted-foreground">
+              {assinatura.clienteOpera
+                ? "Edite o modelo da empresa e crie a assinatura de cada pessoa."
+                : "Gere a sua assinatura no modelo da empresa."}
+            </span>
+          </span>
+          <ChevronRight
+            className="size-4 text-muted-foreground"
+            aria-hidden="true"
+          />
+        </Link>
+      )}
 
       {aprovar.length > 0 && (
         <section aria-labelledby="p-aprovar" className="flex flex-col gap-2">
@@ -229,7 +257,7 @@ async function Conteudo() {
               href="/portal/producao"
               className="text-sm text-primary hover:underline"
             >
-              Ver produção
+              Ver publicações
             </Link>
           </div>
           {proximasOrdenadas.length ? (

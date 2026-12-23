@@ -37,5 +37,13 @@ describe("avisos por e-mail", () => {
         tarefa_id: null,
       }),
     ).toBe("https://f.com/portal/pecas/c");
+    // o cliente nunca recebe link da equipe (daria 404)
+    expect(
+      enderecoDoAviso(
+        "https://f.com",
+        { tipo: "sua_vez", pedido_id: "p", peca_id: "c", tarefa_id: "t" },
+        true,
+      ),
+    ).toBe("https://f.com/");
   });
 });

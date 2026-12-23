@@ -349,7 +349,7 @@ export function FormularioAssinatura({
                 )}>{liberada ? "Liberado" : "Fechado"}</span>
               </div>
               <p className="text-sm leading-5 text-muted-foreground">
-                Com o gerador liberado, cada pessoa da empresa monta a própria assinatura com este modelo. A fila de publicadas não aparece para o cliente.
+                Com o gerador liberado, a empresa vê as assinaturas de e-mail no portal dela. Abaixo você decide se ela também edita e publica.
               </p>
               {!ativa && <p className="text-sm leading-5 text-muted-foreground">A empresa precisa estar ativa para liberar o gerador.</p>}
               {alterada && !somentePrevia && <p className="text-xs leading-4 font-medium text-warning">O modelo do portal tem alterações não salvas.</p>}

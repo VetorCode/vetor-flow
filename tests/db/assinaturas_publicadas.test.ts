@@ -11,6 +11,8 @@ const enviar = "insert into storage.objects (bucket_id, name) values ('assinatur
 beforeAll(async () => {
   await t.iniciar();
   c = await criarCenario(t.db);
+  // A empresa nasce liberada (assinaturas_do_cliente.test.ts cobre isso); aqui o ponto de partida é sem configuração.
+  await t.db.query("delete from assinaturas_email");
 });
 afterAll(() => t.encerrar());
 

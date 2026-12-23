@@ -10,6 +10,8 @@ const salvar = "select salvar_assinatura_email($1, $2, $3, $4, $5, $6)";
 beforeAll(async () => {
   await t.iniciar();
   c = await criarCenario(t.db);
+  // A empresa nasce liberada (assinaturas_do_cliente.test.ts cobre isso); aqui o ponto de partida é sem configuração.
+  await t.db.query("delete from assinaturas_email");
 });
 afterAll(() => t.encerrar());
 
@@ -75,7 +77,7 @@ it("oculta empresa inativa, rejeita ativação fora da regra e audita sem o roda
     const { donoA, clienteA } = c.pessoas;
     const args = [c.clientes.agroSul, "", "", "", "Texto reservado ao modelo", true];
     await t.persistente(donoA, c.agA, salvar, args);
-    const { rows } = await t.db.query("select ator_id, depois from atividades where tabela = 'assinaturas_email'");
+    const { rows } = await t.db.query("select ator_id, depois from atividades where tabela = 'assinaturas_email' and ator_id is not null");
     expect(rows).toEqual([{ ator_id: donoA.id, depois: { cliente_id: args[0], habilitada: true } }]);
     await t.db.query("update clientes set status = 'pausado' where id = $1", [args[0]]);
     expect(await t.contar(clienteA, c.agA, consulta)).toBe(0);

@@ -5,21 +5,11 @@ import { Suspense } from "react";
 import { ChevronRight } from "lucide-react";
 import { dataBr } from "@/lib/contratos";
 import { empresaAtiva } from "@/lib/empresa-ativa";
-import {
-  COR_ESTADO_PEDIDO,
-  ROTULO_FASE,
-  STATUS_PECA,
-  faseDoCliente,
-  textoPrazoCliente,
-  hojeIso,
-  type EstadoPedido,
-  type StatusPeca,
-} from "@/lib/pedidos";
+import { STATUS_PECA, hojeIso, type StatusPeca } from "@/lib/pedidos";
 import { obterSessao } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Produção" };
+export const metadata: Metadata = { title: "Publicações" };
 
 export default function ProducaoDoClientePage() {
   return (
@@ -37,17 +27,7 @@ async function Conteudo() {
   const { empresas, ativa } = await empresaAtiva();
   const empresaId = empresas.length > 1 ? ativa?.id : undefined;
   const supabase = await criarClienteServidor();
-  const [{ data: pedidos }, { data: pecas }] = await Promise.all([
-    supabase
-      .from("pedidos")
-      .select(
-        "id, numero, titulo, estado, prazo_prometido, prazo_sugerido, prazo_situacao, prazo_justificativa",
-      )
-      .match(empresaId ? { cliente_id: empresaId } : {})
-      .is("excluido_em", null)
-      .in("estado", ["triagem", "em_producao"])
-      .order("prazo_prometido", { ascending: true, nullsFirst: false })
-      .limit(100),
+  const [{ data: pecas }] = await Promise.all([
     supabase
       .from("pecas")
       .select("id, pedido_id, titulo, plataforma, data_publicacao, status")
@@ -78,75 +58,12 @@ async function Conteudo() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <header>
-        <h1 className="text-[26px] font-bold tracking-tight">Produção</h1>
+        <h1 className="text-[26px] font-bold tracking-tight">Publicações</h1>
         <p className="text-sm text-muted-foreground">
-          O que a equipe está produzindo e o que vai ao ar nas próximas datas.
+          O que vai ao ar nas próximas datas. O andamento de cada pedido fica em
+          Pedidos.
         </p>
       </header>
-
-      <section aria-labelledby="g-prod" className="flex flex-col gap-2">
-        <h2 id="g-prod" className="text-base font-semibold">
-          Em produção agora
-        </h2>
-        {pedidos?.length ? (
-          <ul className="overflow-hidden rounded-xl border bg-card">
-            {pedidos.map((p) => {
-              const fase = faseDoCliente(
-                p.estado as EstadoPedido,
-                (pecas ?? [])
-                  .filter((x) => x.pedido_id === p.id)
-                  .map((x) => String(x.status)),
-              );
-              return (
-                <li
-                  key={p.id}
-                  className="flex flex-wrap items-center gap-3 border-b px-4 py-3 text-sm last:border-0"
-                >
-                  <span className="text-muted-foreground">#{p.numero}</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{p.titulo}</div>
-                    {textoPrazoCliente(
-                      {
-                        prazo_prometido: p.prazo_prometido as string | null,
-                        prazo_sugerido: p.prazo_sugerido as string | null,
-                        prazo_situacao: p.prazo_situacao as string | null,
-                        prazo_justificativa: p.prazo_justificativa as
-                          string | null,
-                      },
-                      dataBr,
-                    ) && (
-                      <div className="text-xs text-muted-foreground first-letter:uppercase">
-                        {textoPrazoCliente(
-                          {
-                            prazo_prometido: p.prazo_prometido as string | null,
-                            prazo_sugerido: p.prazo_sugerido as string | null,
-                            prazo_situacao: p.prazo_situacao as string | null,
-                            prazo_justificativa: p.prazo_justificativa as
-                              string | null,
-                          },
-                          dataBr,
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <span
-                    className={cn(
-                      "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                      COR_ESTADO_PEDIDO[p.estado as EstadoPedido],
-                    )}
-                  >
-                    {ROTULO_FASE[fase]}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="rounded-xl border bg-card px-4 py-5 text-sm text-muted-foreground">
-            Nada em produção agora.
-          </p>
-        )}
-      </section>
 
       <section aria-labelledby="g-datas" className="flex flex-col gap-3">
         <h2 id="g-datas" className="text-base font-semibold">
