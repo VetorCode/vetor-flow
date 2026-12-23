@@ -13,7 +13,9 @@ não abra de novo. Diferencie mera conversa sobre o tema de execução efetiva. 
 Una complementos e repetições em um só item ancorado na linha que melhor comprova a demanda.
 Uma mudança nova e distinta pode gerar outro item. Nunca extraia fatos soltos ou invente prazos.
 Use prazo null salvo prazo de entrega explícito na origem, então ISO 8601 com fuso de Brasília.
-Use números de linha, trechos literais contínuos (sem juntar linhas), resumo curto com verbo e objeto.
+Use números de linha, trechos literais contínuos (sem juntar linhas), resumo de até 160 caracteres com verbo e objeto, sem links nem dados pessoais.
+Inclua "urgente":true somente se o cliente exigir urgência expressamente neste pedido. Inclua essa palavra na evidência.
+Prazo curto, citação, negação, texto de uma peça ou dúvida não indicam urgência. Nos demais casos use false.
 Saída JSON pura, até 12 itens. Use "explicito" ou "inferido"; apoio obrigatório no inferido.
 {"eventos":[{"tipo":"pedido","linha":2,"modo":"inferido","resumo":"Atualizar o endereço na arte do evento","evidencia":"O endereço ainda é o antigo","apoio":{"linha":1,"trecho":"ajuste falta na arte do evento"},"situacao":"novo","confianca":0.93,"prazo":null}]}
 Só inclua pedidos com situacao novo, confiança mínima 0.85 para explícito e 0.90 para inferido.`;
@@ -100,6 +102,15 @@ function selecionar(raw, dados) {
         (e.modo === "inferido" ? "Possível pedido · " : "") + e.resumo.trim(),
       evidencia: e.evidencia,
       confianca: e.confianca,
+      urgente:
+        e.modo === "explicito" &&
+        e.urgente === true &&
+        /\b(?:urgent(?:e|es|emente)|urg[eê]ncia|imediatamente|pra ontem|para ontem)\b/i.test(
+          e.evidencia,
+        ) &&
+        !/\b(?:sem|n[aã]o|nunca|nada de)\b[^.!?\n]{0,60}\b(?:urgent|urg[eê]ncia|imediatamente|pra ontem|para ontem)/i.test(
+          [origem.texto, origem.transcricao].join("\n"),
+        ),
       prazo: e.prazo ?? null,
     });
   }

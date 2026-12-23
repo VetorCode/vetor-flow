@@ -1,3 +1,4 @@
+import { iniciarAvisos } from "./avisos.mjs";
 import pedidos from "./pedidos.cjs";
 
 const campos = `m.id,m.criado_em,m.externa_id,m.citada_id,m.participante_id,m.tipo,m.enviada_em,
@@ -70,11 +71,16 @@ export async function contexto(db, alvo) {
   const existentes = (
     await db.query(
       `
-    select e.resumo,e.estado,e.evidencia from pulse_eventos e
+    select resumo,estado,evidencia from (
+    select e.resumo,e.estado,e.evidencia,e.criado_em,e.id from pulse_eventos e
     join pulse_mensagens m on m.id=e.mensagem_id
     where m.grupo_id=$1 and e.tipo='pedido' and m.alteracao is null
       and (e.estado in ('pendente','confirmado') or m.id=any($2::uuid[]))
-    order by e.criado_em desc,e.id limit 40`,
+    union all
+    select a.resumo,'encaminhado',a.evidencia,a.criado_em,a.id from pulse_encaminhamentos a
+    join pulse_mensagens m on m.id=a.mensagem_id
+    where m.grupo_id=$1 and m.alteracao is null
+    ) anteriores order by criado_em desc,id limit 40`,
       [alvo.grupo_id, mensagens.map((m) => m.id)],
     )
   ).rows;
@@ -226,8 +232,9 @@ export function registrar({
     }
   });
 
-  post("finish", async ({ run, eventos, assinatura: token }) =>
-    transaction(async (t) => {
+  const avisar = iniciarAvisos(db);
+  post("finish", async ({ run, eventos, assinatura: token }) => {
+    const resultado = await transaction(async (t) => {
       assert(
         typeof token === "string" && /^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(token),
       );
@@ -264,6 +271,24 @@ export function registrar({
           JSON.stringify({ eventos: [e] }),
           [fonte.texto, fonte.transcricao].filter(Boolean).join("\n"),
         );
+        if (e.modo === "explicito") {
+          const registro = await one(
+            t,
+            "select pulse_encaminhar($1,$2,$3,$4,$5,$6,$7) as novo",
+            [
+              run,
+              fonte.id,
+              e.resumo,
+              e.evidencia,
+              e.confianca,
+              e.prazo,
+              e.urgente === true,
+            ],
+          );
+          if (registro.novo) gravados++;
+          continue;
+        }
+        assert(e.modo === "inferido");
         const r = await t.query(
           `insert into pulse_eventos
         (agencia_id,cliente_id,mensagem_id,tipo,resumo,evidencia,confianca,prazo)
@@ -291,6 +316,9 @@ export function registrar({
       );
       if (r.rowCount !== bloco.ids.length) throw Error("Bloco alterado");
       return { gravados };
-    }),
-  );
+    });
+    if (resultado.gravados && eventos.some((e) => e.modo === "explicito"))
+      void avisar();
+    return resultado;
+  });
 }

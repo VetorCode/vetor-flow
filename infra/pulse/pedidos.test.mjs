@@ -80,3 +80,20 @@ test("não repete pedidos, não reabre trabalho em andamento e não troca evidê
     selecionar([{ ...pedido, evidencia: mensagens[0].texto }]),
   );
 });
+
+test("urgência exige decisão contextual e prova literal sem negação", () => {
+  for (const [texto, urgente, esperado] of [
+    ["Criem um banner urgente", true, true],
+    ["Criem um banner urgente", false, false],
+    ["Criem um banner hoje", true, false],
+    ["Criem um banner, não é urgente", true, false],
+    ["Criem um banner sem urgência", true, false],
+  ]) {
+    const bloco = pedidos.preparar([{ ...mensagens[2], texto }], [2], []);
+    assert.equal(
+      selecionar([{ ...pedido, linha: 1, evidencia: texto, urgente }], bloco)[0]
+        .urgente,
+      esperado,
+    );
+  }
+});

@@ -53,5 +53,30 @@ Uma reserva por grupo alimenta /codex. O n8n devolve os eventos assinados
 para /finish. A transação compara o contexto novamente e reagenda se ele mudou.
 Cada item mantém a evidência literal da própria mensagem. Uma inferência
 exige também outro trecho em outra mensagem e recebe o prefixo “Possível pedido”.
-A confirmação humana permanece obrigatória. O descarte da fila antiga da Lukre
+A confirmação humana permanece obrigatória para inferências. O descarte da fila antiga da Lukre
 é uma migração única, independente do processamento de mensagens novas.
+
+## Pedidos explícitos e avisos
+
+Aplique 20261223204700 e 20261223210200. Publique a rota autenticada
+/r/[codigo] antes de atualizar pedidos.cjs, triagem.mjs e avisos.mjs juntos.
+Configure PULSE_WHATSAPP_DESTINO em arquivo protegido no servidor com 55,
+DDD e nove dígitos. A instância whatchdog usa PULSE_EVO_URL e PULSE_EVO_KEY.
+Voltar à release pulse-tarefas-20261223 restaura os avisos com links longos
+sem interromper a fila. A versão anterior a ela não consome avisos.
+
+Após validar o bloco, /finish registra cada solicitação explícita e cria
+o pedido em triagem na mesma transação. O briefing inclui resumo e evidência.
+Nenhuma peça é reservada. O aviso mostra cliente, resumo de até 160 caracteres,
+solicitante, prazo solicitado quando presente, número e link autenticado.
+O código combina número e prefixo do UUID. O acesso depende da sessão e
+das políticas de pedidos na agência ativa. A urgência exige classificação
+contextual e expressão literal na evidência e não altera a prioridade no Flow. Se faltar cliente ativo, o registro aguarda em aguardando_cliente.
+Para grupos descobertos sem cliente, configure pulse_grupos.cliente_pedidos_id
+por migração após verificar a identidade. Isso preserva o escopo de captura.
+
+O serviço tenta enviar após o commit e busca pendências a cada 30 segundos.
+Consulte pulse_encaminhamentos por estado. enviado indica aceite pela API,
+sem garantia de leitura. Recusas temporárias têm até três tentativas.
+Confira erro e incerto na Evolution antes de qualquer reenvio por migração.
+Uma reserva abandonada passa a incerto depois de dois minutos.
