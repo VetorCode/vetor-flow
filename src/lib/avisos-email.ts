@@ -94,14 +94,21 @@ export async function enviarAvisosPendentes(): Promise<{ enviados: number }> {
   if (!avisos?.length) return { enviados: 0 };
 
   const pessoaIds = [...new Set(avisos.map((a) => a.pessoa_id as string))];
-  const [{ data: pessoas }, { data: dados }] = await Promise.all([
-    banco.from("pessoas").select("id, nome, email").in("id", pessoaIds),
-    banco
-      .from("pessoas_dados")
-      .select("pessoa_id, avisos_por_email")
-      .in("pessoa_id", pessoaIds),
-  ]);
+  const [{ data: pessoas }, { data: acessos }, { data: dados }] =
+    await Promise.all([
+      banco.from("pessoas").select("id, nome, email").in("id", pessoaIds),
+      banco
+        .from("acessos_cliente")
+        .select("pessoa_id")
+        .in("pessoa_id", pessoaIds)
+        .is("excluido_em", null),
+      banco
+        .from("pessoas_dados")
+        .select("pessoa_id, avisos_por_email")
+        .in("pessoa_id", pessoaIds),
+    ]);
 
+  const clientes = new Set((acessos ?? []).map((x) => x.pessoa_id as string));
   let enviados = 0;
   const devolver: string[] = [];
   for (const a of avisos as Aviso[]) {
@@ -112,7 +119,7 @@ export async function enviarAvisosPendentes(): Promise<{ enviados: number }> {
     if (!pessoa?.email || !aceita) continue; // fica marcado: a pessoa não quer (ou não tem) e-mail
     const { html, text } = montarEmail(
       a,
-      enderecoDoAviso(site, a),
+      enderecoDoAviso(site, a, clientes.has(a.pessoa_id)),
       (pessoa.nome as string) ?? "",
     );
     try {

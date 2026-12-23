@@ -40,3 +40,13 @@ export async function marcarTodasLidas() {
     .is("excluido_em", null);
   revalidatePath("/", "layout");
 }
+
+/** Limpa os avisos da pessoa (exclusão lógica: somem da lista, o banco guarda). */
+export async function limparNotificacoes() {
+  const supabase = await criarClienteServidor();
+  await supabase
+    .from("notificacoes")
+    .update({ excluido_em: new Date().toISOString() })
+    .is("excluido_em", null);
+  revalidatePath("/", "layout");
+}

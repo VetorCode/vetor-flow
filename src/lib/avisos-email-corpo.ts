@@ -44,7 +44,12 @@ ${aviso.texto ? `<p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:
 /** Endereço completo do aviso (os clientes caem no portal; a equipe, na tarefa). */
 export function enderecoDoAviso(
   site: string,
-  aviso: Pick<Aviso, "tipo" | "pedido_id" | "peca_id" | "tarefa_id" | "cliente_id">,
+  aviso: Pick<
+    Aviso,
+    "tipo" | "pedido_id" | "peca_id" | "tarefa_id" | "cliente_id"
+  >,
+  /** Quem recebe é o cliente: o e-mail leva às telas do portal (as da equipe dão 404 para ele). */
+  portal = false,
 ) {
-  return `${site.replace(/\/$/, "")}${linkDaNotificacao(aviso)}`;
+  return `${site.replace(/\/$/, "")}${linkDaNotificacao({ ...aviso, portal })}`;
 }

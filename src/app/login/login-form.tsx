@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CampoSenha } from "@/components/campo-senha";
 import { BotaoGoogle } from "@/components/botao-google";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -97,10 +98,9 @@ export function LoginForm({ google = false }: { google?: boolean }) {
                 Esqueci minha senha
               </Link>
             </div>
-            <Input
+            <CampoSenha
               id="senha"
               name="senha"
-              type="password"
               autoComplete="current-password"
               required
               aria-invalid={!!erro}

@@ -41,6 +41,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
   // avisos não lidos; o RLS já limita aos da própria pessoa
   let naoLidas = 0;
+  let aguardandoAprovacao = 0;
   let mostrarTour = false;
   let temAssinatura = false;
   let podeSolicitar = false;
@@ -61,7 +62,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
   if (sessao.ativo?.cargo.tipo === "cliente") {
     // tudo em paralelo: cliente com mais de uma empresa escolhe qual ver; marca branca (logo da agência)
-    const [empresaSel, logo, icone, nl, assinatura, acessos] =
+    const [empresaSel, logo, icone, nl, assinatura, acessos, aprovar] =
       await Promise.all([
         empresaAtiva(),
         logoDaAgencia(sessao.ativo.agencia.id),
@@ -74,7 +75,13 @@ async function Shell({ children }: { children: React.ReactNode }) {
           .eq("pode_solicitar", true)
           .is("excluido_em", null)
           .limit(1),
+        supabase
+          .from("pecas")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "aprovacao_cliente")
+          .is("excluido_em", null),
       ]);
+    aguardandoAprovacao = aprovar.count ?? 0;
     podeSolicitar = (acessos.data?.length ?? 0) > 0;
     empresas = empresaSel.empresas;
     ativa = empresaSel.ativa;
@@ -144,6 +151,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         empresaAtivaId={ativa?.id}
         temAssinatura={temAssinatura}
         podeSolicitar={podeSolicitar}
+        aguardandoAprovacao={aguardandoAprovacao}
         carteira={carteira}
         clienteFoco={foco}
       />

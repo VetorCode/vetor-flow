@@ -48,6 +48,8 @@ type Item = {
   href?: string;
   icone: React.ReactNode;
   selo?: number;
+  /** Texto lido por leitor de tela junto do selo (padrão: "não lidas"). */
+  seloRotulo?: string;
 };
 
 /** Itens marcados sem href entram nas próximas fases e aparecem desativados. */
@@ -72,7 +74,7 @@ function ItemMenu({ item }: { item: Item }) {
       <span className={TXT}>{item.rotulo}</span>
       {item.selo ? (
         <span
-          aria-label={`${item.selo} não lidas`}
+          aria-label={`${item.selo} ${item.seloRotulo ?? "não lidas"}`}
           className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none font-semibold text-primary-foreground group-data-[modo=icones]/menu:absolute group-data-[modo=icones]/menu:top-0 group-data-[modo=icones]/menu:right-0 group-data-[modo=icones]/menu:ml-0"
         >
           {item.selo > 99 ? "99+" : item.selo}
@@ -115,6 +117,7 @@ export function AppSidebar({
   empresaAtivaId,
   temAssinatura = false,
   podeSolicitar = false,
+  aguardandoAprovacao = 0,
   carteira = [],
   clienteFoco = null,
 }: {
@@ -132,6 +135,8 @@ export function AppSidebar({
   /** Equipe: clientes da carteira e o que está em foco. */
   /** Cliente: tem acesso para solicitar pedidos pelo portal. */
   podeSolicitar?: boolean;
+  /** Portal: peças esperando a aprovação do cliente (selo no menu Aprovações). */
+  aguardandoAprovacao?: number;
   carteira?: ClienteDaCarteira[];
   clienteFoco?: string | null;
 }) {
@@ -213,7 +218,13 @@ export function AppSidebar({
   ];
   const gestao: Item[] = [
     ...(temPermissao(ativo?.cargo.permissoes, "clientes.editar")
-      ? [{ rotulo: "Vetor Pulse", href: "/pulse", icone: <Activity className="size-4" /> }]
+      ? [
+          {
+            rotulo: "Vetor Pulse",
+            href: "/pulse",
+            icone: <Activity className="size-4" />,
+          },
+        ]
       : []),
     {
       rotulo: "Clientes",
@@ -411,14 +422,15 @@ export function AppSidebar({
               icone: <LayoutGrid className="size-4" />,
             }}
           />
-          <NavLink
-            href="/"
-            title="Aprovações"
-            className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm group-data-[modo=icones]/menu:justify-center"
-          >
-            <CheckSquare className="size-4" />
-            <span className={TXT}>Aprovações</span>
-          </NavLink>
+          <ItemMenu
+            item={{
+              rotulo: "Aprovações",
+              href: "/",
+              icone: <CheckSquare className="size-4" />,
+              selo: aguardandoAprovacao,
+              seloRotulo: "aguardando aprovação",
+            }}
+          />
           <ItemMenu
             item={{
               rotulo: "Notificações",
@@ -436,7 +448,7 @@ export function AppSidebar({
           />
           <ItemMenu
             item={{
-              rotulo: "Produção",
+              rotulo: "Publicações",
               href: "/portal/producao",
               icone: <CalendarDays className="size-4" />,
             }}

@@ -10,7 +10,11 @@ import {
   type TipoNotificacao,
 } from "@/lib/notificacoes";
 import { cn } from "@/lib/utils";
-import { abrirNotificacao, marcarTodasLidas } from "./actions";
+import {
+  abrirNotificacao,
+  limparNotificacoes,
+  marcarTodasLidas,
+} from "./actions";
 
 export const metadata: Metadata = { title: "Notificações" };
 
@@ -41,6 +45,16 @@ export default async function NotificacoesPage() {
             {cliente ? "Clique para abrir." : "Clique para abrir a tarefa."}
           </p>
         </div>
+        {itens.length > 0 && (
+          <form action={limparNotificacoes}>
+            <button
+              type="submit"
+              className="h-9 rounded-md border px-3 text-sm font-medium hover:bg-muted"
+            >
+              Limpar notificações
+            </button>
+          </form>
+        )}
         {naoLidas > 0 && (
           <form action={marcarTodasLidas}>
             <button

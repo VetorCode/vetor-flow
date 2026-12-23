@@ -6,6 +6,7 @@ import { Mensagem } from "@/components/auth-card";
 import { BotaoGoogle } from "@/components/botao-google";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CampoSenha } from "@/components/campo-senha";
 import { Label } from "@/components/ui/label";
 import { SENHA_MINIMA } from "@/lib/senha";
 import { criarConta, type EstadoLogin } from "../login/actions";
@@ -46,10 +47,9 @@ export function CadastroForm({ google = false }: { google?: boolean }) {
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="senha">Senha</Label>
-          <Input
+          <CampoSenha
             id="senha"
             name="senha"
-            type="password"
             autoComplete="new-password"
             required
             minLength={SENHA_MINIMA}
@@ -61,10 +61,9 @@ export function CadastroForm({ google = false }: { google?: boolean }) {
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="confirmacao">Repita a senha</Label>
-          <Input
+          <CampoSenha
             id="confirmacao"
             name="confirmacao"
-            type="password"
             autoComplete="new-password"
             required
           />

@@ -15,3 +15,21 @@ export async function assinarCaminhos(
     if (d.path && d.signedUrl) mapa.set(d.path, d.signedUrl);
   return mapa;
 }
+
+/** Links assinados que baixam o arquivo (com o nome original) em vez de abri-lo no navegador. */
+export async function assinarParaBaixar(
+  arquivos: { caminho: string; nome: string }[],
+): Promise<Map<string, string>> {
+  const mapa = new Map<string, string>();
+  if (!arquivos.length) return mapa;
+  const supabase = await criarClienteServidor();
+  await Promise.all(
+    arquivos.map(async ({ caminho, nome }) => {
+      const { data } = await supabase.storage
+        .from("arquivos")
+        .createSignedUrl(caminho, 3600, { download: nome });
+      if (data?.signedUrl) mapa.set(caminho, data.signedUrl);
+    }),
+  );
+  return mapa;
+}
