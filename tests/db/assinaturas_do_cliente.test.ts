@@ -25,10 +25,60 @@ async function habilitar() {
   );
 }
 
-it("sem liberação o cliente não vê, não publica e não envia imagem", async () => {
+it("a empresa já nasce liberada: o cliente publica e salva o visual da própria empresa", async () => {
+  await t.isolado(async () => {
+    const { clienteA } = c.pessoas;
+    const empresa = c.clientes.agroSul;
+    await t.db.query("update clientes set site = $2 where id = $1", [
+      empresa,
+      "http://www.empresa.example",
+    ]);
+    await t.persistente(clienteA, c.agA, inserir, [c.agA, empresa]);
+    expect(await t.contar(clienteA, c.agA, fila)).toBe(1);
+    await t.persistente(
+      clienteA,
+      c.agA,
+      "select salvar_visual_assinatura_cliente($1, 'https://empresa.example/logo.png', 'x', '#ffffff', 'nenhuma', 'editorial', '')",
+      [empresa],
+    );
+    // só enxerga a configuração da própria empresa
+    expect(
+      await t.contar(clienteA, c.agA, "select 1 from assinaturas_email"),
+    ).toBe(1);
+  });
+});
+
+it("o prospect só é liberado quando vira cliente ativo", async () => {
+  await t.isolado(async () => {
+    const { rows } = await t.db.query(
+      "insert into clientes (agencia_id, nome, status) values ($1, 'Nova', 'prospect') returning id",
+      [c.agA],
+    );
+    const ler = async () =>
+      (
+        await t.db.query(
+          "select habilitada, cliente_opera from assinaturas_email where cliente_id = $1",
+          [rows[0].id],
+        )
+      ).rows[0];
+    expect(await ler()).toEqual({ habilitada: false, cliente_opera: true });
+    await t.db.query("update clientes set status = 'ativo' where id = $1", [
+      rows[0].id,
+    ]);
+    expect(await ler()).toEqual({ habilitada: true, cliente_opera: true });
+  });
+});
+
+it("bloqueado pela agência, o cliente não vê, não publica e não envia imagem", async () => {
   await t.isolado(async () => {
     await habilitar();
-    const { clienteA } = c.pessoas;
+    const { clienteA, donoA } = c.pessoas;
+    await t.persistente(
+      donoA,
+      c.agA,
+      "select definir_cliente_opera_assinatura($1, false)",
+      [c.clientes.agroSul],
+    );
     expect(await t.contar(clienteA, c.agA, fila)).toBe(0);
     await expect(
       t.como(clienteA, c.agA, (q) => q(inserir, [c.agA, c.clientes.agroSul])),
@@ -77,7 +127,8 @@ it("a agência libera; o cliente publica, vê, retira e salva o visual; ninguém
       [c.clientes.agroSul],
     );
     const { rows } = await t.db.query(
-      "select rodape, habilitada, cliente_opera from assinaturas_email",
+      "select rodape, habilitada, cliente_opera from assinaturas_email where cliente_id = $1",
+      [c.clientes.agroSul],
     );
     expect(rows[0]).toMatchObject({
       rodape: "Rodapé novo",

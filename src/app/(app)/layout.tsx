@@ -75,11 +75,15 @@ async function Shell({ children }: { children: React.ReactNode }) {
           .eq("pode_solicitar", true)
           .is("excluido_em", null)
           .limit(1),
-        supabase
-          .from("pecas")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "aprovacao_cliente")
-          .is("excluido_em", null),
+        // só a empresa aberta no portal, igual à lista da tela Aprovações
+        empresaAtiva().then(({ empresas: todas, ativa: aberta }) =>
+          supabase
+            .from("pecas")
+            .select("id", { count: "exact", head: true })
+            .match(todas.length > 1 && aberta ? { cliente_id: aberta.id } : {})
+            .eq("status", "aprovacao_cliente")
+            .is("excluido_em", null),
+        ),
       ]);
     aguardandoAprovacao = aprovar.count ?? 0;
     podeSolicitar = (acessos.data?.length ?? 0) > 0;
