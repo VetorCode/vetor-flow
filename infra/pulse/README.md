@@ -28,3 +28,30 @@ O painel calcula o SLA antes da triagem de pedidos. A coleta é prospectiva.
    o grupo e a primeira mensagem na visão geral. Publique a interface
    após o banco. Para interromper a captura automática, restaure a release
    anterior e reinicie o serviço. Preserve os dados e as migrações.
+
+## Triagem de pedidos
+
+Após o cadastro automático, aplique `patch --fuzz=0 -p0 < triagem.patch` na
+cópia de pulse-api.js cujo SHA-256 é
+`5d58a2d6e5fd589fe830f8c3c2981623215d714561adab90d92ef721294bc9db`.
+Copie pedidos.cjs e triagem.mjs para o mesmo diretório. Use Node 24 como
+na TrueCloud e execute `node --test infra/pulse/*.test.mjs` no repositório.
+Não substitua a release com análises em andamento.
+
+A gravação da mensagem e o SLA continuam imediatos. O n8n chama /context
+após a captura e retoma mensagens pendentes por /backlog. O serviço aguarda
+90 segundos de silêncio ou até a mensagem inicial ter seis minutos na hora
+da consulta. A latência inclui a próxima rodada do agendamento e a análise.
+Mensagens da equipe são contexto. Somente cliente e stakeholder podem abrir
+pedidos. O modelo recebe autores pseudonimizados, papéis, textos, transcrições,
+citações e pedidos existentes do mesmo grupo. Uma hora sem mensagens delimita
+o bloco. Até 80 mensagens de cada lado, 40 pedidos e citações diretas são lidos.
+Se faltar uma citação ou a janela atingir o limite, não se aceitam inferências.
+Blocos acima de 240 kB entram na política de tentativas e erro.
+
+Uma reserva por grupo alimenta /codex. O n8n devolve os eventos assinados
+para /finish. A transação compara o contexto novamente e reagenda se ele mudou.
+Cada item mantém a evidência literal da própria mensagem. Uma inferência
+exige também outro trecho em outra mensagem e recebe o prefixo “Possível pedido”.
+A confirmação humana permanece obrigatória. O descarte da fila antiga da Lukre
+é uma migração única, independente do processamento de mensagens novas.

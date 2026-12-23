@@ -1,0 +1,175 @@
+--- pulse-api.js
++++ pulse-api.js
+@@ -9,7 +9,6 @@
+   audioMessage: "audio",
+   stickerMessage: "sticker",
+ };
+-const role = "case when m.da_instancia then 'operacao_vetor' else p.papel end";
+ const one = async (db, sql, args = []) => (await db.query(sql, args)).rows[0];
+ function equal(a, b) {
+   return (
+@@ -33,7 +32,6 @@
+   evolution,
+   transaction,
+   validate,
+-  prompt,
+   instance,
+   model = require("./codex"),
+   secret = process.env.PULSE_TOKEN,
+@@ -245,154 +243,9 @@
+     }
+     return { id: body.id };
+   });
+-  post("context", async (body) =>
+-    transaction(async (t) => {
+-      if (body.id == null) return { pronta: false };
+-      const m = await one(
+-        t,
+-        `select m.*, ${role} papel from pulse_mensagens m join pulse_participantes p on p.id=m.participante_id
+-      where m.id=$1 and m.estado in ('fila','processando') and m.proxima_em<=now()
+-      and m.alteracao is null for update of m skip locked`,
+-        [id(body.id)],
+-      );
+-      if (!m) return { pronta: false };
+-      await t.query(
+-        "update pulse_agent_runs set fim=now(),resultado='interrompido' where mensagem_id=$1 and fim is null",
+-        [m.id],
+-      );
+-      if (m.tentativas >= 3) {
+-        await t.query("update pulse_mensagens set estado='erro' where id=$1", [
+-          m.id,
+-        ]);
+-        return { pronta: false };
+-      }
+-      await t.query(
+-        "update pulse_mensagens set estado='processando',tentativas=tentativas+1,proxima_em=now()+interval '4 minutes' where id=$1",
+-        [m.id],
+-      );
+-      const run = await one(
+-        t,
+-        `insert into pulse_agent_runs(agencia_id,cliente_id,mensagem_id,modelo)
+-      values($1,$2,$3,'codex') returning id`,
+-        [m.agencia_id, m.cliente_id, m.id],
+-      );
+-      const history = (
+-        await t.query(
+-          `select left(concat_ws(' ',m.texto,m.transcricao),650) texto,${role} papel,
+-      m.enviada_em,coalesce(m.externa_id=$3,false) citada from pulse_mensagens m join pulse_participantes p on p.id=m.participante_id
+-      where m.grupo_id=$1 and m.enviada_em<=$2 and m.id<>$4 and m.alteracao is null
+-      order by citada desc,m.enviada_em desc limit 10`,
+-          [m.grupo_id, m.enviada_em, m.citada_id, m.id],
+-        )
+-      ).rows.reverse();
+-      const pending = (
+-        await t.query(
+-          `select e.tipo,e.resumo,e.prazo,e.estado from pulse_eventos e
+-      join pulse_mensagens m on m.id=e.mensagem_id where m.grupo_id=$1 and m.enviada_em<=$2
+-      and m.id<>$3 and e.estado in ('pendente','confirmado') and m.alteracao is null
+-      order by m.enviada_em desc limit 10`,
+-          [m.grupo_id, m.enviada_em, m.id],
+-        )
+-      ).rows;
+-      const dados = {
+-        historico: history,
+-        pendencias: pending,
+-        atual: {
+-          texto: m.texto,
+-          transcricao: m.transcricao,
+-          papel: m.papel,
+-          enviada_em: m.enviada_em,
+-        },
+-      };
+-      return {
+-        pronta: true,
+-        run: run.id,
+-        dados,
+-        assinatura: sign([run.id, dados]),
+-      };
+-    }),
+-  );
+-  post("codex", async ({ run, dados, assinatura }) => {
+-    assert(equal(assinatura, sign([id(run), dados])));
+-    const job = await one(
+-      db,
+-      `select r.id from pulse_agent_runs r join pulse_mensagens m on m.id=r.mensagem_id
+-      where r.id=$1 and r.fim is null and m.estado='processando' and m.alteracao is null`,
+-      [run],
+-    );
+-    if (!job) return { cancelada: true };
+-    const fonte = [dados.atual.texto, dados.atual.transcricao]
+-      .filter(Boolean)
+-      .join("\n");
+-    try {
+-      const eventos = validate(await model.codex(prompt, dados), fonte);
+-      return { run, eventos, fonte, assinatura: sign([run, eventos]) };
+-    } catch (e) {
+-      await transaction(async (t) => {
+-        const r = await one(
+-          t,
+-          "update pulse_agent_runs set resultado='erro',fim=now() where id=$1 and fim is null returning mensagem_id",
+-          [run],
+-        );
+-        if (r)
+-          await t.query(
+-            `update pulse_mensagens set estado=case when tentativas>=3 then 'erro' else 'fila' end,
+-          proxima_em=now()+interval '1 minute' where id=$1 and estado='processando'`,
+-            [r.mensagem_id],
+-          );
+-      });
+-      throw e;
+-    }
++  require("./triagem.mjs").registrar({
++    post, db, transaction, sign, equal, assert, id, model, validate, one,
+   });
+-  post("finish", async ({ run, eventos, assinatura }) =>
+-    transaction(async (t) => {
+-      assert(equal(assinatura, sign([id(run), eventos])));
+-      const m = await one(
+-        t,
+-        `select m.* from pulse_mensagens m join pulse_agent_runs r on r.mensagem_id=m.id
+-      where r.id=$1 and r.fim is null and m.estado='processando' and m.alteracao is null for update of m`,
+-        [run],
+-      );
+-      if (!m) return { gravados: 0 };
+-      const done = await t.query(
+-        "update pulse_agent_runs set fim=now(),resultado='ok' where id=$1 and fim is null",
+-        [run],
+-      );
+-      if (!done.rowCount) return { gravados: 0 };
+-      let count = 0;
+-      for (const e of validate(
+-        JSON.stringify({ eventos }),
+-        [m.texto, m.transcricao].filter(Boolean).join("\n"),
+-      )) {
+-        const r = await t.query(
+-          `insert into pulse_eventos(agencia_id,cliente_id,mensagem_id,tipo,resumo,evidencia,confianca,prazo)
+-        values($1,$2,$3,$4,$5,$6,$7,$8) on conflict do nothing`,
+-          [
+-            m.agencia_id,
+-            m.cliente_id,
+-            m.id,
+-            e.tipo,
+-            e.resumo,
+-            e.evidencia,
+-            e.confianca,
+-            e.prazo,
+-          ],
+-        );
+-        count += r.rowCount;
+-      }
+-      await t.query(
+-        "update pulse_mensagens set estado='concluida' where id=$1",
+-        [m.id],
+-      );
+-      return { gravados: count };
+-    }),
+-  );
+-  post("backlog", async () => ({
+-    fila: (
+-      await db.query(`select id,tipo from pulse_mensagens
+-    where estado in ('fila','processando') and proxima_em<now()-interval '30 seconds' order by proxima_em limit 4`)
+-    ).rows,
+-  }));
+   post("monitor", async () => {
+     const status = await one(
+       db,
